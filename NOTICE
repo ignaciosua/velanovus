@@ -1,0 +1,8 @@
+Velanovus
+Copyright 2026 ignaciosua
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Binary releases include the Go standard library and runtime,
+Copyright 2009 The Go Authors, licensed under the BSD 3-Clause License
+(see licenses/GO-LICENSE in the binary release archive).

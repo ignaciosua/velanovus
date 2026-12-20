@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Usage: scripts/verify [--e2e] [--real-model]
+#
+# Runs the reproducible local checks from the source checkout:
+# go vet, go test (and -race when gcc is available),
+# bash -n and shellcheck on scripts/, config template validation and the
+# scripts integration test (fake model server, temporary HOME).
+#
+#   --e2e         also run the Playwright browser tests (needs Node)
+#   --real-model  run the browser tests against a real llama-server; needs
+#                 VELANOVUS_E2E_LLAMA_SERVER and VELANOVUS_E2E_MODEL, plus VELANOVUS_E2E_MMPROJ
+#                 for a vision model (implies --e2e)
+#
+# When the optional Python worker venv exists (./scripts/setup, or
+# VELANOVUS_E2E_WORKER_PYTHON points at its python), its tests run too and the
+# browser tests use it; otherwise they check the chat without experts.
+#
+# Exit codes: 0 all checks passed, 1 a check failed, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+e2e=0 real=0
+for a in "$@"; do
+  case $a in
+    --e2e) e2e=1 ;;
+    --real-model) e2e=1 real=1 ;;
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $a" 2 ;;
+  esac
+done
+cd "$VN_ROOT" || exit 1
+export GOTOOLCHAIN=local
+step() { printf '\n== %s\n' "$1"; }
+
+step "browser files"
+scripts/assets
+
+step "go vet / test"
+command -v go >/dev/null || die "Go is required" 1
+test -z "$(gofmt -l .)" || die "gofmt: $(gofmt -l . | tr '\n' ' ')" 1
+go vet ./...
+go test -count=1 ./...
+if command -v gcc >/dev/null; then CGO_ENABLED=1 go test -race -count=1 ./...; else echo "gcc not found: skipping -race"; fi
+
+step "scripts lint"
+for f in scripts/*; do bash -n "$f"; done
+if command -v shellcheck >/dev/null; then shellcheck -x scripts/* tests/*.sh; else echo "shellcheck not found: skipping"; fi
+
+step "config template"
+go run ./server -config config/local.example.json -manage-model-server=false -check-config
+
+step "scripts integration"
+tests/scripts_test.sh
+
+wpy=${VELANOVUS_E2E_WORKER_PYTHON:-${XDG_DATA_HOME:-$HOME/.local/share}/velanovus/worker/bin/python}
+if [[ -x $wpy ]]; then
+  step "Python experts"
+  (cd expertos && PYTHON="$wpy" ./prueba.sh)
+  export VELANOVUS_E2E_WORKER_PYTHON=$wpy
+else
+  echo; echo "Python experts not installed: skipping its tests"
+  unset VELANOVUS_E2E_WORKER_PYTHON
+fi
+
+if [[ $e2e == 1 ]]; then
+  step "browser (Playwright)"
+  if [[ $real == 1 ]]; then
+    [[ -n ${VELANOVUS_E2E_LLAMA_SERVER:-} && -n ${VELANOVUS_E2E_MODEL:-} ]] ||
+      die "--real-model needs VELANOVUS_E2E_LLAMA_SERVER and VELANOVUS_E2E_MODEL" 2
+  else
+    unset VELANOVUS_E2E_LLAMA_SERVER VELANOVUS_E2E_MODEL
+  fi
+  (cd tests/e2e && npm ci --ignore-scripts --no-audit --no-fund && npx playwright install chromium && NO_PROXY='*' npx playwright test)
+fi
+printf '\nverify: all checks passed\n'

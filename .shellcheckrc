@@ -1,0 +1,5 @@
+# Resolve `source lib.sh` relative to each script.
+source-path=SCRIPTDIR
+# SC2154: CFG_* variables are assigned dynamically by load_config (printf -v).
+# SC2015: `test && ok || bad` is safe here: ok/warn/bad always return 0.
+disable=SC2154,SC2015

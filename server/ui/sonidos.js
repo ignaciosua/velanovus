@@ -1,0 +1,13 @@
+(()=>{const D=window.SONIDOS||{},B={},ult={},vivos=new Set();let ctx=null,tocado=false,mudo=false;
+const abre=e=>{if(!e.isTrusted)return;tocado=true;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume()}catch(x){}};
+for(const t of["pointerdown","touchstart","keydown","mousedown"])addEventListener(t,abre,{capture:true,passive:true});
+addEventListener("message",e=>{if(e.data&&typeof e.data==="object"&&"silencio"in e.data){mudo=!!e.data.silencio;if(mudo)for(const s of vivos)try{s.stop()}catch(x){}}});
+const datos=n=>{const s=D[n];if(!s)return null;const b=atob(s.mp3||s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+const buf=n=>B[n]||(B[n]=new Promise(r=>{const d=datos(n);if(!d)return r(null);ctx.decodeAudioData(d,r,()=>r(null))}));
+const nada={stop(){},detener(){}};
+window.sonido=(n,op)=>{op=op||{};const k=String(n);if(mudo||!tocado||!ctx||!D[k]||vivos.size>=16)return nada;const t=performance.now();if(!op.loop&&ult[k]&&t-ult[k]<60)return nada;ult[k]=t;
+  const h={parado:false,src:null,stop(){this.parado=true;try{this.src&&this.src.stop()}catch(x){}},detener(){this.stop()}};
+  buf(k).then(b=>{if(!b||h.parado||mudo)return;const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=Math.max(0,Math.min(1,+(op.volume??op.volumen??0.7)||0));
+    s.buffer=b;s.loop=!!(op.loop||op.bucle);s.connect(g);g.connect(ctx.destination);s.onended=()=>vivos.delete(s);vivos.add(s);s.start();h.src=s});
+  return h};
+window.sonido.nombres=Object.keys(D);})();

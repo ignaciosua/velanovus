@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Usage: scripts/start
+#
+# Starts Velanovus in the background (detached from the terminal). When
+# manage_model_server is true, Velanovus itself starts and supervises
+# llama-server with an ephemeral API key that never appears in argv or logs.
+# Waits until /v1/salud reports the model and the experts ready, then prints the URL.
+#
+# Exit codes: 0 running, 1 failed to start, 2 invalid configuration.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; "") ;; *) die "unknown option: $1" 2 ;; esac
+
+need_bin
+load_config
+url="http://$CFG_listen"
+mkdir -p "$STATE_DIR"
+
+if running_verified; then
+  echo "already running: $url (pid $RUN_PID)"
+  exit 0
+fi
+[[ -f $RUN_JSON ]] && { echo "removing stale run.json"; rm -f "$RUN_JSON"; }
+
+port_in_use "$(port_of "$CFG_listen")" && die "port $(port_of "$CFG_listen") is in use by another program; choose another with ./scripts/setup --reconfigure --listen 127.0.0.1:PORT" 1
+if [[ $CFG_manage_model_server == true ]] && port_in_use "$(port_of "$CFG_model_url")"; then
+  die "model port $(port_of "$CFG_model_url") is in use; choose another with ./scripts/setup --reconfigure --model-url http://127.0.0.1:PORT" 1
+fi
+
+# Keep the API log bounded: one backup of 5 MiB.
+if [[ -f $API_LOG ]] && (($(stat -c %s "$API_LOG") > 5242880)); then mv -f "$API_LOG" "$API_LOG.1"; fi
+
+exe=$(realpath -e "$VN_BIN")
+setsid "$VN_BIN" -config "$CONFIG_PATH" >>"$API_LOG" 2>&1 </dev/null &
+pid=$!
+
+fail() {
+  rm -f "$RUN_JSON"
+  if kill -0 "$pid" 2>/dev/null && [[ "$(proc_exe "$pid" || true)" == "$exe" ]]; then
+    kill -TERM "$pid" 2>/dev/null || true
+    for _ in $(seq 150); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+  fi
+  echo "error: $1" >&2
+  echo "--- last lines of $API_LOG ---" >&2
+  tail -n 15 "$API_LOG" >&2 || true
+  if [[ $CFG_manage_model_server == true && -f $STATE_DIR/llama-server.log ]]; then
+    echo "--- last lines of $STATE_DIR/llama-server.log ---" >&2
+    tail -n 10 "$STATE_DIR/llama-server.log" >&2 || true
+  fi
+  if [[ -n $CFG_worker_python && -f $STATE_DIR/worker.log ]]; then
+    echo "--- last lines of $STATE_DIR/worker.log ---" >&2
+    tail -n 10 "$STATE_DIR/worker.log" >&2 || true
+  fi
+  exit 1
+}
+
+# setsid execs in place; wait until /proc shows our binary before recording identity.
+for _ in $(seq 50); do [[ "$(proc_exe "$pid" || true)" == "$exe" ]] && break; sleep 0.05; done
+[[ "$(proc_exe "$pid" || true)" == "$exe" ]] || fail "velanovus exited immediately"
+write_run "$pid" "$(proc_start "$pid")" "$exe"
+
+deadline=$((SECONDS + CFG_startup_timeout_sec))
+printf 'starting'
+while :; do
+  kill -0 "$pid" 2>/dev/null || { echo; fail "velanovus stopped during startup"; }
+  code=$(CURL_TIMEOUT=3 vcurl -o /dev/null -w '%{http_code}' "$url/v1/salud" 2>/dev/null || true)
+  [[ $code == 200 ]] && break
+  ((SECONDS < deadline)) || { echo; fail "not ready after ${CFG_startup_timeout_sec}s (raise startup_timeout_sec or check the logs)"; }
+  printf '.'
+  sleep 1
+done
+echo
+echo "Velanovus is running: $url"

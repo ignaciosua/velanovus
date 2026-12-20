@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velanovus</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Velanovus"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Asistente de IA que corre en tu equipo: conversa, transcribe, traduce, crea imágenes y trabaja con tus archivos.">
+<script src="/idioma.js"></script>
+<script src="/sonda.js"></script>
+<script src="/voto.js"></script>
+<script src="/arnes.js"></script>
+<script src="/ajusta.js"></script>
+<script src="/sugerencias.js"></script>
+<script>{ const t = localStorage.tema; if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; }   // antes de pintar: sin destello del otro tema</script>
+<link rel="stylesheet" href="/estilos.css">
+</head>
+<body class="sin-archs">
+<aside id="lado" aria-label="Conversaciones">
+  <h1><span class="logo-e" aria-hidden="true"></span><span class="logo-l" aria-hidden="true"></span><span class="sr">Velanovus</span></h1>
+  <button id="nueva">＋ Nueva conversación</button>
+  <input id="buscaconv" type="search" placeholder="🔎 Buscar en tus conversaciones" aria-label="Buscar en tus conversaciones" autocomplete="off">
+  <nav id="convs"></nav>
+  <div id="gpu" class="mu tecnico"></div>
+  <div id="legal" class="mu"><a href="/privacidad.html" target="_blank">Aviso de privacidad</a></div>
+  <div id="vistas"><button class="instalar" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg> <span>Instalar app</span></button><button data-hoja="h-expertos">Qué puedo hacer</button><button data-hoja="h-estado" class="tecnico">Estado</button><button data-hoja="h-notas">Notas</button><button data-hoja="h-memoria">Memoria</button><button data-hoja="h-datos">Tus datos</button><button id="tema" aria-label="Tema: automático (como el sistema)" title="Tema: automático, claro u oscuro">🌗</button><button id="idioma">EN</button></div>
+</aside>
+
+<main id="centro">
+  <div id="top"><button id="b-lado" aria-label="Conversaciones">☰</button><span class="logo-e" role="img" aria-label="Velanovus" style="width:26px;height:22px"></span><span id="titulo" class="mu"></span><span id="escolar-on" hidden title="Modo escolar encendido (se cambia en Tus datos)">Modo escolar</span><button class="instalar" hidden aria-label="Instalar app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg> <span>Instalar app</span></button><button id="b-nueva" class="ico-top" title="Nueva conversación" aria-label="Nueva conversación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><div class="menu-top"><button id="b-menu" class="ico-top" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-top"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><span id="n-menu" class="globo" hidden></span></button><div id="menu-top" role="menu" hidden><button role="menuitem" id="b-archs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg><span>Archivos</span> <span id="n-archs"></span></button><button role="menuitem" id="m-compartir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Compartir conversación</span></button></div></div></div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div id="comp">
+    <div id="caja">
+      <div id="chips"></div>
+      <div class="fila">
+        <button class="ico" id="clip" title="Adjuntar archivos (o arrástralos, o pega una imagen)" aria-label="Adjuntar archivos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
+        <input type="file" id="carch" multiple hidden>
+        <button class="ico" data-nec="futo" id="mic" title="Micrófono: dicta y lo escribo en la caja, sin enviar (clic para empezar, otro clic para terminar)" aria-label="Dictar" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="ico" data-nec="futo" id="conv" title="Modo conversación: te escucho todo el tiempo y contesto con texto y voz, con todo lo demás igual (otra vez para salir)" aria-label="Modo conversación" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+        <button class="ico" data-nec="futo" id="alerta" title="Modo «Velanovus»: espero a que digas «Velanovus» y lo que necesites; suena un tono y lo hago (otra vez para salir)" aria-label="Modo Velanovus" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg></button>
+        <button class="ico" id="razona" title="Razonar: pienso con calma antes de contestar tu próximo mensaje (más preciso en preguntas difíciles, tarda más)" aria-label="Razonar" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+        <button class="ico" id="notas-on" title="Usar mis notas: la IA consulta tus notas guardadas y te dice de cuál sacó el dato" aria-label="Usar mis notas" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></button><button class="ico" id="tutor" title="Modo tutor: te guío paso a paso para que lo resuelvas tú, sin darte la respuesta de entrada (queda en esta conversación)" aria-label="Modo tutor" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg></button>
+        <textarea id="txt" rows="1" placeholder="Pide algo o conversa" title="Enter envía · Shift+Enter nueva línea" aria-label="Mensaje"></textarea>
+        <button id="env" disabled>Enviar</button>
+        <button id="stop" title="Detener (Esc)" aria-label="Detener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg></button>
+      </div>
+      <div class="barra" id="barra"><div></div></div>
+      <div id="btxt" class="mu" title="Cuánto lleva esta conversación. Al llenarse, resumo lo más antiguo y lo guardo para que puedas seguir preguntando por ello.">Espacio de esta conversación: 0 % usado</div>
+      <div id="vozbar" hidden><span id="vozest" class="mu"></span> <select id="vozv" aria-label="Voz de la respuesta"><option value="mujer">voz de mujer</option><option value="hombre">voz de hombre</option></select>
+        <select id="vozvel" aria-label="Velocidad de la voz" title="Qué tan rápido habla (medido: hasta 1.3× se entiende igual de bien)"><option value="0.9">lenta</option><option value="1">normal</option><option value="1.15">un poco rápida</option><option value="1.3">rápida</option><option value="1.5">muy rápida</option></select></div>
+    </div>
+  </div>
+</main>
+
+<aside id="archs" aria-label="Archivos de la conversación">
+  <h2>Archivos de la conversación</h2>
+  <div class="mu" style="padding:0 14px">Lo que subes y lo que generan los expertos. «Usar» lo pone en tu siguiente mensaje; también puedes pedirlo por su nombre o número.</div>
+  <div id="lista-archivos"></div>
+</aside>
+
+<div class="hoja" id="h-expertos"><div role="dialog" aria-modal="true" aria-labelledby="t-expertos"><h2 id="t-expertos">Qué puedo hacer <button data-cierra aria-label="Cerrar">×</button></h2>
+  <p class="mu">Todo esto se le pide al chat con palabras. «Probar en el chat» escribe un ejemplo para que lo envíes.</p>
+  <input id="filtro" placeholder="Buscar: imagen, audio, traducir, pdf…"><div id="elist"><span class="puntos">Cargando</span></div></div></div>
+<div class="hoja" id="h-datos"><div role="dialog" aria-modal="true" aria-labelledby="t-datos"><h2 id="t-datos">Tus datos <button data-cierra aria-label="Cerrar">×</button></h2>
+  <p class="mu">La sesión se identifica con una cookie aleatoria. Las conversaciones y sus archivos vencen tras 30 días sin uso. La memoria automática se borra a los 30 días. Las notas manuales no vencen.</p>
+  <p class="mu">Número de tu sesión (para pedir tus datos por correo): <code id="psesion"></code></p>
+  <label><input type="checkbox" id="pescolar"> Modo escolar (para niñas, niños y escuelas): respuestas para su edad, búsqueda e imágenes con filtro estricto y sin memoria</label>
+  <p class="mu">Para una escuela: compartan el enlace <code>/?escolar=1</code>; enciende el modo escolar en cada dispositivo que lo abra.</p>
+  <h3>Continuar en otro dispositivo</h3>
+  <p class="mu">Para ver estas conversaciones en tu celular u otra computadora: crea un código y escríbelo allá (o abre el enlace). Vale 10 minutos y una sola vez.</p>
+  <p><button class="accion" id="pcodigo">Crear código</button></p>
+  <div id="pcod" hidden><p>Código: <b id="pcodv" class="codigo"></b></p><p><a id="pcodlink" target="_blank" rel="noopener"></a> <button class="accion" id="pcodcopia">Copiar enlace</button></p></div>
+  <p><label for="pcanje">¿Tienes un código de tu otro dispositivo?</label> <input id="pcanje" autocomplete="off" autocapitalize="characters" maxlength="12" size="10"> <button class="accion" id="pusa">Usar código</button></p>
+  <h3>API para programadores</h3>
+  <p class="mu">Usa Velanovus desde tus programas con el formato de OpenAI. Gratis, con cuotas: 1,000 pedidos al día, 6 por minuto, uno a la vez. <a href="/api.html" target="_blank">Cómo usarla</a></p>
+  <p><button class="accion" id="pllave">Crear llave</button> <button class="accion" id="prevoca" hidden>Revocar llave</button></p>
+  <div id="pllv" hidden><p><code id="pllavev"></code> <button class="accion" id="pllcopia">Copiar llave</button></p><p class="mu">No la publiques: quien la tenga usa tu cuota. Si se filtra, crea otra y la anterior deja de servir.</p></div>
+  <h3>Tus derechos</h3>
+  <p><a class="accion" id="pdescarga" href="/v1/mis-datos" download>Descargar mis datos</a> <button class="accion" id="pborra">Borrar todos mis datos ahora</button></p>
+  <p class="mu">Conversaciones, archivos, memoria y registros de este navegador. No se puede deshacer. Detalles en el <a href="/privacidad.html" target="_blank">aviso de privacidad</a>.</p></div></div>
+<div class="hoja" id="h-estado"><div role="dialog" aria-modal="true" aria-labelledby="t-estado"><h2 id="t-estado">Estado <button data-cierra aria-label="Cerrar">×</button></h2><table id="etab"></table></div></div>
+<div class="hoja" id="h-notas"><div role="dialog" aria-modal="true" aria-labelledby="t-notas"><h2 id="t-notas">Notas <button data-cierra aria-label="Cerrar">×</button></h2>
+  <p class="mu" id="nprivacidad">Las notas manuales no vencen. Guardamos el título y el texto tal como los escribes, incluidos los datos personales. Tú decides qué guardar y puedes borrarlas cuando quieras.</p>
+  <div id="nvista"><label class="nusar" title="El chat consulta tus notas al contestar y te dice de cuál sacó el dato"><input type="checkbox" id="nusar"> Que el chat use mis notas</label>
+    <div class="nbarra"><input type="search" id="nbusca" placeholder="Buscar" aria-label="Buscar en tus notas"><button class="accion" id="nnueva">＋ Nueva</button></div>
+    <div id="nlista"></div></div>
+  <div id="neditor" hidden><h3 id="nvertit" hidden></h3><div id="nver" class="txt" hidden></div><input id="ntitulo" placeholder="Título" aria-label="Título de la nota"><textarea id="ntexto" rows="12" placeholder="Escribe aquí" aria-label="Texto de la nota"></textarea>
+    <div class="acciones-doc"><button class="accion" id="neditar">Editar</button><button class="accion" id="nguarda">Guardar</button><button class="accion" id="ncancela">Volver</button><button class="accion" id="npregunta">Preguntar al chat</button><button class="accion" id="nborra">Borrar</button></div></div></div></div>
+<div class="hoja" id="h-memoria"><div role="dialog" aria-modal="true" aria-labelledby="t-memoria"><h2 id="t-memoria">Memoria <button data-cierra aria-label="Cerrar">×</button></h2>
+  <p class="mu">Lo que el chat recuerda de ti entre conversaciones. Lo anota solo cuando dejas una conversación unos minutos; solo tú lo ves. Una conversación nueva empieza con esto en mente.</p>
+  <label><input type="checkbox" id="mactiva"> Recordar entre conversaciones</label>
+  <ul id="mlist"></ul>
+  <details><summary class="mu">Lo que verá una conversación nueva</summary><ul id="mdesp" class="mu"></ul></details>
+  <p><button class="accion" id="mborra">Borrar toda la memoria</button></p></div></div>
+<div id="aviso" role="status"></div>
+<dialog id="dlg" aria-labelledby="dlgt"><form method="dialog"><p id="dlgt"></p><textarea id="dlgin" rows="3" hidden aria-labelledby="dlgt"></textarea>
+  <div class="dlgb"><button value="no" id="dlgno">Cancelar</button><button value="si" id="dlgsi">Aceptar</button></div></form></dialog>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// identidad: la da el servidor (POST /v1/sesion) en una cookie HttpOnly firmada; el navegador la manda solo y el JavaScript no la ve ni la cambia
+localStorage.removeItem("cliente");   // el nombre sin firma de antes ya no sirve
+const H = {};
+const q = u => u;
+function pregunta(texto, o = {}) { const d = $("#dlg"), i = $("#dlgin"), si = $("#dlgsi"), no = $("#dlgno");
+  $("#dlgt").textContent = t(texto); i.hidden = !o.entrada; i.value = ""; si.textContent = t(o.si || "Aceptar"); no.textContent = t(o.no || "Cancelar"); no.hidden = o.no === false; si.classList.toggle("peligro", !!o.peligro);
+  return new Promise(ok => { d.onclose = () => { const s = d.returnValue === "si"; ok(o.entrada ? (s ? i.value : null) : s); }; d.returnValue = ""; d.showModal(); (o.entrada ? i : o.peligro ? no : si).focus(); }); }
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+// lo que necesita un experto que no está instalado no se ofrece: se oculta con CSS, así también aplica a lo que se crea después
+const necesita = (e, n) => { if (n) e.dataset.nec = n; return e; };
+const OCULTA = document.head.appendChild(document.createElement("style"));
+function ofrece(hay) { OCULTA.textContent = `[data-nec]${hay.filter(n => /^\w+$/.test(n)).map(n => `:not([data-nec="${n}"])`).join("")} { display:none !important; }`; }
+ofrece([]);
+const trabajando = (texto, cls = "mu") => el("div", cls + " puntos", (typeof tr === "function" && tr(texto)) || texto);
+let conv = sessionStorage.conv ?? localStorage.conv ?? "", archivos = [], subir = [], sel = [], corriendo = null, vista = 0;   // conv por pestana (sessionStorage); localStorage: la ultima, para una pestana nueva
+const ponConv = id => { if (!conv && id && localStorage["tutor:"] === "1") { localStorage["tutor:" + id] = "1"; delete localStorage["tutor:"]; }   // la conversacion nueva recibe su numero: el modo tutor se queda con ella
+  conv = sessionStorage.conv = localStorage.conv = id; botonTutor(); };
+const tutorOn = () => localStorage["tutor:" + conv] === "1";
+function botonTutor() { const b = document.getElementById("tutor"); if (b) { b.classList.toggle("on", tutorOn()); b.setAttribute("aria-pressed", String(tutorOn())); } }   // vista: cambia al abrir otra conversacion; una respuesta que sigue llegando de la anterior ya no toca la pantalla
+
+// ---------- utilidades ----------
+function aviso(t) { const a = $("#aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 3500); }
+function abajo() { const l = $("#log"); l.scrollTop = l.scrollHeight; }
+let movioVista = false;
+["wheel", "touchmove", "keydown"].forEach(ev => addEventListener(ev, e => { if (corriendo && (ev !== "keydown" || /^(Arrow|Page|Home|End)/.test(e.key)) && e.target?.closest?.("#log, body")) movioVista = true; }, { passive: true }));
+function sigue(d) {
+  const l = $("#log"); if (!d?.isConnected || movioVista) return;
+  const ancla = d.previousElementSibling?.classList.contains("user") ? d.previousElementSibling : d;
+  const arriba = ancla.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - 8;
+  l.scrollTop = Math.min(l.scrollHeight - l.clientHeight, arriba);   // tambien sube si lo de arriba se encogio (al abrir la nueva se cierra la simulacion anterior)
+}
+function esc(t) { return t.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const SIMB = { times: "×", cdot: "·", div: "÷", pm: "±", le: "≤", leq: "≤", ge: "≥", geq: "≥", ne: "≠", neq: "≠", approx: "≈", infty: "∞", to: "→", rightarrow: "→",
+  Rightarrow: "⇒", leftarrow: "←", alpha: "α", beta: "β", gamma: "γ", delta: "δ", Delta: "Δ", theta: "θ", lambda: "λ", mu: "μ", pi: "π", sigma: "σ", Sigma: "Σ", omega: "ω",
+  degree: "°", circ: "°", sum: "∑", int: "∫", partial: "∂", sqrt: "√", ldots: "…", dots: "…", quad: " ", qquad: "  ", "%": "%", ",": " ", ";": " " };
+function formula(s) {
+  for (let i = 0; i < 4; i++) s = s.replace(/\\(?:text|mathrm|mathbf|textbf|operatorname|mathit)\{([^{}]*)\}/g, "$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^{}]*)\}/g, "√($1)").replace(/\\left|\\right/g, "");
+  return s.replace(/\\([A-Za-z]+|[%,;])/g, (m, k) => SIMB[k] ?? m).replace(/_\{([^{}]*)\}|_(\w)/g, (_, a, b) => `<sub>${a ?? b}</sub>`)
+    .replace(/\^\{([^{}]*)\}|\^(\w+)/g, (_, a, b) => `<sup>${a ?? b}</sup>`).replace(/[{}]/g, "");
+}
+// colores de codigo sin librerias: comentarios, textos, numeros y palabras clave de los lenguajes comunes (se escapa cada pedazo)
+const CLAVE = new Set(("def class return if elif else for while in import from as with try except finally raise lambda yield None True False and or not is pass break " +
+  "continue global async await function const let var new this typeof instanceof export default null undefined true false switch case throw catch extends super " +
+  "func package struct interface fn pub mut impl use match enum type public private protected static void int float double char bool boolean string long " +
+  "echo fi then do done esac local sudo SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE JOIN LEFT ON GROUP BY ORDER LIMIT AND OR NOT NULL AS").split(" "));
+function resalta(c, lang) {
+  const l = (lang || "").toLowerCase(), barra = /^(c|cpp|c\+\+|h|hpp|css|scss|js|jsx|javascript|ts|tsx|typescript|json|java|go|golang|rust|rs|cs|csharp|php|kotlin|swift|dart|scala)$/.test(l);
+  const gato = !barra && !/^(html|xml|svg|sql|text|txt|plaintext|markdown|md)$/.test(l);
+  const re = new RegExp([barra && String.raw`\/\/[^\n]*|\/\*[\s\S]*?\*\/`, gato && String.raw`#[^\n]*`, l === "sql" && "--[^\\n]*",
+    String.raw`"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|` + "`(?:[^`\\\\]|\\\\.)*`", String.raw`\b\d+(?:\.\d+)?\b`, String.raw`[A-Za-z_]\w*`].filter(Boolean).join("|"), "g");
+  let h = "", i = 0, m;
+  while ((m = re.exec(c))) {
+    const x = m[0], k = /^(\/\/|\/\*|#|--)/.test(x) ? "c" : /^["'`]/.test(x) ? "s" : /^\d/.test(x) ? "n" : CLAVE.has(x) ? "k" : "";
+    h += esc(c.slice(i, m.index)) + (k ? `<span class="${k}">${esc(x)}</span>` : esc(x)); i = m.index + x.length;
+  }
+  return h + esc(c.slice(i));
+}
+// KaTeX: copia local ui/katex (0.16.22, MIT), se carga solo si hay una formula;
+// mientras carga (o si falla) queda formula() y al cargar se dibujan todas las .tex de la pagina. La formula llega escapada (md la escapa antes)
+let katexListo = null;
+function tex(x, bloque = false) {
+  const crudo = x.replace(/&lt;|&gt;|&amp;|&quot;|&#39;/g, c => ({ "&lt;": "<", "&gt;": ">", "&amp;": "&", "&quot;": '"', "&#39;": "'" }[c]));
+  if (globalThis.katex) try { return katex.renderToString(crudo, { displayMode: bloque, throwOnError: false, output: "html" }); } catch { return formula(x); }
+  if (!katexListo && typeof document !== "undefined") {
+    katexListo = new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "katex/katex.min.css"; document.head.appendChild(l);
+      const s = document.createElement("script"); s.src = "katex/katex.min.js"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); })
+      .then(() => window.katex && document.querySelectorAll(".tex[data-tex]").forEach(e => { try { e.outerHTML = katex.renderToString(e.dataset.tex, { displayMode: e.dataset.b === "1", throwOnError: false, output: "html" }); } catch {} }));
+  }
+  return `<span class="tex" data-b="${bloque ? 1 : 0}" data-tex="${x.replace(/"/g, "&quot;")}">${formula(x)}</span>`;
+}
+const HABLA = {
+  es: { sum: "la suma", prod: "el producto", int: "la integral", desde: "desde", hasta: "hasta", de: "de", lim: "el límite cuando", entre: "entre", raiz: "raíz de", raizN: n => `raíz ${n} de`,
+    cuad: "al cuadrado", cubo: "al cubo", ala: "a la", sub: "sub", "=": "igual a", "+": "más", "-": "menos", "<": "menor que", ">": "mayor que", y: "y" },
+  en: { sum: "the sum", prod: "the product", int: "the integral", desde: "from", hasta: "to", de: "of", lim: "the limit as", entre: "over", raiz: "the square root of", raizN: n => `the ${n} root of`,
+    cuad: "squared", cubo: "cubed", ala: "to the", sub: "sub", "=": "equals", "+": "plus", "-": "minus", "<": "less than", ">": "greater than", y: "and" } };
+const HABLA_CMD = { es: { cdot: "por", times: "por", div: "entre", pm: "más o menos", leq: "menor o igual que", le: "menor o igual que", geq: "mayor o igual que", ge: "mayor o igual que",
+    neq: "distinto de", ne: "distinto de", approx: "aproximadamente", to: "tiende a", rightarrow: "tiende a", infty: "infinito", partial: "parcial", in: "en", ldots: "etcétera", cdots: "etcétera",
+    sin: "seno de", cos: "coseno de", tan: "tangente de", log: "logaritmo de", ln: "logaritmo natural de", exp: "exponencial de", alpha: "alfa", beta: "beta", gamma: "gamma", delta: "delta",
+    epsilon: "épsilon", theta: "teta", lambda: "lambda", mu: "mu", pi: "pi", rho: "ro", sigma: "sigma", tau: "tau", phi: "fi", varphi: "fi", omega: "omega", Delta: "delta", Sigma: "sigma", Omega: "omega", Phi: "fi" },
+  en: { cdot: "times", times: "times", div: "divided by", pm: "plus or minus", leq: "less than or equal to", le: "less than or equal to", geq: "greater than or equal to", ge: "greater than or equal to",
+    neq: "not equal to", ne: "not equal to", approx: "approximately", to: "approaches", rightarrow: "approaches", infty: "infinity", partial: "partial", in: "in", ldots: "and so on", cdots: "and so on",
+    sin: "sine of", cos: "cosine of", tan: "tangent of", log: "log of", ln: "natural log of", exp: "exp of" } };
+function formulaHablada(tex, en) {
+  const L = HABLA[en ? "en" : "es"], C = HABLA_CMD[en ? "en" : "es"], g = "\\{([^{}]*)\\}", arg = `(?:${g}|(\\S))`;
+  let t = tex.replace(/\\begin\{\w+\*?\}|\\end\{\w+\*?\}/g, " ").replace(/&/g, " ").replace(/\\\\/g, ", ").replace(/\\(?:left|right|displaystyle|limits|[,;!]|quad|qquad)/g, " ");
+  for (let i = 0; i < 4; i++) t = t.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]*)\}/g, "$1")
+    .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, ` $1 ${L.entre} $2 `).replace(/\\sqrt\[([^\]]*)\]\{([^{}]*)\}/g, (_, n, x) => ` ${L.raizN(n)} ${x} `).replace(/\\sqrt\{([^{}]*)\}/g, ` ${L.raiz} $1 `);
+  t = t.replace(new RegExp(`\\\\(sum|prod|int)(?:_${arg})?(?:\\^${arg})?`, "g"), (_, k, a1, a2, b1, b2) => { const a = a1 ?? a2, b = b1 ?? b2;
+      return ` ${L[k]}${a ? ` ${L.desde} ${a}` : ""}${b ? ` ${L.hasta} ${b}` : ""} ${L.de} `; })
+    .replace(new RegExp(`\\\\lim_${arg}`, "g"), (_, a1, a2) => ` ${L.lim} ${a1 ?? a2} ${L.de} `)
+    .replace(new RegExp(`\\^${arg}`, "g"), (_, a1, a2) => { const e = (a1 ?? a2).trim(); return e === "2" ? ` ${L.cuad} ` : e === "3" ? ` ${L.cubo} ` : ` ${L.ala} ${e} `; })
+    .replace(new RegExp(`_${arg}`, "g"), (_, a1, a2) => ` ${L.sub} ${a1 ?? a2} `)
+    .replace(/\\([A-Za-z]+)/g, (_, k) => ` ${C[k] ?? k} `).replace(/[{}]/g, " ").replace(/\s*([=+<>]|-(?!\d))\s*/g, (_, o) => ` ${L[o]} `);
+  return t.replace(/\s+/g, " ").trim();
+}
+function hablaFormulas(t, en) {
+  return t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)|\$(?=\S)([^$\n]*?(?:[\\^_=/+|]|\d[a-zA-Z](?![a-zA-Z]))[^$\n]*?\S|[^$\s\d])\$(?!\d)/g, (_, a, b, c, d) => " " + formulaHablada(a ?? b ?? c ?? d, en) + " ");
+}
+function md(t) {
+  const guarda = [], pon = h => `\u0001${guarda.push(h) - 1}\u0001`;   // trozos ya hechos (codigo, formulas) que nada mas toca
+  t = t.replace(/\u0001/g, "").replace(/^([ \t]*)```[ \t]*([\w+#.-]*)[^\n]*\n?([\s\S]*?)(?:\n[ \t]*```[ \t]*(?=\n|(?![\s\S]))|(?![\s\S]))/gm, (_, ind, lang, c) => {
+    c = c.split("\n").map(x => x.startsWith(ind) ? x.slice(ind.length) : x.trimStart()).join("\n").replace(/\s+$/, "");   // dentro de una lista: sin la sangria de la lista
+    return `${ind}${pon(`<pre>${lang ? `<span class="lang">${esc(lang)}</span>` : ""}<code>${resalta(c, lang)}</code></pre>`)}`;   // sin cerrar (llegando): hasta el final
+  });
+  t = esc(t).replace(/\$\$([\s\S]+?)\$\$|\\\[[ \t]*\n([\s\S]+?)\n[ \t]*\\\]|\\\[([^\n]*?[\\^_=][^\n]*?)\\\]/g, (_, a, b, c) => `\n${pon(`<div class="formula">${tex(a ?? b ?? c, true)}</div>`)}\n`);
+  if ((t.match(/(?<!\*)\*\*(?!\*)/g) || []).length % 2) t = t.endsWith("**") ? t.slice(0, -2) : t + "**";   // negrita sin cerrar (llegando, o respuesta cortada): negrita hasta el final, no "**Vel"
+  const linea = s => s.replace(/`([^`\n]+)`/g, (_, c) => pon(`<code>${c}</code>`))
+    .replace(/\\\(([^\n]+?)\\\)|\$(?=\S)([^$\n]*?(?:[\\^_/+|]|\d[a-zA-Z](?![a-zA-Z])|=)[^$\n]*?\S|[^$\n]*?\d[a-zA-Z]|[A-Za-z])\$/g, (_, a, b) => pon(tex(a ?? b)))
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|~$>])/g, (_, c) => pon(c))
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, x, u) => pon(`<a href="${u}" target="_blank" rel="noopener noreferrer">${x}</a>`))
+    .replace(/\*\*\*([^*\n]+)\*\*\*/g, "<b><i>$1</i></b>").replace(/\*\*(.+?)\*\*|__([^_\n]+)__/g, (_, a, b) => `<b>${a ?? b}</b>`)
+    .replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g, "$1<i>$2</i>").replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?!\w)/g, "$1<i>$2</i>").replace(/~~([^~\n]+)~~/g, "<s>$1</s>");
+  const ls = t.split("\n"), pila = [];   // pila de listas abiertas: {tipo, sangria}
+  let h = "", par = [];
+  const parrafo = () => { if (par.length) { h += `<p>${par.join("<br>")}</p>`; par = []; } };
+  const cierraLista = () => { h += `</li></${pila.pop().t}>`; };
+  const cierra = () => { parrafo(); while (pila.length) cierraLista(); };
+  const celdas = l => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+  const esSep = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes("-");
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i]; let m;
+    if (l.trim() === "") { parrafo(); continue; }   // la linea en blanco no cierra la lista: "1. a\n\n2. b" sigue siendo 1, 2
+    if ((m = l.match(/^(\s*)\u0001(\d+)\u0001\s*$/))) { if (!(pila.length && m[1])) cierra(); h += guarda[m[2]]; continue; }   // con sangria: dentro del punto de la lista
+    if (l.includes("|") && i + 1 < ls.length && esSep(ls[i + 1]) && !esSep(l)) {   // tabla: encabezado, separador (alineacion), filas
+      cierra(); const al = celdas(ls[i + 1]).map(c => /^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : "");
+      const fila = (cs, e) => "<tr>" + cs.map((c, k) => `<${e}${al[k] ? ` style="text-align:${al[k]}"` : ""}>${linea(c)}</${e}>`).join("") + "</tr>";
+      h += `<div class="tabla"><table><thead>${fila(celdas(l), "th")}</thead><tbody>`; i += 2;
+      for (; i < ls.length && ls[i].includes("|") && ls[i].trim(); i++) h += fila(celdas(ls[i]), "td");
+      h += "</tbody></table></div>"; i--; continue;
+    }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { cierra(); h += "<hr>"; continue; }
+    if ((m = l.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/))) { cierra(); const n = Math.min(6, m[1].length + 2); h += `<h${n}>${linea(m[2])}</h${n}>`; continue; }
+    if ((m = l.match(/^\s*&gt;\s?(.*)/))) { cierra(); const q = [m[1]];
+      while (i + 1 < ls.length && (m = ls[i + 1].match(/^\s*&gt;\s?(.*)/))) { q.push(m[1]); i++; }
+      h += `<blockquote>${q.map(linea).join("<br>")}</blockquote>`; continue; }
+    if ((m = l.match(/^(\s*)(?:([-*+•])|(\d+)[.)])\s+(.*)/))) {
+      parrafo(); const w = m[1].replace(/\t/g, "    ").length, tipo = m[2] ? "ul" : "ol";
+      while (pila.length && (pila.at(-1).w > w || pila.at(-1).w === w && pila.at(-1).t !== tipo)) cierraLista();
+      if (pila.length && pila.at(-1).w === w) h += "</li>";
+      else { h += tipo === "ol" && m[3] !== "1" ? `<ol start="${+m[3]}">` : `<${tipo}>`; pila.push({ t: tipo, w }); }
+      h += "<li>" + linea(m[4].replace(/^\[ \]\s/, "☐ ").replace(/^\[[xX]\]\s/, "☑ ")); continue;
+    }
+    if (pila.length && /^\s+\S/.test(l)) { h += "<br>" + linea(l.trim()); continue; }   // sigue el renglon de la lista
+    if (pila.length) cierra();
+    par.push(linea(l));
+  }
+  cierra();
+  for (let k = 0; k < 3 && h.includes("\u0001"); k++) h = h.replace(/\u0001(\d+)\u0001/g, (_, i) => guarda[i]);
+  return h;
+}
+function pintaTexto(div, t) {
+  const T = s => tr(s) ?? s;   // t aqui es el texto: el traductor va como T
+  div.innerHTML = md(t);
+  div.querySelectorAll("pre").forEach(p => { const b = el("button", "ico", "⧉"); b.title = T("Copiar código"); b.style.cssText = "position:absolute;top:2px;right:2px;font-size:calc(13px * var(--fz))";
+    b.onclick = () => navigator.clipboard.writeText(p.querySelector("code").innerText).then(() => aviso(T("Código copiado"))); p.appendChild(b);
+    const lang = (p.querySelector(".lang")?.textContent || "").toLowerCase();
+    if (EJECUTABLE.test(lang)) { const r = el("button", "corre", T("▶ Ejecutar")); r.title = T("Ejecutar en el navegador (aislado, sin internet)"); r.onclick = () => simula(p, p.querySelector("code").innerText, lang); p.appendChild(r);
+      const v = el("button", "accion versim", T("▶ Ver simulación")); v.onclick = () => simula(p, p.querySelector("code").innerText, lang); p.after(v); } });   // abajo y visible: arriba del bloque largo no se encontraba
+}
+const sinRed = m => /Failed to fetch|NetworkError|Load failed|network error/i.test(m || "") ? "No hay conexión" : m;   // el navegador da el error de red en ingles
+const REVISIONES = 3;
+function abreSimulacion(div, rev = 0, listo = false) {   // listo: ejemplo ya revisado de la portada (sin correccion ni demo: no gasta modelo)   // al terminar la respuesta: la ultima simulacion se abre sola, el codigo se pliega ("Ver código") y si falla se corrige sola
+  const p = [...div.querySelectorAll("pre")].filter(x => EJECUTABLE.test((x.querySelector(".lang")?.textContent || "").toLowerCase())).pop(); if (!p) return;
+  p.classList.add("plegado"); const bt = el("button", "accion", t("Ver código")); bt.dataset.ev = "ver_codigo"; bt.onclick = () => { bt.textContent = t(p.classList.toggle("plegado") ? "Ver código" : "Ocultar código"); };
+  p.before(bt); const lang = (p.querySelector(".lang")?.textContent || "").toLowerCase();
+  simula(p, p.querySelector("code").innerText, lang, rev < REVISIONES && !listo ? (e, obs, termina, acomodo, dibujo, juega) => corrigeSim(div, e, rev + 1, obs, termina, acomodo, dibujo, juega) : null, rev ? "corregida" : "nueva", rev).then(() => {
+    const s = p.nextElementSibling, id = conv; if (listo && s) s.limpia = true;
+    if (s?.classList.contains("sim") && !listo) fetch("/v1/demo", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: id }) })
+      .then(r => r.ok ? r.json() : {}).then(x => { if (x.demo && conv === id) s.conDemo(x.demo); }).catch(() => {});
+  });
+}
+const queError = e => /already been declared/.test(e) ? "una variable estaba declarada dos veces" : /is not defined/.test(e) ? "usaba algo que no existía" :
+  /Unexpected|Invalid or unexpected|missing \)/.test(e) ? "tenía un error de escritura en el código" : /constant variable/.test(e) ? "cambiaba un valor que era fijo" :
+  /of undefined|of null|is not a function|is not iterable/.test(e) ? "usaba algo antes de crearlo" : "tenía un error";
+async function corrigeSim(div, error, rev, observacion = "", termina = false, acomodo = "", dibujo = "", juega = "") {
+  if (/\bTHREE\b.*(not defined|no est[aá] definid)|variable: THREE\b/i.test(error || "")) {
+    const s0 = div.querySelector(".sim"); 
+    delete cielos["three3d.js"];
+    if (!div.reintento3d) { div.reintento3d = true; div.querySelector("[data-ev=ver_codigo]")?.remove(); return abreSimulacion(div, rev - 1); }
+    return s0?.destapa ? s0.destapa(false, t("Tu navegador no pudo cargar el motor 3D: recarga la página")) : aviso(t("Tu navegador no pudo cargar el motor 3D: recarga la página"));
+  }
+  const d = div.closest(".msg"), id = conv, sim = div.querySelector(".sim"), porque = error ? queError(error) : termina ? "el juego se terminaba solo" : acomodo ? "había cosas mal acomodadas" : juega ? "no respondía al jugar" : "no dibujaba nada";
+  const n = sim?.prueba ? null : d.appendChild(trabajando("Corrigiendo un detalle", "mu revisa"));
+  sim?.prueba?.(`${t("Corrigiendo un detalle")} (${rev} ${t("de")} ${REVISIONES})`, t(porque));
+  const r = await fetch("/v1/simulacion", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: id, error, observacion, termina, acomodo, dibujo, juega, rev }) })
+    .then(x => x.ok ? x.json() : null).catch(() => null);
+  n?.remove(); if (conv !== id || !div.isConnected) return;   // se cambio de conversacion: la corregida ya quedo en el historial
+  if (!r) { sim?.destapa?.(false, t("No se pudo corregir la simulación")); if (!sim?.destapa) aviso("No se pudo corregir la simulación"); return; }
+  pintaTexto(div, r.texto); d.querySelector(".pie")?.remove(); pieTexto(d, r.texto, `corregida ${rev} ${rev === 1 ? "vez" : "veces"}`); if (r.barra) pintaBarra(r.barra);
+  abreSimulacion(div, rev);
+}
+const ARNES_VUELTAS = 2;
+async function pruebaFuncion(d, burb, texto, pedido, rev = 1) {
+  const id = conv, err = await revisaArnes(texto, pedido);
+  if (rev > 1 && (!err || rev > ARNES_VUELTAS))
+    fetch("/v1/simulacion", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: id, funcion: true, resultado: err ? "falla" : "ok", rev: rev - 1 }) }).catch(() => {});
+  if (!err || rev > ARNES_VUELTAS || conv !== id || !burb.isConnected) return;
+  const n = d.appendChild(trabajando("Corrigiendo un detalle", "mu revisa"));
+  const r = await fetch("/v1/simulacion", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: id, funcion: true, error: err, rev }) })
+    .then(x => x.ok ? x.json() : null).catch(() => null);
+  n.remove(); if (!r || conv !== id || !burb.isConnected) return;
+  pintaTexto(burb, r.texto); d.querySelector(".pie")?.remove(); pieTexto(d, r.texto, t("corregido con los ejemplos de tu pedido"));
+  pruebaFuncion(d, burb, r.texto, pedido, rev + 1);
+}
+function verCambios(d, x) {   // lo que cambio la edicion por bloques: tachado lo que se quito, en negritas lo nuevo
+  if (!x.bloques?.length) return; const det = el("details", "cambios"); det.appendChild(el("summary", "", `${t("Ver cambios")} (${x.bloques.length})`));
+  if (x.explica) det.appendChild(el("p", "mu", x.explica));
+  for (const b of x.bloques) { const pre = el("pre", "diff");
+    for (const l of b.antes ? b.antes.split("\n") : []) pre.appendChild(el("div", "del", "− " + l));
+    for (const l of b.despues ? b.despues.split("\n") : []) pre.appendChild(el("div", "add", "+ " + l));
+    det.appendChild(pre); }
+  d.appendChild(det);
+}
+// ---------- simulaciones HTML/JS en el navegador ----------
+// Solo HTML y JS se ejecutan, y aqui (no en el servidor): iframe sandbox sin allow-same-origin (no ve la sesion ni la API) + CSP sin red
+// (no puede mandar datos a ningun lado). Otro codigo (Python...) solo se escribe. Los errores llegan por postMessage: "Pedir corrección" se los manda a la IA.
+const EJECUTABLE = /^(html?|js|javascript)$/;
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src blob: data:">`;
+const ESPIA = `<script>addEventListener("error",e=>/PointerCapture/.test(e.message)||parent.postMessage({sim:1,error:(e.message||"error")+(e.lineno?" (línea "+e.lineno+")":"")},"*"));addEventListener("unhandledrejection",e=>parent.postMessage({sim:1,error:"promesa rechazada: "+e.reason},"*"));const _vp={};addEventListener("securitypolicyviolation",e=>_vp[e.violatedDirective]||(_vp[e.violatedDirective]=1,parent.postMessage({sim:1,error:"bloqueado por la politica de la pagina ("+e.violatedDirective+"): "+String(e.blockedURI).slice(0,60)+" — no cargues nada de fuera ni de red"},"*")));addEventListener("load",()=>setTimeout(()=>{const cs=[...document.querySelectorAll("canvas")].some(c=>{try{const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i])return true}catch(e){}return false});const vis=[...document.body.querySelectorAll("*")].filter(e=>{const r=e.getBoundingClientRect();return r.width>5&&r.height>5}).length>=3;parent.postMessage({sim:1,dibuja:cs||vis||!!window.__pinta3d||document.querySelectorAll("svg *").length>2},"*")},1500));<\/script>`;
+const reModelo = /\bmodelo\(\s*(["'`])([a-z0-9-]{3,80})\1\s*\)/g, reIdTexto = /(["'`])([a-z0-9]+(?:-[a-z0-9]+){1,8})\1/g;
+const cielos = {};
+function cieloDe(code) {
+  const m = code.match(/\bterr(?:eno|ain)\s*\(\s*(\{[^}]*\})?/); if (!m) return !/\bcuarto\s*\(/.test(code) && /\bespacio\b|\b(outer )?space\b|galax|nebul|sat[eé]lite|satellite|asteroid|\b[oó]rbitas?\b|\borbits?\b|planeta|planet|sistema solar|solar system|astronaut|cosmo|cosmic/i.test(code) ? "espacio" : "";
+  const t = (m[1] || "").toLowerCase();
+  return /\b(mar|sea|ocean|oceano)\s*:\s*true|playa|beach/.test(t) ? "tropical" : /arena|desiert|desert|sahara|sabana|savanna|oasis|egip|egypt|duna|dune/.test(t) ? "seco" : /nieve|snow|taiga/.test(t) ? "frio" : "templado";
+}
+const archivoCielo = (c, code) => { const k = (code.split("\n").length - 1) % 4; return k ? `${c}_${k}` : c; };
+const suelosDe = { templado: ["pasto", "tierra", "roca", "nieve", "playa"], seco: ["arena", "playa", "arenisca"], frio: ["nieve", "tierra", "roca"], tropical: ["pasto", "tierra", "roca", "playa", "arena", "arenisca"], "": ["pasto"], espacio: [] };
+async function trae(ruta, dato) {
+  for (let i = 0; !cielos[ruta] && i < 3; i++) {
+    const v = await fetch(ruta).then(r => r.ok && (dato ? /^image\//.test(r.headers.get("content-type")) : /javascript/.test(r.headers.get("content-type"))) ? (dato ? r.blob() : r.text()) : null).then(b => b && dato ? new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }) : b).catch(() => null);
+    if (v) cielos[ruta] = v; else await new Promise(ok => setTimeout(ok, 800 * (i + 1)));
+  }
+  return cielos[ruta] || (dato ? null : "");
+}
+const aDato = ruta => trae(ruta, 1);
+let alAvance3d = null;
+async function preludio3d(code) {
+  if (!/\bTHREE\b/.test(code)) return "";
+  const ids = [...new Set([...[...code.matchAll(reModelo)].map(m => m[2]), ...[...code.matchAll(reIdTexto)].map(m => m[2])])].slice(0, 80);   // tambien los que van en listas: modelo(ids[i]); la API filtra los que no son del catalogo
+  const d = ids.length ? await fetch("/v1/modelos", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ ids, nombres: [...new Set([...code.matchAll(/\bmodelo\(\s*(["'`])([^"'`\n]{2,60})\1\s*\)/g)].map(m => m[2]))].slice(0, 40) }) }).then(r => r.ok ? leeConAvance(r, p => alAvance3d?.(p)).then(JSON.parse) : {}).catch(() => ({})) : {};
+  pagina.creditos = Object.values(d).map(x => x.credito).filter(Boolean);
+  const threeJS = trae("three3d.js"), mod3JS = trae("modelos3d.js");
+  const glb = Object.fromEntries(Object.entries(d).filter(([, x]) => x.glb).map(([k, x]) => [k, x.glb]));
+  const cn = cieloDe(code), cielo = cn ? await aDato(`cielos/${archivoCielo(cn, code)}.jpg`) : null;
+  const suelos = Object.fromEntries((await Promise.all(suelosDe[cn].map(async n => [n, { c: await aDato(`suelos/${n}.jpg`), n: await aDato(`suelos/${n}_n.jpg`) }]))).filter(([, d]) => d.c && d.n));
+  return `<script>${(await threeJS).replace(/<\/script/gi, "<\\/script")}<\/script><script>window.MODELOS=${JSON.stringify(glb)}<\/script>` + (cielo ? `<script>window.CIELO3D=${JSON.stringify(cielo)}<\/script>` : "") + (Object.keys(suelos).length ? `<script>window.SUELOS3D=${JSON.stringify(suelos)}<\/script>` : "") + `<script>${await mod3JS}<\/script>` +
+    (pagina.creditos.length ? `<script>window.CREDITOS3D=${JSON.stringify(pagina.creditos).replace(/</g, "\\u003c")}<\/script>` : "")   // CC BY 4.0: el credito de cada modelo
+}
+function visor3d(u, caja) {
+  const f = el("iframe", "visor3d"); f.title = t("Modelo 3D"); f.style.cssText = "width:100%;aspect-ratio:1;max-height:70vh;border:0;border-radius:12px;background:#f4f4f4;display:block";
+  f.src = `visor3d.html#u=${encodeURIComponent(u)}&l=${LANG === "en" ? "en" : "es"}`; caja.insertBefore(f, caja.firstChild); return Promise.resolve();
+}
+// sprite("red dragon") en la pagina: el navegador junta los nombres literales, pide /v1/sprites (api/sprites.go) y mete los pixeles en un
+// preludio; sprite(n) devuelve al instante un canvas de 16x16 (sin red ni esperas de carga). Un nombre que no venia literal: un cuadro magenta.
+const reSprite = /\bsprite\(\s*(["'`])((?:(?!\1)[^\n]){1,80})\1\s*\)/g;
+let preJS = null, mideJS = null, tactilJS = null;
+async function preludioSprites(code) {
+  if (!/\bsprite\s*\(/.test(code)) return "";
+  // primero los literales de sprite("..."); luego otros textos cortos en ingles del codigo, por si los llama con variables: sprite(item.name)
+  const otros = [...code.matchAll(/(["'`])([a-z][a-z ]{1,28}[a-z])\1/g)].map(m => m[2]).filter(t => !/^(2d|webgl|px|none|block|flex|center|left|right|top|bottom|auto|absolute|relative|hidden|white|black|red|green|blue|keydown|keyup|click|mousemove|mousedown|mouseup|touchstart|load|resize|canvas|div|span|button|bold|normal|middle|alphabetic|round|butt|square|source over|lighter)$/.test(t));
+  const ns = [...new Set([...[...code.matchAll(reSprite)].map(m => m[2]), ...otros])].slice(0, 40);
+  const d = ns.length ? await fetch("/v1/sprites", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ nombres: ns }) }).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {};
+  preJS ??= fetch("preludio.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  return `<script>window.SPRITES=${JSON.stringify(d).replace(/</g, "\\u003c")}<\/script><script>${await preJS}<\/script>`;
+}
+const reSonido = /\bsonido\(\s*(["'`])((?:(?!\1)[^\n]){1,80})\1/g; let sonJS = null; const sonCache = new Map();
+async function preludioSonidos(code) {
+  if (!/\bsonido\s*\(/.test(code)) return "";
+  const ns = [...new Set([...code.matchAll(reSonido)].map(m => m[2]))].slice(0, 12), k = JSON.stringify(ns);
+  if (!sonCache.has(k)) sonCache.set(k, ns.length ? fetch("/v1/sonidos", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ nombres: ns }) }).then(r => r.ok ? r.json() : {}).catch(() => ({})) : Promise.resolve({}));
+  sonJS ??= fetch("sonidos.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  return `<script>window.SONIDOS=${JSON.stringify(await sonCache.get(k)).replace(/</g, "\\u003c")}<\/script><script>${await sonJS}<\/script>`;
+}
+const fotoCache = new Map();
+async function preludioFotos(code) {
+  if (!/data-foto=/.test(code)) return "";
+  if (!fotoCache.has(code)) fotoCache.set(code, fetch("/v1/fotos", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ html: code }) }).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  return `<script>window.__FOTOS=${JSON.stringify(await fotoCache.get(code)).replace(/</g, "\\u003c")}<\/script>`;
+}
+const sinModeloPropio = code => code.replace(/\bfunction\s+modelo\s*\(/g, "function modeloDeGemma(").replace(/\b(const|let|var)\s+modelo\s*=/g, "$1 modeloDeGemma =").replace(/\b(const|let|var)\s+(terreno|terrain)\s*=\s*(terreno|terrain)\s*\(/g, "$1 $2 = window.$3(");
+const sinSpritePropio = code => code.replace(/\bfunction\s+sprite\s*\(/g, "function spriteDeGemma(").replace(/\b(const|let|var)\s+sprite\s*=/g, "$1 spriteDeGemma =");
+// Tailwind (los sitios web lo piden por CDN): sin red en el iframe, va la copia local (ui/tailwind.js, @tailwindcss/browser 4, MIT) en linea
+let twLocal = null; const reTW = /<link[^>]*tailwind[^>]*>|<script[^>]*tailwind[^>]*>\s*<\/script>/gi;
+async function tailwind(code) {
+  if (!/tailwind/i.test(code)) return "";
+  twLocal ??= fetch("tailwind.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  const js = await twLocal; return js ? "<script>window.tailwind = window.tailwind || {};" + js.replace(/<\/script/gi, "<\\/script") + "<\/script>" : "";
+}
+// Chart.js: copia local (ui/chart.js, Chart.js 4.4.6, MIT) en linea; sin red en el iframe
+let chLocal = null; const reCH = /<script[^>]*chart(\.umd)?(\.min)?\.js[^>]*>\s*<\/script>/gi;
+async function chartjs(code) {
+  if (!/\bnew\s+Chart\s*\(|chart(\.umd)?(\.min)?\.js/i.test(code)) return "";
+  chLocal ??= fetch("chart.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  const js = await chLocal; return js ? "<script>" + js.replace(/<\/script/gi, "<\\/script") + "<\/script>" : "";
+}
+// Mermaid: copia local (ui/mermaid.js, Mermaid 11.4.1, MIT)
+let mmLocal = null; const reMM = /<script[^>]*mermaid[^>]*>\s*<\/script>/gi;
+async function mermaid(code) {
+  if (!/\bmermaid\b/i.test(code)) return "";
+  mmLocal ??= fetch("mermaid.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  const js = await mmLocal; return js ? "<script>" + js.replace(/<\/script/gi, "<\\/script") + "<\/script>" : "";
+}
+// Infografias: AntV Infographic (ui/infografia.js, MIT) + iconos de Lucide (ui/iconos.json, ISC) sin red; ui/iconos.js dibuja cada <pre class="infographic">
+let igLocal = {}; const reIG = /<script[^>]*(antv|infographic)[^>]*src[^>]*>\s*<\/script>|<link[^>]*basecoat[^>]*>|<script[^>]*basecoat[^>]*>\s*<\/script>/gi;
+async function infografia(code) {
+  const ig = /class=["']infographic|text\/infographic|AntVInfographic/i.test(code), ca = /class=["'][^"']*\b(cartel|espectacular|hoja-trabajo)\b/i.test(code), bc = /basecoat/i.test(code);
+  if (!ig && !ca && !bc) return "";
+  const lee = u => igLocal[u] ??= fetch(u).then(r => r.ok ? r.text() : "").catch(() => "");
+  const sc = x => "<script>" + x.replace(/<\/script/gi, "<\\/script") + "<\/script>";
+  const [ic, js] = await Promise.all([lee("iconos.json"), lee("iconos.js")]); if (!ic || !js) return "";
+  let h = sc("window.__ICONOS = " + ic + ".iconos;") + sc(js);
+  if (ig) h += sc(await lee("infografia.js"));
+  if (ca) h += "<style>" + await lee("nunito.css") + "</style>" + (/\\[(\[]|\$\$/.test(code) ? sc(await lee("katex/katex.min.js")) : "") + sc(await lee("cartel.js"));
+  if (bc) { const F = JSON.parse(await lee("fuentes.json") || "{}").fuentes || {};   // tipografias (ui/fuentes.json, OFL): solo las que la pagina nombra
+    h += "<style>" + Object.keys(F).filter(f => code.toLowerCase().includes(f.toLowerCase())).map(f => F[f]).join("") + await lee("basecoat.css") + "</style>" + sc(await lee("basecoat.js")) + sc(await lee("sitio.js")); }
+  return h;
+}
+async function pagina(code, lang, demo = "", conSonda = true) {
+  if (reSprite.test(code)) code = sinSpritePropio(code); reSprite.lastIndex = 0; if (/\bTHREE\b/.test(code)) code = sinModeloPropio(code);
+  const html = (/^(js|javascript)$/.test(lang) ? `<!doctype html><html><head></head><body style="margin:0;font-family:sans-serif"><canvas id="c" width="800" height="400"></canvas><script>${code}<\/script></body></html>` : code).replace(reTW, "").replace(reCH, "").replace(reMM, "").replace(reIG, "");
+  mideJS ??= fetch("mide.js").then(r => r.ok ? r.text() : "").catch(() => "");
+  tactilJS ??= fetch("tactil.js").then(r => r.ok ? r.text() : "").catch(() => "");   // controles en pantalla para jugar en celular
+  const cab = CSP + ESPIA + `<script>window.LANG_UI = ${JSON.stringify(LANG)}<\/script><script>${await mideJS}<\/script><script>${await tactilJS}<\/script>` + await preludioSprites(code) + await preludioSonidos(code) + await preludioFotos(code) + (pagina.creditos = [], await preludio3d(code)) + GRABA + await tailwind(code) + await chartjs(code) + await mermaid(code) + await infografia(code);   // GRABA (sonda.js): donde queda cada cosa, desde que carga   // code: en html ya se quito la etiqueta del CDN
+  const so = (demo ? `<script>${demo.replace(/<\/script/gi, "")}<\/script>` : "") + (!conSonda ? "" : SONDA(nombresSonda(code), t("▶ Demostración: así se juega · toca una tecla para jugar"))), html2 = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, so + "</body>") : html + so;   // sonda.js: el estado del juego para Bonsai
+  pagina.nl = (cab.match(/\n/g) || []).length;
+  return conCabecera(html2, cab);
+}
+// el error del iframe con la linea de SU codigo y lo que dice esa linea: Bonsai no la encontraba con el numero corrido (3 correcciones fallidas)
+const conLinea = (e, code, nl) => e.replace(/\(línea (\d+)\)/, (m, n) => { const k = +n - nl, l = k > 0 && code.split("\n")[k - 1];
+  return l && l.trim() ? `(línea ${k} del código: ${l.trim().slice(0, 160)})` : m; });
+function conCabecera(html, cab) {
+  if (/<head(\s[^>]*)?>/i.test(html)) return html.replace(/<head(\s[^>]*)?>/i, m => m + cab);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + "<head>" + cab + "</head>");
+  return /^\s*<!doctype[^>]*>/i.test(html) ? html.replace(/^\s*<!doctype[^>]*>/i, m => m + cab) : cab + html;
+}
+function filaSprites(code) {
+  const ns = [...new Set([...code.matchAll(reSprite)].map(m => m[2].trim()))].filter(Boolean).slice(0, 40); if (!ns.length) return null;
+  const fila = el("div", "simsp"); fila.append(el("span", "mu", "🎨 Sprites:"));
+  fetch("/v1/sprites/nombres", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ nombres: ns, idioma: LANG }) })
+    .then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { for (const n of new Set(ns.map(n => d[n] || n))) {
+      const x = el("button", "chip", n); x.title = "Agregar a tu mensaje"; x.translate = false;
+      x.onclick = () => { const a = $("#txt"); a.value = (a.value.trim() ? a.value.trimEnd() + " " : "") + "«" + n + "» "; a.focus(); a.dispatchEvent(new Event("input")); };
+      fila.appendChild(x); } });
+  return fila;
+}
+async function simula(pre, code, lang, alFallar, probar = "", rev = 0) {   // alFallar(error): al primer error, o a los 1.5 s si no dibujo nada, o por la sonda (una vez)
+  const viejo = pre.nextElementSibling; if (viejo && viejo.classList.contains("sim")) viejo.cierra();   // otra vez: se reinicia
+  for (const x of document.querySelectorAll("#log .sim")) x.cierra?.();
+  const s = el("div", "sim"), bar = el("div", "simbar"), f = el("iframe"), vista = el("div", "simvista"), errs = [];
+  const idSim = conv; if (probar) { const cap = el("div", "prueba"), tit = el("b", "puntos"), sub = el("div", "mu"), det = el("code"), seg = el("div", "mu"), ya = el("button", "accion", t("Mostrar sin esperar"));
+    cap.setAttribute("role", "status"); cap.setAttribute("aria-live", "polite"); cap.append(tit, sub, det, seg, ya); vista.appendChild(cap); let t0 = Date.now();
+    const reloj = setInterval(() => { if (!s.isConnected || !cap.isConnected) return clearInterval(reloj); seg.textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
+    s.prueba = (a, b = "", c = "") => { tit.textContent = t(a); sub.textContent = b; det.textContent = c ? c.slice(0, 220) : ""; det.hidden = !c; t0 = Date.now(); seg.textContent = "0 s"; };
+    s.destapa = (ok, nota = "") => { if (!cap.isConnected) return; clearInterval(reloj); clearTimeout(s.espera); cap.remove(); bar.querySelector(".probado")?.remove();
+      const m = el("span", "probado", ok ? t(queProbando(code, "")[0] === "Preparando tu diseño" ? "✅ Listo" : "✅ Probado: corre sin errores") : "⚠️ " + (nota || t("Puede tener errores"))); bar.prepend(m);
+      fetch("/v1/simulacion", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: idSim, resultado: s.manual ? "sin_probar" : ok ? "ok" : "falla", rev }) }).catch(() => {}); };   // memoria de arreglos (api/arreglos.go)
+    ya.onclick = () => (s.manual = true, s.destapa(!errs.length, errs.length ? t("Tiene errores") : t("Sin terminar de probar")));
+    s.inicio = () => s.prueba(...queProbando(code, probar)); s.inicio();
+  }
+  const vsim = pre.nextElementSibling?.classList.contains("versim") ? pre.nextElementSibling : null;
+  const centra = x => { if (!x.isConnected) return; x.scrollIntoView({ block: "center" }); centra.y = $("#log").scrollTop; };
+  if (!probar && vsim) centra(vsim);
+  if (s.prueba) { if (vsim) vsim.remove(); vista.style.minHeight = "220px"; s.append(bar, vista); pre.after(s); }
+  if (s.prueba && /data-foto=/.test(code) && !fotoCache.has(code)) s.prueba("Haciendo las fotos", t("Fotos sin letras para tu diseño, unos 10 s cada una"));
+  if (!s.prueba && vsim) { vsim.disabled = true; vsim.textContent = t("Cargando la simulación"); vsim.classList.add("puntos");
+    alAvance3d = p => { vsim.style.background = `linear-gradient(to right, var(--ac) ${Math.round(p * 100)}%, transparent 0)`; vsim.style.color = p > 0.5 ? "var(--acx)" : ""; }; }
+  f.setAttribute("sandbox", "allow-scripts"); f.title = "Simulación"; f.srcdoc = await pagina(code, lang); const nl = pagina.nl; s.largo = f.srcdoc.length;
+  alAvance3d = null;
+  if (!s.prueba) { const c = el("div", "prueba"), tc = el("b", "puntos", t("Cargando la simulación")); c.setAttribute("role", "status"); c.append(tc); vista.appendChild(c);
+    const quita = () => c.remove(); f.addEventListener("load", () => setTimeout(quita, 300), { once: true }); setTimeout(quita, 30000); }
+  if (s.inicio && /data-foto=/.test(code)) s.inicio();
+  const falla = (...a) => { const fn = alFallar; alFallar = null; s.corrigiendo = true; clearTimeout(s.espera); fn(...a); };
+  const b = (tx, fn, tit, ev) => { const x = el("button", "", t(tx)); if (tit) x.title = t(tit); if (ev) x.dataset.ev = ev; x.onclick = fn; bar.appendChild(x); return x; };
+  b("⟳ Reiniciar", () => { errs.length = 0; bar.querySelectorAll(".err, .accion").forEach(x => x.remove()); pagina(code, lang).then(h => f.srcdoc = h); }, "", "juego_reinicia");
+  b("⛶ Pantalla completa", () => { s.classList.toggle("full"); ajustaSim(f, null, altoSim(s)); }, "", "juego_completa");
+  b("⬇ Descargar HTML", async () => { const a = Object.assign(el("a"), { href: URL.createObjectURL(new Blob([await pagina(code, lang)], { type: "text/html" })), download: "simulacion.html" }); a.click(); }, "", "guarda_html");   // con los sprites dentro: abre sola
+  if (/class=["'][^"']*\b(cartel|espectacular|hoja-trabajo)\b/i.test(code)) for (const fo of ["png", "pdf"]) {
+    const x = necesita(b(fo === "png" ? "⬇ Descargar PNG" : "⬇ Descargar PDF", async () => { const tx = x.textContent; x.disabled = true; x.textContent = t("Preparando"); x.classList.add("puntos");
+      try { const r = await fetch("/v1/diseno", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ html: code, formato: fo }) }).then(r => r.json());
+        if (!r.archivo) throw new Error(r.error || "error");
+        const a = Object.assign(el("a"), { href: r.archivo, download: r.archivo.split("/").pop() }); document.body.appendChild(a); a.click(); a.remove();
+      } catch (e) { aviso(t("No se pudo preparar el archivo") + ": " + e.message); } finally { x.disabled = false; x.textContent = tx; x.classList.remove("puntos"); } }, fo === "png" ? "Imagen en alta resolución" : "PDF listo para imprimir", "diseno_" + fo), "diseno");
+  }
+  if (/\bTHREE\b/.test(code)) {
+    const x = necesita(b("🎬 Video", async () => { const mid = pre.closest("[data-mid]")?.dataset.mid; if (!mid) return aviso(t("Espera a que termine la respuesta"));
+      x.disabled = true; x.textContent = t("Grabando el video"); x.classList.add("puntos");
+      try { const r = await fetch("/v1/video3d", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: conv, mid }) }).then(r => r.json());
+        if (!r.archivo) throw new Error(r.error || "error");
+        const v = Object.assign(el("video"), { src: r.archivo, controls: true, autoplay: true, muted: true, loop: true, playsInline: true }); v.style.cssText = "width:100%;margin-top:6px;border-radius:6px";
+        const a = Object.assign(el("a", "", t("⬇ Descargar video")), { href: r.archivo, download: "escena3d.mp4" }); s.after(v); v.after(a);
+      } catch (e) { aviso(t("No se pudo grabar el video") + ": " + e.message); } finally { x.disabled = false; x.textContent = t("🎬 Video"); x.classList.remove("puntos"); } },
+      "Toma de cine de 10 s de la escena, en MP4", "video3d"), "video3d");
+  }
+  if (/\bsonido\s*\(/.test(code)) {
+    const pon = () => { const m = localStorage.silencio === "1"; bs.textContent = m ? t("🔇 Sin sonido") : t("🔊 Sonido"); bs.setAttribute("aria-pressed", String(m)); f.contentWindow?.postMessage({ silencio: m }, "*"); };
+    const bs = b("", () => { localStorage.silencio = localStorage.silencio === "1" ? "0" : "1"; pon(); }, t("Silenciar o activar los efectos de sonido"), "juego_sonido"); f.addEventListener("load", pon); pon();
+  }
+  s.conDemo = d => { if (s.tocado || !s.isConnected || !d) return; errs.length = 0; pagina(code, lang, d).then(h => { if (!s.tocado) f.srcdoc = h; }); };   // guion de demostracion (POST /v1/demo)
+  const toca = () => { if (document.activeElement === f) s.tocado = true; }; addEventListener("blur", toca);
+  const fila = filaSprites(code); vista.prepend(f); s.append(...(fila ? [fila] : []), bar, vista); s.error = e => {   // del espia del iframe
+    e = conLinea(e, code, nl);
+    if (errs.includes(e) || errs.length > 4) return; errs.push(e);
+    let m = bar.querySelector(".err"); if (!m) { m = el("div", "err"); bar.appendChild(m);
+      const fx = el("button", "accion", "🔧 Pedir corrección"); fx.onclick = () => enviar({ texto: t("La simulación dio este error: «") + errs.join(" | ") + t("». Corrígela.") }); bar.appendChild(fx); }
+    m.textContent = "Error: " + errs.join(" | ");
+    if (alFallar) falla(errs.join(" | ")); else if (s.destapa && !s.corrigiendo) s.destapa(false, t(queError(e)) + ": " + e.slice(0, 120)); };   // al instante: no espera los 1.5 s
+  s.dibuja = d => { s.dataset.dibuja = d ? "si" : "no"; if (alFallar && (errs.length || !d)) falla(errs.join(" | "));
+    else if (s.destapa && !s.corrigiendo && (errs.length || !d)) s.destapa(false, t(errs.length ? "Tiene errores" : "No dibujó nada"));
+    else if (s.destapa && !s.espera) s.espera = setTimeout(() => { if (!s.corrigiendo) s.destapa(true); }, 3000); };   // dibujo bien: falta la sonda (~3.5 s) o 3 s mas
+  s.sonda = x => {   // sonda.js (~3.5 s): lo que hizo el juego; si termina solo (game over o vidas en 0 sin que nadie lo toque) se corrige sola
+    s.observacion = textoSonda(x); s.dibujo = x.tres ? textoCajas3d(x) : textoDibujo(x); s.dataset.termina = terminaSolo(x) ? "si" : "no";
+    if (alFallar && s.dataset.termina === "si") falla("", s.observacion, true);
+    else if (alFallar && !s.tocado && (s.acomodo = x.tres ? acomodo3d(x) : acomodoMal(x, /\bsprite\(\s*["'`]/.test(code), pre.closest("[data-vista]")?.dataset.vista || ""))) falla("", s.observacion, false, s.acomodo, s.dibujo);
+    else if (alFallar && !s.tocado && (s.juega = noResponde(x, pre.closest("[data-vista]")?.dataset.vista || ""))) falla("", s.observacion, false, "", s.dibujo, s.juega);
+    else if (s.destapa && !s.corrigiendo && !errs.length && s.dataset.dibuja !== "no") s.destapa(s.dataset.termina !== "si", t("el juego se terminaba solo"));   // la sonda no vio nada malo: se destapa
+    if (s.limpia && !s.tocado && !x.tuyo) { s.limpia = false; pagina(code, lang, "", false).then(h => { if (!s.tocado) f.srcdoc = h; }); } };
+  const v = vsim; if (v) { v.remove(); v.disabled = false; v.textContent = t("▶ Ver simulación"); v.classList.remove("puntos"); v.style.background = v.style.color = ""; }   // vuelve como era al cerrar
+  s.cierra = () => { s.remove(); if (v) pre.after(v); }; b("✕ Cerrar", s.cierra);
+  pre.after(s);
+  if (probar) sigue(pre.closest(".msg"));
+  else { centra(s); f.addEventListener("load", () => setTimeout(() => Math.abs($("#log").scrollTop - centra.y) < 8 && centra(s), 400), { once: true }); }
+}
+addEventListener("message", e => { if (!e.data || !e.data.sim) return; const s = $$(".sim").find(x => x.querySelector("iframe")?.contentWindow === e.source); if (!s) return; if ("tam" in e.data) ajustaSim(s.querySelector("iframe"), e.data.tam, altoSim(s)); else if ("sonda" in e.data) s.sonda(e.data.sonda); else if ("dibuja" in e.data) s.dibuja(!!e.data.dibuja); else s.error(String(e.data.error).slice(0, 300)); });
+const dibujoUltimaSim = () => ([...document.querySelectorAll("#log .sim")].pop() || {}).dibujo || "";
+const altoSim = s => s.classList.contains("full") ? innerHeight - 40 : Math.max(220, Math.min(innerHeight * 0.72, 620));   // cabe en la pantalla con la barra
+addEventListener("resize", () => $$(".sim iframe").forEach(f => ajustaSim(f, null, altoSim(f.closest(".sim")))));
+function icono(t) { return { imagen: "🖼️", audio: "🎵", video: "🎬", documento: "📄", modelo3d: "🧊" }[t] || "📦"; }
+function tipoDe(nombre) { const e = (nombre.split(".").pop() || "").toLowerCase();
+  return /^(png|jpe?g|webp|bmp|tiff?|gif)$/.test(e) ? "imagen" : /^(wav|mp3|flac|ogg|m4a|opus|aac|wma|amr|awb|3gp|3ga|caf|aiff?|weba)$/.test(e) ? "audio" : /^(mp4|mkv|webm|mov|avi)$/.test(e) ? "video" : e === "glb" ? "modelo3d" : "documento"; }
+
+// ---------- barra de contexto ----------
+function pintaBarra(b) {
+  if (!b) return;
+  const p = Math.round((b.Propio || 0) * 100);
+  $("#barra div").style.width = Math.min(100, p) + "%";
+  $("#barra").classList.toggle("aviso", b.Aviso);
+  $("#btxt").textContent = b.Aviso ? `Esta conversación va al ${p} %: pronto resumiré lo más antiguo (queda guardado y puedes seguir preguntando por ello)`
+    : `Espacio de esta conversación: ${p} % usado` + (b.Compactaciones ? " · lo anterior ya está resumido" : "");
+}
+
+// ---------- archivos de la conversacion ----------
+function porN(n) { return archivos.find(a => a.n === n); }
+function pintaArchivos(lista, nuevos = []) {
+  archivos = lista || []; const L = $("#lista-archivos"); L.innerHTML = ""; document.body.classList.toggle("sin-archs", !archivos.length);
+  $("#n-archs").textContent = archivos.length ? `(${archivos.length})` : ""; $("#n-menu").textContent = archivos.length || ""; $("#n-menu").hidden = !archivos.length;
+  if (!archivos.length) { L.appendChild(el("div", "mu", "Aún no hay archivos. Sube uno con el clip o pide que se genere algo.")); return; }
+  [...archivos].reverse().forEach(a => {
+    const d = el("div", "archivo" + (nuevos.includes(a.n) ? " nuevo" : "")); d.dataset.n = a.n;
+    const mini = a.tipo === "imagen" ? Object.assign(el("img", "mini"), { src: q(a.url), alt: a.nombre, loading: "lazy" }) : el("div", "mini", icono(a.tipo));
+    const dat = el("div", "dat"); dat.append(el("div", "", `#${a.n} ${a.nombre}`), el("div", "mu", a.origen === "subido" ? "subido" : "generado"));
+    const bts = el("div", "bts"); const u = el("button", "", "Usar"); u.dataset.usar = a.n; u.onclick = () => usar(a.n);
+    const ds = Object.assign(el("a", "", "⬇ Descargar"), { href: q(a.url), download: a.nombre }); ds.dataset.ev = "descarga";
+    bts.append(u, ds); d.append(mini, dat, bts); L.appendChild(d);
+  });
+}
+function usar(n) { if (!sel.includes(n)) sel.push(n); pintaChips(); $("#txt").focus(); document.body.classList.remove("ver-archs"); }
+function pintaChips() {
+  const C = $("#chips"); C.innerHTML = "";
+  sel.forEach(n => { const a = porN(n); if (!a) return; const c = el("span", "chip"); c.dataset.n = n; c.append(icono(a.tipo) + " ", el("span", "", `#${n} ${a.nombre}`));
+    const x = el("button", "", "×"); x.setAttribute("aria-label", "Quitar"); x.onclick = () => { sel = sel.filter(v => v !== n); pintaChips(); }; c.appendChild(x); C.appendChild(c); });
+  subir.forEach((f, i) => { const c = el("span", "chip"); c.append(icono(tipoDe(f.name)) + " ", el("span", "", f.name));
+    const x = el("button", "", "×"); x.setAttribute("aria-label", "Quitar"); x.onclick = () => { subir.splice(i, 1); pintaChips(); }; c.appendChild(x); C.appendChild(c); });
+  const tipos = [...new Set([...subir.map(f => tipoDe(f.name)), ...sel.map(n => porN(n)?.tipo)].filter(Boolean))];
+  if (tipos.length === 1 && ACCIONES[tipos[0]] && !$("#txt").value.trim()) {   // al subir (o elegir) un archivo: que se puede hacer con el, sin tener que saberlo
+    const g = el("div", "sugs-sub"); g.appendChild(el("span", "mu", "¿Qué hago con " + (subir.length + sel.length > 1 ? "ellos" : "él") + "?"));
+    ACCIONES[tipos[0]].forEach(([et, msg, nec]) => { const b = necesita(el("button", "accion", et), nec); b.dataset.sugerencia = et;
+      b.onclick = () => { if (msg.endsWith(" ")) { const t = $("#txt"); t.value = msg; t.focus(); auto(); pintaChips(); } else enviar({ texto: msg }); }; g.appendChild(b); });
+    C.appendChild(g);
+  }
+  activa();
+}
+function agrega(fs) { for (const f of fs) subir.push(f); pintaChips(); }
+$("#clip").onclick = () => $("#carch").click();
+$("#carch").onchange = e => { agrega(e.target.files); e.target.value = ""; };
+const caja = $("#caja");
+document.addEventListener("dragover", e => { e.preventDefault(); caja.classList.add("arrastre"); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) caja.classList.remove("arrastre"); });
+document.addEventListener("drop", e => { e.preventDefault(); caja.classList.remove("arrastre"); if (e.dataTransfer.files.length) agrega(e.dataTransfer.files); });
+$("#txt").addEventListener("paste", e => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); agrega(fs); } });
+
+const EJEMPLOS = {
+  "🎵 Canciones": ["hazme una cumbia de la quincena que nunca alcanza", "hazme un corrido del tráfico del Periférico", "hazme un rock de los lunes por la mañana",
+    "hazme una balada de la tía que pregunta por el novio", "hazme un mariachi de cumpleaños para mi mamá", "hazme un reguetón del gym de enero",
+    "hazme una canción de cuna para mi bebé", "hazme una cumbia del recalentado con video de una banda de monitos"],
+  "🎬 Videos de monitos": ["haz un video de monitos del compa que nunca paga la cuenta", "haz un video de monitos de mi abuelo con su celular nuevo",
+    "haz un video de monitos explicando cómo se forma un huracán", "haz un video de monitos de una entrevista de trabajo que sale mal",
+    "haz un video de monitos tipo noticiero sobre las posadas", "haz un video de monitos de un perro que quiere ser astronauta"],
+  "🎨 Generar imágenes": ["un faro en la costa al atardecer", "un gato astronauta flotando en el espacio", "una cabaña de madera en un bosque nevado", "un dragón de papel volando sobre una ciudad",
+    "un mercado mexicano lleno de frutas de colores", "un robot regando plantas en un invernadero", "una taza de café humeante junto a la ventana en un día lluvioso",
+    "un paisaje de montañas con un lago al amanecer, estilo acuarela", "un perro con lentes leyendo un libro", "una calle de Tokio de noche con letreros de neón"].map(t => "genera una imagen de " + t),
+  "🌐 Traducir": ["traduce al inglés: el contrato vence el próximo lunes", "traduce al inglés: la tienda abre a las nueve de la mañana", "traduce al francés: muchas gracias por tu ayuda",
+    "traduce al español: the meeting has been moved to Friday at 3 pm", "traduce al inglés: tengo cinco años de experiencia en ventas", "traduce al francés: me encanta aprender idiomas",
+    "traduce al español: please keep this medicine away from children", "traduce al inglés: el doctor llega a las cinco", "traduce al español: the package will arrive on Tuesday",
+    "traduce al inglés: hoy hace mucho calor en la ciudad"],
+  "🧮 Hacer cuentas": ["cuánto es el 16 % de 3450", "cuánto es 15 % de propina sobre 860 pesos", "cuánto es 25 % de 1200", "cuánto es 2 elevado a la 20", "cuánto es 144 entre 12",
+    "cuánto es 3.5 por 48", "convierte 350 grados Fahrenheit a Celsius", "convierte 30 grados Celsius a Fahrenheit", "convierte 10 millas a kilómetros", "convierte 5 libras a kilogramos"],
+  "💡 Explícame un tema": ["explícame cómo funciona la fotosíntesis", "explícame qué es la inflación con un ejemplo sencillo", "explícame por qué el cielo es azul", "explícame cómo funcionan las vacunas",
+    "explícame qué es la inteligencia artificial", "explícame la diferencia entre clima y tiempo", "explícame cómo se forma un huracán", "explícame qué es el interés compuesto",
+    "explícame cómo funciona internet", "explícame qué fue la Revolución Mexicana"],
+};
+const EJEMPLOS_EN = {   // los mismos grupos en ingles (sin comas de miles)
+  "🎵 Canciones": ["make me a cumbia about a paycheck that never lasts", "make me a ballad about rush hour traffic", "make me a rock song about Monday mornings",
+    "make me a song about the aunt who always asks about your love life", "make me a mariachi birthday song for my mom", "make me a reggaeton about the January gym",
+    "make me a lullaby for my baby", "make me a cumbia about Christmas leftovers with a video of a stick figure band"],
+  "🎬 Videos de monitos": ["make a stick figure video about the friend who never pays the bill", "make a stick figure video about my grandpa and his new phone",
+    "make a stick figure video explaining how a hurricane forms", "make a stick figure video about a job interview gone wrong",
+    "make a stick figure news report about Christmas posadas", "make a stick figure video about a dog who wants to be an astronaut"],
+  "🎨 Generar imágenes": ["a lighthouse on the coast at sunset", "an astronaut cat floating in space", "a wooden cabin in a snowy forest", "a paper dragon flying over a city",
+    "a market full of colorful fruit", "a robot watering plants in a greenhouse", "a steaming cup of coffee by the window on a rainy day",
+    "a mountain landscape with a lake at dawn, watercolor style", "a dog with glasses reading a book", "a Tokyo street at night with neon signs"].map(t => "generate an image of " + t),
+  "🌐 Traducir": ["translate to Spanish: the contract expires next Monday", "translate to Spanish: the store opens at nine in the morning", "translate to French: thank you very much for your help",
+    "translate to English: la reunión se movió al viernes a las 3 de la tarde", "translate to Spanish: I have five years of sales experience", "translate to French: I love learning languages",
+    "translate to English: mantén este medicamento fuera del alcance de los niños", "translate to Spanish: the doctor arrives at five", "translate to English: el paquete llegará el martes",
+    "translate to Spanish: it is very hot in the city today"],
+  "🧮 Hacer cuentas": ["what is 16 % of 3450", "what is a 15 % tip on 860 dollars", "what is 25 % of 1200", "what is 2 to the power of 20", "what is 144 divided by 12",
+    "what is 3.5 times 48", "convert 350 degrees Fahrenheit to Celsius", "convert 30 degrees Celsius to Fahrenheit", "convert 10 miles to kilometers", "convert 5 pounds to kilograms"],
+  "💡 Explícame un tema": ["explain how photosynthesis works", "explain what inflation is with a simple example", "explain why the sky is blue", "explain how vaccines work",
+    "explain what artificial intelligence is", "explain the difference between weather and climate", "explain how a hurricane forms", "explain what compound interest is",
+    "explain how the internet works", "explain what the Mexican Revolution was"],
+};
+function vacio() {
+  const v = el("div", "vacio"), lg = el("span", "logo-e"); lg.setAttribute("aria-hidden", "true");
+  const s = el("div", "sugs"), ej = el("div", "sugs ejemplos");
+  if (VARIANTE === "C") {
+    const en = LANG === "en";
+    v.classList.add("portada"); v.append(lg, el("h1", "", "Tu IA, en tu propia computadora"), el("div", "mu", "Sin cuenta. Toca un ejemplo o escribe lo que necesites."));
+    const cta = el("button", "cta-principal", "✨ Probar ahora"); cta.dataset.ev = "inicio"; cta.dataset.v = "Probar ahora";
+    cta.onclick = () => enviar({ texto: en ? "Make an infographic about the water cycle" : "Hazme una infografía del ciclo del agua" });
+    v.append(cta);
+    const g = el("div", "tarjetas grandes"), t = el("div", "tarjetas chicas");
+    for (const [img, ic, ti, sub, hace, nec] of [
+      ["cancion", "🎵", "Tu canción con video", "Cumbia, rock o el estilo que quieras", () => abreEjemplo("cancion"), "cancion"],
+      ["monitos", "🎬", "Video de monitos", "Tu historia con voces y escenarios", () => abreEjemplo("monitos"), "video_monitos"],
+      ["", "📊", "Crea una infografía", "Lista para compartir", () => enviar({ texto: en ? "Make an infographic about the water cycle" : "Hazme una infografía del ciclo del agua" })],
+      ["", "📚", "Crea una monografía", "Con imágenes, en PDF y página web", () => enviar({ texto: en ? "Write a monograph about the Mexican Revolution" : "Haz una monografía de la Revolución Mexicana" }), "crea_documento"],
+      ["", "🎙️", "Audio a texto", "Notas de voz, clases y juntas", () => { $("#txt").value = en ? "Transcribe this audio" : "Pasa este audio a texto"; $("#carch").click(); }, "futo"],
+      ["", "🧮", "Física y matemáticas", "Paso a paso", () => enviar({ texto: en ? "If I drop a ball from 20 meters, how fast does it hit the ground?" : "Si dejo caer una pelota desde 20 metros, ¿con qué velocidad llega al suelo?" })],
+      ["", "💵", "Dólar y clima hoy", "Datos al día", () => enviar({ texto: en ? "What is the dollar exchange rate today?" : "¿A cómo está el dólar hoy?" }), "tipo_cambio"]]) {
+      const b = necesita(el("button", "tarjeta"), nec); b.dataset.ev = "inicio"; b.dataset.v = ti;
+      b.append(img ? Object.assign(el("img"), { src: `/portada/${img}.webp`, alt: "", width: 400, height: 300 }) : el("span", "ic", ic), el("b", "", ti), el("span", "", sub));
+      b.onclick = hace; (img ? g : t).appendChild(b); }
+    if (!yaInstalada() && (instalable || pasosInstalar())) { const b = el("button", "instala", "📲 Instalar en tu celular"); b.dataset.ev = "instalar"; b.onclick = instala; v.append(b); }
+    v.append(el("div", "mu otras", "Ejemplos de lo que se ha logrado con Velanovus:"), ...(g.children.length ? [g] : []), t, el("div", "mu otras", "O elige un tema:"));
+  } else v.append(lg, el("h2", "", "¿Qué hacemos hoy?"), el("div", "mu", "Conversa o elige algo para empezar. Lo que se genere queda a la derecha para seguir usándolo."));
+  if (VARIANTE === "B") {
+    const l = el("div", "sugs listos");
+    for (const [id, t] of [["juego", "🎮 Un juego"], ["imagen", "🖼️ Una imagen"]]) { const b = el("button", "", t); b.onclick = () => abreEjemplo(id); l.appendChild(b); }
+    v.append(el("div", "mu", "Ejemplos de lo que se ha logrado con Velanovus:"), l); }
+  Object.entries(LANG === "en" ? EJEMPLOS_EN : EJEMPLOS).forEach(([cat, xs]) => {
+    const b = necesita(el("button", "", cat), { "🎵 Canciones": "cancion", "🎬 Videos de monitos": "video_monitos", "🎨 Generar imágenes": "genera_imagen", "🌐 Traducir": "traduce", "🧮 Hacer cuentas": "calcula" }[cat]); b.setAttribute("aria-expanded", "false");
+    b.onclick = () => { const abre = b.getAttribute("aria-expanded") !== "true"; s.querySelectorAll("button").forEach(x => x.setAttribute("aria-expanded", "false")); ej.innerHTML = "";
+      if (abre) { b.setAttribute("aria-expanded", "true"); xs.forEach(t => { const e = el("button", "", t.replace(/^(genera una imagen de|generate an image of) /, "")); e.title = t; e.onclick = () => enviar({ texto: t }); ej.appendChild(e); }); } };   // imagenes: solo lo que se dibuja (la categoria ya dice que es una imagen)
+    s.appendChild(b); });
+  v.append(s, ej); return v;
+}
+let instalable = null;
+const yaInstalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function pasosInstalar(u = navigator.userAgent, tactil = navigator.maxTouchPoints > 1) {   // null: sin pasos manuales (Chrome y companía usan su aviso; Firefox de computadora no instala)
+  const ios = /iphone|ipad|ipod/i.test(u) || (/Macintosh/.test(u) && tactil), android = /android/i.test(u), url = location.origin + "/?instalar=1";
+  const app = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|LinkedInApp|musical_ly|BytedanceWebview|TikTok|Snapchat|Pinterest|Line\/|GSA\/|Twitter/.test(u) || (android && /; wv\)/.test(u));
+  const dentro = `Estás viendo Velanovus dentro de otra app. Puedes seguir usándola aquí, o abrirla en tu navegador e instalarla para una mejor experiencia: pantalla completa y su ícono junto a tus apps.`;
+  if (app && ios) return { donde: "app_ios", url, abrir: "x-safari-" + url, boton: "Abrir en el navegador", intro: dentro, pasos: ["Toca «Abrir en el navegador».", "Si no se abre, toca ⋯ (arriba) y elige «Abrir en el navegador». El enlace ya quedó copiado, por si hay que pegarlo.", "Ya en el navegador, te decimos cómo instalarla."] };
+  if (app && android) return { donde: "app_android", url, abrir: `intent://${location.host}/?instalar=1#Intent;scheme=https;end`, boton: "Abrir en el navegador", intro: dentro, pasos: ["Toca «Abrir en el navegador».", "Si no se abre, toca ⋮ (arriba) y elige «Abrir en el navegador». El enlace ya quedó copiado.", "Ya en el navegador, toca «Instalar app»."] };
+  if (ios && /CriOS/.test(u)) return { donde: "chrome_ios", pasos: ["Toca Compartir (el cuadro con la flecha ↑), junto a la barra de direcciones.", "Elige «Agregar a pantalla de inicio».", "Toca «Agregar»."] };
+  if (ios && /FxiOS/.test(u)) return { donde: "firefox_ios", pasos: ["Toca el menú ☰ (abajo).", "Toca «Compartir» y luego «Agregar a pantalla de inicio».", "Toca «Agregar»."] };
+  if (ios && /EdgiOS/.test(u)) return { donde: "edge_ios", pasos: ["Toca el menú ⋯ (abajo).", "Toca «Compartir» y luego «Agregar a pantalla de inicio».", "Toca «Agregar»."] };
+  if (ios) return { donde: "safari_ios", pasos: ["Toca Compartir (el cuadro con la flecha ↑). Si no lo ves, toca primero ⋯ junto a la barra de direcciones.", "Desliza y toca «Agregar a pantalla de inicio».", "Toca «Agregar». Velanovus queda con su ícono, junto a tus apps."] };
+  if (/Macintosh/.test(u) && /Safari/.test(u) && !/Chrome|Chromium|Edg|Firefox/.test(u)) return { donde: "safari_mac", pasos: ["En la barra de menú de arriba, toca «Archivo».", "Elige «Agregar al Dock» y luego «Agregar»."] };
+  if (android && /Firefox/.test(u)) return { donde: "firefox_android", pasos: ["Toca el menú ⋮.", "Elige «Agregar a la pantalla de inicio» o «Instalar».", "Toca «Agregar»."] };
+  return null;
+}
+async function instala() {
+  if (instalable) { const e = instalable; instalable = null; e.prompt(); const r = await e.userChoice.catch(() => ({})); muestraInstalar(); return; }   // el aviso nativo sirve una vez
+  const p = pasosInstalar(); if (!p) return; 
+  const si = await pregunta((p.intro ? t(p.intro) + "\n\n" + t("Para instalarla:") + "\n" : "") + p.pasos.map((x, i) => `${i + 1}. ${t(x)}`).join("\n"), { si: p.abrir ? p.boton : "Entendido", no: p.abrir ? "Seguir aquí" : false });
+  if (si && p.abrir) { try { await navigator.clipboard.writeText(p.url); } catch (_) {} location.href = p.abrir; }
+}
+function muestraInstalar() { const v = !yaInstalada() && !!(instalable || pasosInstalar()); document.querySelectorAll(".instalar, .vacio .instala").forEach(b => b.hidden = !v); }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalable = e; muestraInstalar(); const v = $(".vacio.portada"); if (v && !v.querySelector(".instala")) { const b = el("button", "instala", "📲 Instalar en tu celular"); b.dataset.ev = "instalar"; b.onclick = instala; v.querySelector(".tarjetas")?.before(b); } });
+addEventListener("appinstalled", () => { instalable = null; muestraInstalar(); aviso("Listo: Velanovus ya está en tus apps"); });
+const VARIANTE = "C";
+async function abreEjemplo(id) {   // crea la conversacion con el resultado ya hecho y la abre; el juego arranca solo
+  const r = await fetch("/v1/ejemplo", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ id, idioma: LANG }) }).then(r => r.json()).catch(() => ({}));
+  if (!r.conversacion) return aviso("No se pudo abrir el ejemplo");
+  await abre(r.conversacion); cargaConvs();
+  const b = [...document.querySelectorAll("#log .burbuja.txt")].pop(); if (b && id === "juego") abreSimulacion(b, 0, true);
+  const sigue = { cancion: ["Hazme una canción de ", "Make me a song about "], monitos: ["Haz un video de monitos de ", "Make a stick figure video about "] }[id];
+  if (sigue) { const t = $("#txt"); t.value = sigue[LANG === "en" ? 1 : 0]; t.focus(); auto(); }
+}
+function msgUsuario(t, chips) {
+  const d = el("div", "msg user"), tx = d.appendChild(el("div", "texto", t));
+  if (chips && chips.length) { const c = el("div"); c.style.marginTop = "6px"; chips.forEach(x => { const s = el("span", "chip"); s.append(icono(x.tipo) + " ", el("span", "", x.nombre)); c.appendChild(s);
+    if (x.url && ["video", "audio", "imagen"].includes(x.tipo)) {   // lo que subio o eligio, para verlo u oirlo aqui mismo
+      const m = x.tipo === "imagen" ? Object.assign(el("img", "vista"), { src: x.url, alt: x.nombre, loading: "lazy" }) : Object.assign(el(x.tipo), { controls: true, preload: "metadata", src: x.url, className: "vista" });
+      c.appendChild(m); } }); d.appendChild(c); }
+  $("#log").appendChild(d);
+  if (tx.scrollHeight > 260) {   // mensaje muy largo: plegado con "Ver todo" (en el celular ocupaba varias pantallas)
+    tx.classList.add("plegado"); const b = el("button", "vertodo", "Ver todo"); b.setAttribute("aria-expanded", "false");
+    b.onclick = () => { const p = tx.classList.toggle("plegado"); b.textContent = p ? "Ver todo" : "Ver menos"; b.setAttribute("aria-expanded", String(!p)); }; tx.after(b); }
+  abajo(); return d;
+}
+function msgBot() { const d = el("div", "msg bot"); $("#log").appendChild(d); abajo(); return d; }
+function preguntaDe(d) { let x = d.previousElementSibling; while (x && !x.classList.contains("user")) x = x.previousElementSibling; const tx = x && x.querySelector(".texto"); return tx ? tx.textContent.trim() : ""; }
+async function aPNG(src) { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); return new Promise(r => c.toBlob(r, "image/png")); }
+async function logoBlanco(u) { const s = (await (await fetch(u)).text()).replace(/currentColor/g, "#fff"); const i = new Image(); i.src = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); await i.decode(); return i; }
+async function tarjetaPNG(preg, txt) {   // 1080 de ancho, fondo negro como la pagina compartida y og.png
+  const W = 1080, M = 72, c = document.createElement("canvas"), x = c.getContext("2d"), fam = "system-ui, -apple-system, Segoe UI, sans-serif";
+  const lineas = (t, f, max, n) => { x.font = f; const out = []; for (const par of t.split(/\n+/)) { let l = ""; for (const w of par.split(/\s+/).filter(Boolean)) { const p = l ? l + " " + w : w; if (x.measureText(p).width > max && l) { out.push(l); l = w; } else l = p; } if (l) out.push(l); }
+    return out.length > n ? [...out.slice(0, n - 1), out[n - 1].replace(/\s*\S*$/, "") + " …"] : out; };
+  const limpio = t => t.replace(/```[\s\S]*?```/g, " ").replace(/[*_#`>|]+/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+  const fp = `500 30px ${fam}`, fr = `400 36px ${fam}`, lp = preg ? lineas(limpio(preg), fp, W - 2 * M - 40, 3) : [], lr = lineas(limpio(txt) || t("🎮 Hecho con Velanovus: ábrelo desde el enlace"), fr, W - 2 * M, 16);
+  const H = M + 60 + (lp.length ? lp.length * 42 + 64 : 0) + lr.length * 52 + 190; c.width = W; c.height = H;
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H); let y = M;
+  try { const [e, l] = await Promise.all([logoBlanco("/logo-emblema.svg"), logoBlanco("/logo-letras.svg")]); x.drawImage(e, M, y, 54, 45); x.drawImage(l, M + 70, y + 14, 240, 19); } catch (_) {}
+  y += 90;
+  if (lp.length) { x.fillStyle = "#161616"; x.beginPath(); x.roundRect(M, y - 8, W - 2 * M, lp.length * 42 + 32, 18); x.fill(); x.fillStyle = "#cfcfcf"; x.font = fp; lp.forEach((l, i) => x.fillText(l, M + 20, y + 32 + i * 42)); y += lp.length * 42 + 64; }
+  x.fillStyle = "#f2f2f2"; x.font = fr; lr.forEach((l, i) => x.fillText(l, M, y + 36 + i * 52)); y += lr.length * 52 + 50;
+  x.fillStyle = "#333"; x.fillRect(M, y, W - 2 * M, 2); x.fillStyle = "#d6d6d6"; x.font = `500 28px ${fam}`; x.fillText(t("Velanovus · IA en tu propio equipo"), M, y + 52);
+  return new Promise(r => c.toBlob(r, "image/png")); }
+const RE_DISENO = /class=["'][^"']*\b(cartel|espectacular|hoja-trabajo)\b/i;
+async function imagenDe(f) {
+  if (f.imagen) return aPNG(f.imagen);
+  const h = RE_DISENO.test(f.texto || "") && (f.texto.match(/```html\s*\n([\s\S]*?)```/) || [, f.texto])[1];
+  if (h) { const r = await fetch("/v1/diseno", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ html: h, formato: "png" }) }).then(r => r.json()).catch(() => ({}));
+    if (r.archivo) { const b = await fetch(r.archivo).then(x => x.blob()); return b.type === "image/png" ? b : aPNG(URL.createObjectURL(b)); } }
+  return tarjetaPNG(f.pregunta, f.texto); }
+async function compartirImagen(p, txt) {   // celular: la hoja de compartir del sistema con la imagen (WhatsApp, Instagram, X...)
+  try { await navigator.share({ files: [new File([await p], "velanovus.png", { type: "image/png" })], text: txt }); }
+  catch (e) { if (e.name !== "AbortError") copiaImagen(p); } }
+const puedeImagen = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }); } catch (_) { return false; } };
+const REDES = { whatsapp: u => "https://wa.me/?text=" + encodeURIComponent(u), x: u => "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t("Mira lo que hice con Velanovus")) + "&url=" + encodeURIComponent(u), facebook: u => "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u) };
+const conFuente = u => u;
+async function copiaImagen(p) {   // p: promesa del PNG (Safari exige pasarla asi para conservar el clic)
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": p })]); aviso("Imagen copiada: pégala donde quieras"); }
+  catch (_) { try { const b = await p, a = el("a"); a.href = URL.createObjectURL(b); a.download = "velanovus.png"; a.click(); aviso("Tu navegador no deja copiar imágenes: la descargué"); } catch (e) { aviso("No se pudo hacer la imagen"); } } }
+function botonCompartir(mid, caja, fuente) { const b = el("button", "", "Compartir"); b.dataset.ev = "compartir"; b.title = "Copiar como imagen o crear un enlace público";
+  b.onclick = () => {
+    const ya = caja.nextElementSibling; if (ya && ya.classList.contains("menucomp")) return ya.remove();
+    const m = el("div", "compartido menucomp"), f = fuente();
+    const im = el("button", "", "🖼️ Copiar imagen"); im.title = f.imagen ? "Copia la imagen al portapapeles" : "Copia una imagen con la pregunta y la respuesta (no publica nada)";
+    im.onclick = () => { copiaImagen(imagenDe(f)); m.remove(); };
+    m.append(im);
+    if (puedeImagen()) { const ci = el("button", "", "📤 Enviar imagen"); ci.title = "Manda la imagen a WhatsApp, Instagram, X u otra app (no publica nada)"; ci.dataset.ev = "envia_imagen";
+      ci.onclick = () => { compartirImagen(imagenDe(f), t("Hecho con Velanovus")); m.remove(); }; m.append(ci); }
+    for (const [red, nom] of [["whatsapp", "WhatsApp"], ["x", "X"], ["facebook", "Facebook"]]) { const r = el("button", "", nom); r.title = t("Crear un enlace público y compartirlo en") + " " + nom; r.dataset.ev = "comparte_" + red;
+      r.onclick = async () => { m.remove(); const z = await enlace(); if (!z) return; const v = window.open(REDES[red](conFuente(location.origin + z.url, red)), "_blank"); if (v) v.opener = null; else aviso(t("Usa los botones de abajo para compartir")); }; m.append(r); }
+    const en = el("button", "", "🔗 Copiar enlace"); en.title = "Crear un enlace público a esta respuesta"; en.onclick = () => { m.remove(); enlace(); };
+    m.append(en); caja.after(m); };
+  const enlace = async () => {
+    if (!await pregunta("Se creará un enlace público con tu pregunta y esta respuesta (y los archivos que generé, no los que subiste). Cualquiera con el enlace podrá verlo durante 30 días, tal cual está: revisa que no lleve datos que no quieras publicar. ¿Compartir?", { si: "Compartir" })) return;
+    const r = await fetch("/v1/compartir", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: conv, mid }) }).then(r => r.json()).catch(() => ({}));
+    if (!r.url) return aviso(r.error || "No se pudo compartir");
+    caja.after(cajaEnlace(r)); return r; };
+  return b; }
+function cajaEnlace(r) {   // el enlace publico creado: abrir, copiar o dejar de compartir (se copia solo al crearlo)
+  const u = location.origin + r.url, z = el("div", "compartido"), a = el("a", "", u); a.href = u; a.target = "_blank"; a.rel = "noopener";
+  const cp = el("button", "", "Copiar enlace"); cp.onclick = () => navigator.clipboard.writeText(u).then(() => aviso("Enlace copiado"));
+  const q = el("button", "", "Dejar de compartir"); q.onclick = async () => { const x = await fetch("/v1/compartir/" + r.id, { method: "DELETE", headers: H }); if (x.ok) { z.remove(); aviso("Ya no se comparte"); } };
+  const rs = [["whatsapp", "WhatsApp"], ["x", "X"], ["facebook", "Facebook"]].map(([red, nom]) => { const x = el("a", "wa", nom); x.href = REDES[red](conFuente(u, red)); x.target = "_blank"; x.rel = "noopener"; x.onclick = () => EV(red === "whatsapp" ? "whatsapp" : "red_" + red); return x; });
+  z.append(a, cp, ...rs, q); navigator.clipboard && navigator.clipboard.writeText(u).then(() => aviso("Enlace copiado")).catch(() => {}); return z; }
+async function compartirConversacion() {
+  if (!conv || !document.querySelector("#log .msg.bot")) return aviso(t("Todavía no hay nada que compartir"));
+  if (!await pregunta("Se creará un enlace público con toda esta conversación: tus mensajes, mis respuestas y los archivos que generé (no los que subiste). Cualquiera con el enlace podrá verla durante 30 días, tal cual está: revisa que no lleve datos que no quieras publicar. ¿Compartir?", { si: "Compartir" })) return;
+  const r = await fetch("/v1/compartir", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: conv, todo: true }) }).then(r => r.json()).catch(() => ({}));
+  if (!r.url) return aviso(r.error || "No se pudo compartir");
+  $("#log").appendChild(cajaEnlace(r)); abajo(); }
+const destaca = b => { b.textContent = "📤 Compártelo"; b.classList.add("destacado"); return b; };
+function pieTexto(d, txt, meta, mid) { d._txt = txt; if (mid) d.dataset.mid = mid;
+  const p = el("div", "pie"); const c = el("button", "", "Copiar"); c.onclick = () => navigator.clipboard.writeText(txt).then(() => aviso("Copiado"));
+  const v = necesita(el("button", "", "Leer en voz alta"), "habla"); v.onclick = () => enviar({ texto: t("léelo en voz alta: ") + txt.slice(0, 1500) });
+  const gn = el("button", "", "📌 Guardar en notas"); gn.dataset.ev = "nota_guarda"; gn.onclick = () => guardaNota(txt, preguntaDe(d)).then(ok => ok && (gn.textContent = t("✓ En tus notas")));
+  p.append(c, v, gn); if (mid) { const b = p.appendChild(botonCompartir(mid, p, () => ({ texto: txt, pregunta: preguntaDe(d) }))); if (/<!doctype html|<canvas/i.test(txt)) destaca(b); } if (meta) p.appendChild(el("span", "mu tecnico", meta)); d.appendChild(p);
+  siguientes(d, preguntaDe(d), txt);
+}
+function siguientes(d, preg, txt) {
+  document.querySelectorAll("#log .siguientes").forEach(x => x.remove());
+  const tut = tutorOn() && !/```/.test(txt) ? (LANG === "en" ? [["Give me a hint", "give me a hint"], ["I don't get it, explain it another way", "I don't understand, explain it another way"], ["Show me the solution", "show me the solution step by step"]]
+    : [["Dame una pista", "dame una pista"], ["No entendí, explícalo de otra forma", "no entendí, explícalo de otra forma"], ["Muéstrame la solución", "muéstrame la solución paso a paso"]]) : null;   // modo tutor (api/tutor.go): siempre termina preguntando, y estas ayudan a seguir
+  const ss = V.on ? [] : tut || (window.SUG ? SUG.sugerencias(preg, txt, LANG) : []); if (!ss.length) return;
+  const s = el("div", "sugs siguientes"); ss.forEach(([et, msg]) => { const b = el("button", "", et); b.dataset.sug = et; b.onclick = () => { s.remove(); enviar({ texto: msg, origen: "sugerencia" }); }; s.appendChild(b); }); d.appendChild(s); 
+}
+function invitaVolver(d) {
+  if (V.on || localStorage.invitoVolver || document.querySelector("#log .invita-volver")) return;
+  const z = necesita(el("div", "invita-volver"), "noticias"), cierra = () => { localStorage.invitoVolver = "1"; z.remove(); };
+  z.append(el("span", "mu", "¿Te sirvió? Vuelve cada mañana:"));
+  const md = el("button", "accion destacado", "☀️ Mi día (clima, dólar y noticias)"); md.dataset.ev = "inicio"; md.dataset.v = "Mi día";
+  md.onclick = () => { cierra(); miDia(); }; z.append(md);
+  if (!yaInstalada() && (instalable || pasosInstalar())) {
+    const ins = el("button", "accion", "📲 Instalar app"); ins.dataset.ev = "instalar";
+    ins.onclick = () => { cierra(); instala(); }; z.append(ins);
+  }
+  const no = el("button", "accion", "Ahora no"); no.onclick = cierra; z.append(no);
+  d.appendChild(z);
+}
+const ACCIONES = {
+  imagen: [["Describir", "describe la imagen", "describe"], ["Quitar fondo", "quítale el fondo", "mejora_imagen"], ["Mejorar resolución", "aumenta la resolución", "mejora_imagen"], ["Detectar objetos", "qué objetos hay en la imagen", "objetos"],
+    ["Leer texto", "lee el texto de la imagen", "ocr"], ["Contar caras", "cuántas caras hay en la imagen", "rostros"], ["Profundidad", "qué tan lejos está cada cosa en la imagen", "profundidad"], ["Leer QR", "qué dice el código QR de la imagen", "codigos"]],
+  audio: [["Transcribir", "transcribe el audio", "futo"], ["Limpiar ruido", "quítale el ruido al audio", "limpia_voz"], ["¿Quién habla?", "quién habla y cuándo en el audio", "hablantes"], ["Separar voz", "separa la voz de la música", "separa_musica"],
+    ["Sonidos", "qué sonidos se escuchan en el audio", "sonidos"], ["Idioma", "en qué idioma hablan", "idioma"]],
+  video: [["Transcribir", "transcribe el video", "futo"], ["Subtítulos", "ponle subtítulos al video", "subtitula"], ["Doblar", "dobla el video al otro idioma", "dobla"], ["Recortar", "recorta el video donde dice ", "recorta"],
+    ["Buscar objeto", "busca en qué partes del video sale ", "busca_objeto"], ["Describir", "describe el video", "describe"]],
+  documento: [["Resumir", "resume el documento", "resume"], ["Nombres y fechas", "qué nombres y fechas aparecen en el documento", "extrae"], ["Traducir al inglés", "traduce el documento al inglés", "traduce"], ["Leer en voz alta", "lee en voz alta el texto", "habla"]],
+};
+if (LANG === "en") for (const k in ACCIONES) ACCIONES[k] = ACCIONES[k].map(([et, msg, nec]) => [et, t(msg), nec]);   // lo que se manda, en el idioma de la pagina (la etiqueta la traduce idioma.js)
+// ---------- progreso de tareas largas: los pasos del plan con nombre legible y una barra con lo que tardo antes ese mismo plan (en este navegador) ----------
+const HACE = { clima: "ver el pronóstico", tipo_cambio: "ver el tipo de cambio", noticias: "buscar y resumir noticias", acciones: "ver precios de la bolsa", lugares: "buscar el lugar", futo: "transcribir", transcribe: "transcribir", limpia_voz: "limpiar el ruido", dobla: "doblar", video_monitos: "animar el video de monitos", cancion: "componer la canción", subtitula: "subtitular", recorta: "recortar", traduce: "traducir",
+  habla: "generar la voz", genera_imagen: "generar la imagen", mejora_imagen: "mejorar la imagen", describe: "describir", objetos: "detectar objetos", ocr: "leer el texto",
+  separa_musica: "separar la voz", hablantes: "separar hablantes", sonidos: "reconocer sonidos", resume: "resumir", extrae: "extraer datos", documentos: "leer el documento",
+  busca_objeto: "buscar en el video", comprime: "comprimir", descomprime: "descomprimir", responde: "contestar", calcula: "calcular", idioma: "detectar el idioma",
+  rostros: "buscar caras", profundidad: "medir la profundidad", codigos: "leer el código", clasifica_texto: "clasificar", busca_imagen: "buscar entre las fotos", busca_docs: "buscar en los documentos",
+  busca_web: "buscar en internet", precios: "ver los precios", fechas: "calcular la fecha", unidades: "convertir unidades", formatos: "convertir el archivo", segmenta: "recortar el objeto",
+  ejecuta_codigo: "ejecutar el código", archivos: "buscar tus archivos", corrige: "corregir el texto", cuentos: "escribir el cuento", vad: "detectar la voz", aritmetica: "calcular", suma: "calcular",
+  promedio: "calcular", ordena: "ordenar", reordena: "ordenar", digitos: "calcular", collatz: "calcular", voz: "generar la voz" };
+const HACIENDO = { modelo_3d: "Creando tu modelo 3D", clima: "Consultando el pronóstico", tipo_cambio: "Consultando el tipo de cambio", noticias: "Buscando las noticias", acciones: "Consultando la bolsa",
+  lugares: "Buscando el lugar", futo: "Transcribiendo el audio", transcribe: "Transcribiendo el audio", limpia_voz: "Limpiando el ruido", dobla: "Doblando el video", video_monitos: "Animando a los monitos (unos 3 min)", cancion: "Componiendo tu canción (de 1 a 5 min)",
+  subtitula: "Poniendo los subtítulos", recorta: "Recortando", traduce: "Traduciendo", habla: "Generando la voz", voz: "Generando la voz", genera_imagen: "Generando tu imagen",
+  mejora_imagen: "Mejorando la imagen", describe: "Mirando la imagen", objetos: "Buscando objetos en la imagen", ocr: "Leyendo el texto", separa_musica: "Separando la voz de la música",
+  hablantes: "Separando a quién habla", sonidos: "Reconociendo los sonidos", resume: "Resumiendo", extrae: "Sacando los datos", documentos: "Leyendo el documento",
+  busca_objeto: "Buscando en el video", comprime: "Comprimiendo", descomprime: "Descomprimiendo", responde: "Preparando la respuesta", calcula: "Calculando", idioma: "Detectando el idioma",
+  rostros: "Buscando caras", profundidad: "Midiendo la profundidad", codigos: "Leyendo el código", clasifica_texto: "Revisando el texto", busca_imagen: "Buscando entre tus fotos",
+  busca_docs: "Buscando en tus documentos", busca_web: "Buscando en internet", precios: "Consultando los precios", fechas: "Calculando la fecha", unidades: "Convirtiendo unidades",
+  formatos: "Convirtiendo el archivo", segmenta: "Recortando el objeto", ejecuta_codigo: "Ejecutando el código", archivos: "Buscando tus archivos", corrige: "Corrigiendo el texto",
+  cuentos: "Escribiendo el cuento", vad: "Escuchando el audio", aritmetica: "Calculando", suma: "Calculando", promedio: "Calculando", ordena: "Ordenando", reordena: "Ordenando", digitos: "Calculando", collatz: "Calculando" };
+const frasePlan = plan => HACIENDO[expertosDe(plan).find(n => HACIENDO[n])] || "Trabajando en tu pedido";
+const expertosDe = plan => [...(plan || "").matchAll(/#\d+=(\w+)\(/g)].map(m => m[1]);
+function aprende(plan, ms) { const k = expertosDe(plan).join(">"); if (!k || !ms) return; const v = +localStorage["dura:" + k] || 0; localStorage["dura:" + k] = Math.round(v ? 0.7 * v + 0.3 * ms : ms); }
+function progreso(est, plan, t0) {
+  const ns = expertosDe(plan); if (!ns.length || est.querySelector(".prog")) return;
+  const dura = +localStorage["dura:" + ns.join(">")] || 0, pr = el("div", "prog");
+  const pasos = [...new Set(ns.map(n => HACE[n]).filter(Boolean))], tarda = dura > 3000 ? `${t("suele tardar")} ${Math.round(dura / 1000)} s` : "";   // sin nombres internos; un solo paso ya lo dice la frase
+  const linea = [pasos.length > 1 ? pasos.map(x => t(x)).join(" → ") : "", tarda].filter(Boolean).join(" · "); if (linea) pr.appendChild(el("div", "mu", linea));
+  if (dura > 3000) { const b = el("div", "pbar"), f = el("div"); b.appendChild(f); pr.appendChild(b);
+    const iv = setInterval(() => { if (!est.isConnected) return clearInterval(iv); f.style.width = Math.min(95, 100 * (Date.now() - t0) / dura) + "%"; }, 250); }
+  est.appendChild(pr);
+}
+function pasos(plan, tiempos) {
+  const p = el("div", "pasos"); const ns = [...(plan || "").matchAll(/#\d+=(\w+)\(/g)].map(m => m[1]);
+  ns.forEach(n => p.appendChild(el("span", "paso", n)));
+  return ns.length ? p : null;
+}
+function formatoDe(nom, tipo) {
+  const e = (nom.split(".").pop() || "").toLowerCase(), F = { pdf: "PDF", docx: "Word", doc: "Word", xlsx: "Excel", xls: "Excel", pptx: "PowerPoint", glb: "GLB", csv: "CSV", zip: "ZIP", html: "HTML", txt: "TXT", srt: "SRT", vtt: "VTT", json: "JSON" };
+  return F[e] || (tipo === "imagen" ? t("imagen") : tipo === "audio" ? t("audio") : tipo === "video" ? t("video") : e.toUpperCase());
+}
+function valor(x) {
+  const c = el("div");
+  if (x === null || x === undefined) return c;
+  if (typeof x === "string") { const t = el("div", "txt"); pintaTexto(t, x); return t; }
+  if (typeof x !== "object") { c.appendChild(el("div", "txt", String(x))); return c; }
+  if (x.error) { c.className = "err"; c.textContent = x.error; return c; }
+  if (Array.isArray(x.tramos) && x.clip) {   // busca_objeto: el clip con las partes donde aparece y un cuadro de cada parte con sus tiempos
+    const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    c.appendChild(valor(`**${x.objeto}** aparece en ${x.tramos.length} parte${x.tramos.length > 1 ? "s" : ""} del video: ` + x.tramos.map(t => `${mmss(t.inicio)}–${mmss(t.fin)}`).join(", ")));
+    c.appendChild(valor(x.clip));
+    const g = el("div", "tramos"); x.tramos.forEach(t => { const f = el("figure"); f.appendChild(valor(t.imagen)); f.appendChild(el("figcaption", "", `${mmss(t.inicio)}–${mmss(t.fin)}`)); g.appendChild(f); });
+    c.appendChild(g); return c;
+  }
+  if (Array.isArray(x.objetos) && (x.imagen || !x.objetos.length)) {   // deteccion de objetos: la imagen con sus cajas y abajo las cajas como JSON (copiable)
+    if (x.imagen) c.appendChild(valor(x.imagen));
+    const cuenta = {}; x.objetos.forEach(o => cuenta[o.clase] = (cuenta[o.clase] || 0) + 1);
+    c.appendChild(valor(x.objetos.length ? `**${x.objetos.length} objeto${x.objetos.length > 1 ? "s" : ""}:** ` + Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ×${n}`).join(" · ") +
+      "\n\n```json\n[\n" + x.objetos.map(o => "  " + JSON.stringify({ clase: o.clase, confianza: o.confianza, caja: o.caja })).join(",\n") + "\n]\n```" : "No encontré objetos en esta imagen."));   // caja: [x1, y1, x2, y2] en pixeles
+    return c;
+  }
+  if (Array.isArray(x.dias) && x.lugar) return tarjetaClima(x);
+  if (x.de && x.a && "resultado" in x && "tipo" in x) return tarjetaCambio(x);
+  if (Array.isArray(x.notas) && "consulta" in x) return tarjetaNoticias(x);
+  if (Array.isArray(x.fuentes) && "consulta" in x && "texto" in x) return tarjetaWeb(x);
+  if (Array.isArray(x.acciones) && "faltan" in x) return tarjetaAcciones(x);
+  if (x.tienda && Array.isArray(x.tienda.precios) && Array.isArray(x.lista)) return tarjetaLista(x);
+  if (Array.isArray(x.precios) && /PROFECO/.test(x.fuente || "")) return tarjetaPrecios(x);
+  if ("lugar" in x && typeof x.respuesta === "string" && /GeoNames/.test(x.fuente || "")) {
+    if (x.general) c.appendChild(valor(x.general));   // guia del lugar de Bonsai (api/lugares.go), arriba de los datos exactos
+    const datos = valor(LANG === "en" && x.respuesta_en || x.respuesta); if (x.general) { datos.classList.add("mu"); datos.style.marginTop = "10px"; } c.appendChild(datos); c.appendChild(el("div", "mu fuente", (LANG === "en" ? "Source: " : "Fuente: ") + x.fuente.split(",")[0] + (x.general ? " · Wikipedia (CC BY-SA 4.0)" : ""))); return c; }
+  if (x.cancion && x.cancion.archivo) return tarjetaCancion(x);
+  if (x.archivo) {
+    c.className = "media"; const u = q(x.archivo), nom = x.etiqueta || x.nombre || x.archivo.split("/").pop(), tipo = x.tipo === "archivo" ? tipoDe(nom) : x.tipo;
+    if (tipo === "imagen") { const i = Object.assign(el("img"), { src: u, alt: nom, tabIndex: 0, title: "Abrir en otra pestaña" }); i.setAttribute("role", "link"); i.onclick = () => window.open(u, "_blank"); i.onkeydown = e => { if (e.key === "Enter") i.onclick(); }; c.appendChild(i); }
+    else if (tipo === "audio") c.appendChild(Object.assign(el("audio"), { controls: true, src: u, preload: "metadata" }));
+    else if (tipo === "video") c.appendChild(Object.assign(el("video"), { controls: true, src: u, style: "max-width:100%" }));
+    const n = el("div", "nom"); n.append(el("span", "", (x.n ? `#${x.n} ` : "") + nom));
+    const bajar = Object.assign(el("a", "accion", "⬇ " + t("Descargar") + " " + formatoDe(nom, tipo)), { href: u, download: nom }); bajar.dataset.ev = "descarga"; n.appendChild(bajar);
+    if (/\.pdf$/i.test(nom)) n.appendChild(Object.assign(el("a", "accion", t("Ver PDF")), { href: u, target: "_blank", rel: "noopener" }));
+    if (tipo === "modelo3d") { const b = el("button", "accion", t("🧊 Ver en 3D")); b.onclick = () => { visor3d(u, c); b.remove(); }; n.appendChild(b); }
+    if (tipo === "video" && /^\/v1\/archivos\//.test(x.archivo)) {
+      const bk = necesita(el("button", "accion", t("📦 Kit para redes")), "kit_redes");
+      bk.onclick = () => pideKitRedes(x.archivo, c, bk);
+      n.appendChild(bk);
+    }
+    c.appendChild(n); if (/ACE Music/.test(x.nota || "")) c.appendChild(creditoACE()); return c;
+  }
+  if (Array.isArray(x)) {
+    if (x.length && x.every(v => Array.isArray(v) && v.length <= 4 && v.every(w => typeof w !== "object" || w === null))) {   // lista de tuplas: tabla
+      const t = el("table"); x.slice(0, 50).forEach(r => { const tr = el("tr"); r.forEach(v => tr.appendChild(el("td", "", typeof v === "number" ? +v.toFixed(3) : String(v)))); t.appendChild(tr); }); return t; }
+    x.forEach(v => c.appendChild(valor(v))); return c;
+  }
+  const kv = el("div", "kv");
+  Object.entries(x).forEach(([k, v]) => { if (v && typeof v === "object") { kv.appendChild(el("b", "", k)); kv.appendChild(valor(v)); } else kv.append(el("b", "", k), el("span", "", String(v))); });
+  return kv;
+}
+function creditoACE() { const d = el("div", "mu fuente"); d.append(t("Música creada con") + " ", Object.assign(el("a", "", "ACE Music"), { href: "https://acemusic.ai", target: "_blank", rel: "noopener" })); return d; }
+function tarjetaCancion(x) {   // el MP3 con su reproductor, la letra plegada y el credito; con video musical, el MP4 arriba
+  const c = valor(x.cancion);
+  if (x.video && x.video.archivo) c.prepend(valor(x.video));
+  if (x.letra) { const l = el("details", "letra"); l.append(el("summary", "", t("Letra")), Object.assign(el("div", "", x.letra), { style: "white-space:pre-wrap" })); c.appendChild(l); }
+  c.appendChild(creditoACE()); return c;
+}
+async function pideKitRedes(archivo, cont, btn, opts = {}) {
+  const prev = btn.textContent; btn.disabled = true; btn.textContent = t("Preparando kit"); btn.classList.add("puntos");
+  try {
+    const r = await fetch("/v1/kit_redes", { method: "POST", headers: { ...H, "Content-Type": "application/json" },
+      body: JSON.stringify({ archivo, titulo: opts.titulo || "", incluir_short: !!opts.incluir_short, idioma: LANG }) }).then(x => x.json());
+    if (r.error) throw new Error(r.error);
+    cont.querySelector(".kit-redes")?.remove();
+    const box = el("div", "kit-redes");
+    box.appendChild(el("div", "kit-tit", t("📦 Kit listo para redes")));
+    const imgs = el("div", "kit-imgs");
+    [[r.miniatura_16x9, "Miniatura 16:9 (YouTube)", "miniatura_16x9.png"], [r.portada_9x16, "Portada 9:16 (TikTok / Shorts)", "portada_9x16.png"]].forEach(([src, lab, dl]) => {
+      if (!src) return;
+      const f = el("figure");
+      const im = Object.assign(el("img"), { src: q(src), alt: t(lab), loading: "lazy", tabIndex: 0 });
+      im.onclick = () => window.open(q(src), "_blank");
+      const a = Object.assign(el("a", "accion", "⬇ " + t(lab)), { href: q(src), download: dl });
+      f.append(im, a); imgs.appendChild(f);
+    });
+    box.appendChild(imgs);
+    // Ajuste rápido de titular para regenerar miniatura en 1 clic
+    const edit = el("div", "kit-edit");
+    const inp = Object.assign(el("input"), { type: "text", placeholder: t("Cambiar titular de la miniatura…"), value: opts.titulo || "" });
+    const reg = el("button", "accion", t("Actualizar miniatura"));
+    reg.onclick = () => pideKitRedes(archivo, cont, reg, { titulo: inp.value.trim(), incluir_short: !!r.short_9x16 });
+    edit.append(inp, reg); box.appendChild(edit);
+    // Bloques copiables de textos por red
+    const tx = r.textos || {};
+    const copiar = (texto, b) => { navigator.clipboard?.writeText(texto); const o = b.textContent; b.textContent = t("Copiado"); setTimeout(() => b.textContent = o, 1400); };
+    const bloque = (titulo, contenido) => {
+      if (!contenido) return;
+      const d = el("div", "kit-bloque"), hd = el("div", "kit-hd"), bc = el("button", "accion", t("Copiar"));
+      bc.onclick = () => copiar(contenido, bc); hd.append(el("b", "", t(titulo)), bc);
+      d.append(hd, el("pre", "", contenido)); box.appendChild(d);
+    };
+    if (Array.isArray(tx.titulos) && tx.titulos.length) bloque("Ideas de título", tx.titulos.join("\n"));
+    bloque("YouTube (descripción y capítulos)", tx.youtube_desc);
+    bloque("TikTok (con hashtags)", tx.tiktok_caption);
+    bloque("Facebook Reels / X (sin URLs ni hashtags)", tx.reels_x_caption);
+    bloque("Comentario fijado", tx.comentario_fijado);
+    if (Array.isArray(tx.checklist) && tx.checklist.length) {
+      const ul = el("ul", "kit-check"); tx.checklist.forEach(x => ul.appendChild(el("li", "", x))); box.appendChild(ul);
+    }
+    if (r.short_9x16) {
+      const vs = Object.assign(el("video"), { controls: true, src: q(r.short_9x16), style: "max-width:240px;border-radius:8px;margin-top:8px" });
+      box.appendChild(vs);
+    }
+    const bar = el("div", "kit-bar");
+    if (r.zip) bar.appendChild(Object.assign(el("a", "accion kit-zip", t("⬇ Descargar kit completo (.zip)")), { href: q(r.zip), download: r.zip.split("/").pop() }));
+    if (r.subtitulos) bar.appendChild(Object.assign(el("a", "accion", t("⬇ Subtítulos (.srt)")), { href: q(r.subtitulos), download: "subtitulos.srt" }));
+    if (r.short_9x16) bar.appendChild(Object.assign(el("a", "accion", t("⬇ Descargar Short 9:16")), { href: q(r.short_9x16), download: "short_9x16.mp4" }));
+    else if (r.es_horizontal) {
+      const bs = el("button", "accion", t("✂ Sacar Short 9:16"));
+      bs.onclick = () => pideKitRedes(archivo, cont, bs, { titulo: inp.value.trim(), incluir_short: true });
+      bar.appendChild(bs);
+    }
+    box.appendChild(bar);
+    cont.appendChild(box);
+  } catch (e) { aviso(t("No se pudo preparar el kit") + ": " + e.message); }
+  finally { btn.disabled = false; btn.textContent = prev; btn.classList.remove("puntos"); }
+}
+// ---------- datos del dia: clima, tipo de cambio y noticias ----------
+const MESES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"], DIAS3 = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+function diaCorto(f) {
+  const [a, m, d] = f.split("-").map(Number), x = new Date(a, m - 1, d), h = new Date(); h.setHours(0, 0, 0, 0);
+  const n = Math.round((x - h) / 864e5); return n === 0 ? "Hoy" : n === 1 ? "Mañana" : LANG === "en" ? x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : `${DIAS3[x.getDay()]} ${d} ${MESES3[m - 1]}`;
+}
+function iconoCielo(cielo) {
+  const c = (cielo || "").toLowerCase();
+  return /tormenta|fuerte/.test(c) ? "⛈️" : /intervalos|aislad|ligera/.test(c) ? "🌦️" : /lluvi|chubasc/.test(c) ? "🌧️" : /despejado/.test(c) ? "☀️" : /poco nub|parcial|medio/.test(c) ? "⛅" : /nub/.test(c) ? "☁️" : "🌡️";
+}
+function tarjetaClima(x) {
+  if (!localStorage.ciudad && x.lugar) localStorage.ciudad = x.lugar;
+  const c = el("div", "clima"), cab = el("div", "cl-cab"); cab.appendChild(el("b", "", x.lugar));
+  if (x.ahora) cab.appendChild(el("span", "mu", `ahora ${Math.round(x.ahora.temp)} °C`)); c.appendChild(cab);
+  const g = el("div", "cl-dias");
+  x.dias.forEach(d => {
+    const k = el("div", "cl-dia"); k.appendChild(el("div", "cl-f", diaCorto(d.fecha))); k.appendChild(el("div", "cl-ic", iconoCielo(d.cielo)));
+    const t = el("div", "cl-t"); t.append(el("b", "", `${Math.round(d.max)}°`), " ", el("span", "mu", `${Math.round(d.min)}°`)); k.appendChild(t);
+    k.appendChild(el("div", "", d.cielo));
+    const ll = d.prob_lluvia != null ? `${d.prob_lluvia} %` : d.lluvia_mm >= 0.5 ? `${d.lluvia_mm} mm` : "";
+    if (ll) k.appendChild(el("div", "mu", `💧 lluvia ${ll}`));
+    k.appendChild(el("div", "mu", `💨 ${Math.round(d.viento_kmh)} km/h`)); g.appendChild(k);
+  });
+  c.appendChild(g); c.appendChild(el("div", "mu fuente", `Fuente: ${x.fuente} · dato de ${x.dato}`)); return c;
+}
+function cifra(v) { return Math.abs(v) >= 1 ? v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString("es-MX", { maximumSignificantDigits: 4 }); }
+function tarjetaCambio(x) {
+  const c = el("div", "fx"), r = el("div", "fx-r");
+  r.append(`${cifra(x.cantidad)} ${x.de} = `, el("b", "", `${cifra(x.resultado)} ${x.a}`)); c.appendChild(r);
+  if (x.cantidad !== 1) c.appendChild(el("div", "mu", `1 ${x.de} = ${cifra(x.tipo)} ${x.a}`));
+  if (x.nota) c.appendChild(el("div", "mu", x.nota));
+  c.appendChild(el("div", "mu fuente", `Fuente: ${x.fuente}`)); return c;
+}
+function citas(div, notas) {
+  const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) if (/\[\d+\]/.test(w.currentNode.data)) ns.push(w.currentNode);
+  ns.forEach(t => {
+    const f = document.createDocumentFragment();
+    t.data.split(/(\[\d+\])/).forEach(p => {
+      const m = p.match(/^\[(\d+)\]$/), n = m && notas[+m[1] - 1];
+      if (!n) { f.append(p); return; }
+      const a = el("a", "cita", m[1]); a.title = `${n.medio}: ${n.titulo}`;
+      if (/^https?:\/\//.test(n.enlace)) Object.assign(a, { href: n.enlace, target: "_blank", rel: "noopener noreferrer" });
+      f.append(a);
+    });
+    t.replaceWith(f);
+  });
+}
+function tarjetaNoticias(x) {
+  const c = el("div"), l = el("ol", "notas");
+  if (!x.notas.length) return valor("No encontré noticias recientes de ese tema.");
+  if (x.resumen) {
+    const r = el("div", "txt resumen-n"); pintaTexto(r, x.resumen); citas(r, x.notas);
+    c.append(el("h4", "sub", "Resumen"), r, el("h4", "sub", "Fuentes"));
+  }
+  x.notas.forEach((n, i) => {
+    const li = el("li"), a = el("a", "", n.titulo); li.appendChild(el("span", "num", i + 1));
+    if (/^https?:\/\//.test(n.enlace)) Object.assign(a, { href: n.enlace, target: "_blank", rel: "noopener noreferrer" });   // solo enlaces web (el RSS es de terceros)
+    li.append(a, el("div", "mu", `${n.medio} · ${n.fecha}`)); if (n.resumen) li.appendChild(el("div", "res", n.resumen)); l.appendChild(li);
+  });
+  c.appendChild(l); c.appendChild(el("div", "mu fuente", "Fuente: los canales RSS de cada medio; la nota completa está en su sitio.")); return c;
+}
+function tarjetaWeb(x) {
+  const c = el("div"), ns = x.fuentes.map(f => ({ titulo: f.titulo, enlace: f.enlace, medio: f.sitio }));
+  if (!ns.length) return valor(t("No encontré páginas con información sobre eso."));
+  if (x.respuesta) { const r = el("div", "txt resumen-n"); pintaTexto(r, x.respuesta); citas(r, ns); c.append(r); }
+  c.appendChild(el("h4", "sub", t("Fuentes")));
+  const l = el("ol", "notas");
+  ns.forEach((n, i) => {
+    const li = el("li"), a = el("a", "", n.titulo || n.medio); li.appendChild(el("span", "num", i + 1));
+    if (/^https?:\/\//.test(n.enlace)) Object.assign(a, { href: n.enlace, target: "_blank", rel: "noopener noreferrer" });
+    li.append(a, el("div", "mu", n.medio)); l.appendChild(li);
+  });
+  c.appendChild(l); c.appendChild(el("div", "mu fuente", t("Búsqueda en internet: verifica en la fuente lo importante."))); return c;
+}
+const titulo = s => String(s || "").toLowerCase().replace(/(^|[\s,(/.-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+const pesos = v => "$" + v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function filaPrecio(izq, sub, der, subDer) {
+  const f = el("div", "pr-f"), a = el("div", "pr-i"), b = el("div", "pr-d");
+  a.appendChild(el("div", "pr-n", izq)); if (sub) a.appendChild(el("div", "mu", sub));
+  b.appendChild(el("b", "", der)); if (subDer) b.appendChild(el("div", "mu", subDer));
+  f.append(a, b); return f;
+}
+function tarjetaPrecios(x) {
+  const c = el("div", "precios"), cab = el("div", "pr-cab"); cab.appendChild(el("b", "", titulo(x.producto) + (x.ciudad ? " · " + x.ciudad : "")));
+  if (x.tienda) cab.appendChild(el("span", "mu", x.tienda)); c.appendChild(cab);
+  x.precios.forEach(p => c.appendChild(filaPrecio(titulo(p.producto), `${titulo(p.cadena)} · ${titulo(p.colonia)}, ${p.municipio}`, pesos(p.precio),
+    p.precio_por_unidad && p.precio_por_unidad !== p.precio ? `${pesos(p.precio_por_unidad)} / ${p.unidad}` : "")));
+  c.appendChild(el("div", "mu fuente", `Fuente: ${x.fuente} · dato de ${x.fecha}`)); return c;
+}
+function tarjetaLista(x) {
+  const c = el("div", "precios"), g = x.tienda, n = x.lista.length, cab = el("div", "pr-cab pr-total");
+  const a = el("div"); a.appendChild(el("b", "", "🛒 " + titulo(g.cadena))); a.appendChild(el("div", "mu", `${titulo(g.colonia)}, ${g.municipio}`));
+  const b = el("div", "pr-d"); b.appendChild(el("b", "pr-tt", pesos(g.total))); b.appendChild(el("div", "mu", `${g.tiene} de ${n} productos · una pieza de cada uno`));
+  cab.append(a, b); c.appendChild(cab);
+  g.precios.forEach(p => c.appendChild(filaPrecio(p.pedido, titulo(p.producto), pesos(p.precio))));
+  if (g.sin.length) c.appendChild(el("div", "mu pr-nota", `No lo tiene esta tienda: ${g.sin.join(", ")}`));
+  if (x.sin_precio.length) c.appendChild(el("div", "mu pr-nota", `Sin precio en PROFECO: ${x.sin_precio.join(", ")}`));
+  if (x.otras.length) { c.appendChild(el("h4", "sub", "Otras tiendas")); x.otras.forEach(o => c.appendChild(filaPrecio(titulo(o.cadena), `${titulo(o.colonia)}, ${o.municipio} · ${o.tiene} de ${n} productos`, pesos(o.total)))); }
+  c.appendChild(el("div", "mu fuente", `Fuente: ${x.fuente} · dato de ${x.fecha}`)); return c;
+}
+function tarjetaAcciones(x) {
+  const c = el("div"), g = el("div", "acc"), usd = v => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  x.acciones.forEach(a => {
+    const k = el("div", "acc-k"); k.appendChild(el("b", "", a.nombre)); k.appendChild(el("span", "mu", ` ${a.simbolo}`));
+    const pr = el("div"); pr.append(el("span", "acc-p", `${usd(a.precio)} USD `), el("span", a.cambio >= 0 ? "sube" : "baja", `${a.cambio >= 0 ? "▲ +" : "▼ "}${usd(a.cambio)} (${a.cambio_pct >= 0 ? "+" : ""}${a.cambio_pct.toFixed(2)} %)`)); k.appendChild(pr);
+    if (a.precio_mxn) k.appendChild(el("div", "mu", `≈ ${usd(a.precio_mxn)} pesos`));
+    const d = el("div", "acc-d"); [["Apertura", a.apertura], ["Cierre anterior", a.cierre_anterior], ["Máximo", a.maximo], ["Mínimo", a.minimo]].forEach(([n, v]) => d.append(el("span", "", n), el("span", "", usd(v))));
+    k.appendChild(d); k.appendChild(el("div", "mu", `Dato de ${a.hora}`)); g.appendChild(k);
+  });
+  c.appendChild(g);
+  if (x.faltan && x.faltan.length) c.appendChild(el("div", "mu", "No encontré: " + x.faltan.join(", ")));
+  c.appendChild(el("div", "mu fuente", `${x.nota} Fuente: ${x.fuente}.`)); return c;
+}
+function nuevosDe(x) { const out = []; const anda = v => { if (!v || typeof v !== "object") return; if (v.archivo && v.n) { out.push(v); return; } Object.values(v).forEach(anda); }; anda(x.respuesta); if (x.texto_completo) out.push(x.texto_completo); return out; }
+const SIMB_U = { C: "°C", F: "°F", K: "K" };
+function conversion(x) {
+  const m = /^#1=unidades\(x=\[([^\]]*)\],de="([^"]+)",a="([^"]+)"\)\s*responde\(#1\)\s*$/.exec(x.plan || ""); if (!m) return null;
+  const ent = m[1].split(",").map(Number), sal = [x.respuesta].flat(3).map(Number);
+  if (!ent.length || ent.length !== sal.length || [...ent, ...sal].some(isNaN)) return null;
+  const u = v => SIMB_U[v] || v, n = v => +v.toFixed(Math.abs(v) >= 1 ? 2 : 4);
+  const c = el("div", "fx"); ent.forEach((v, i) => { const r = el("div", "fx-r"); r.append(`${n(v).toLocaleString("es-MX")} ${u(m[2])} = `, el("b", "", `${n(sal[i]).toLocaleString("es-MX")} ${u(m[3])}`)); c.appendChild(r); });
+  return c;
+}
+function tarjeta(d, x, ent, meta, mid) {   // resultado de los expertos: que se entendio, el resultado, por donde paso y que se puede hacer despues
+  d.innerHTML = ""; const k = el("div", "card");
+  const cab = el("div", "cab");
+  const igual = (a, b) => { const n = v => (v || "").normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, " ").toLowerCase().trim(); return n(a) === n(b); };
+  if (ent && ent.peticion && igual(ent.peticion, preguntaDe(d))) cab.classList.add("igual");
+  if (ent && ent.peticion) { cab.appendChild(el("span", "entendi", "Entendí: «" + ent.peticion + "»")); (ent.archivos || []).forEach(n => cab.appendChild(Object.assign(el("span", "chip"), { textContent: n, title: n }))); }
+  const ps = pasos(x.plan); if (ps) { ps.classList.add("tecnico"); cab.appendChild(el("span", "tecnico", "· expertos:")); cab.appendChild(ps); }
+  if (cab.childNodes.length) k.appendChild(cab);
+  const cu = el("div", "cuerpo"); cu.appendChild(conversion(x) || valor(x.respuesta !== undefined ? x.respuesta : x)); k.appendChild(cu);
+  if (x.texto_completo) cu.appendChild(valor(x.texto_completo));
+  const ac = el("div", "acciones"), nuevos = nuevosDe(x);
+  const porTipo = {};   // un juego de acciones por tipo (sobre todos los archivos de ese tipo), no uno por archivo
+  nuevos.forEach(a => { const tipo = a.tipo === "archivo" ? tipoDe(a.etiqueta || a.archivo) : a.tipo; (porTipo[tipo] = porTipo[tipo] || []).push(a.n); });
+  Object.entries(porTipo).forEach(([tipo, ns]) => (ACCIONES[tipo] || []).forEach(([et, msg, nec]) => {
+    const b = necesita(el("button", "accion", et + (Object.keys(porTipo).length > 1 || ns.length > 1 ? ` (${ns.length > 1 ? ns.length + " " : ""}${ns.length > 1 ? { imagen: "imágenes", audio: "audios", video: "videos", documento: "documentos" }[tipo] || tipo + "s" : tipo})` : "")), nec);
+    b.dataset.accion = et; b.onclick = () => msg.endsWith(" ") ? (ns.forEach(usar), $("#txt").value = msg) : enviar({ texto: msg, archivos: ns }); ac.appendChild(b); }));   // termina en espacio: falta un dato (la frase), se escribe
+  nuevos.forEach(a => { const u = el("button", "accion", "📎 Usar #" + a.n); u.title = "Usar en el siguiente mensaje"; u.onclick = () => usar(a.n); ac.appendChild(u); });
+  if (!nuevos.length && typeof x.respuesta !== "undefined" && !(x.respuesta && x.respuesta.error)) {
+    [["Leer en voz alta", "léelo en voz alta", "habla"], ["Traducir al inglés", "tradúcelo al inglés", "traduce"]].forEach(([et, msg, nec]) => { const b = necesita(el("button", "accion", et), nec); b.dataset.accion = et; b.onclick = () => enviar({ texto: t(msg) }); ac.appendChild(b); });
+  }
+  if (mid && !(x.respuesta && x.respuesta.error)) ac.appendChild(Object.assign(botonCompartir(mid, ac, () => { const im = nuevos.find(a => a.archivo && (a.tipo === "imagen" || tipoDe(a.etiqueta || a.archivo) === "imagen"));
+    return im ? { imagen: q(im.archivo) } : { texto: cu.innerText, pregunta: (ent && ent.peticion) || preguntaDe(d) }; }), { className: "accion" }));
+  if (nuevos.some(a => a.archivo && (a.tipo === "imagen" || tipoDe(a.etiqueta || a.archivo) === "imagen"))) destaca(ac.lastChild);
+  k.appendChild(ac);
+  d.appendChild(k); if (meta) d.appendChild(el("div", "mu tecnico", meta));
+}
+
+// ---------- enviar (SSE sobre fetch) ----------
+async function* sse(resp) {
+  const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) return;
+    buf += dec.decode(value, { stream: true }); let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const blk = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (blk.match(/^event: (.*)$/m) || [])[1], dt = (blk.match(/^data: (.*)$/m) || [])[1];
+      if (ev) yield [ev, JSON.parse(dt)];
+    }
+  }
+}
+function activa() { $("#env").disabled = !!corriendo || !$("#txt").value.trim() || $("#txt").readOnly; }   // readOnly: el dictado sigue escribiendo
+function ocupado(on) { $("#log").setAttribute("aria-busy", on); $("#env").style.display = on ? "none" : ""; $("#stop").style.display = on ? "flex" : "none"; activa(); }
+let razonar = false; const botonRazona = () => { $("#razona").classList.toggle("on", razonar); $("#razona").setAttribute("aria-pressed", String(razonar)); };
+$("#razona").onclick = () => { razonar = !razonar; botonRazona(); $("#txt").focus(); };
+$("#tutor").onclick = () => { if (tutorOn()) delete localStorage["tutor:" + conv]; else localStorage["tutor:" + conv] = "1"; botonTutor(); 
+  aviso(t(tutorOn() ? "Modo tutor: te guío paso a paso para que lo resuelvas tú" : "Modo tutor apagado")); $("#txt").focus(); }; botonTutor();
+function detiene() {
+  if (!corriendo) return; corriendo.abort(); if (conv) fetch(`/v1/conversaciones/${conv}/detener`, { method: "POST", headers: H }).catch(() => {}); }
+const ocupadaConv = c => fetch(`/v1/conversaciones/${c}?estado=1`, { headers: H }).then(r => r.ok ? r.json() : null).then(r => r && r.ocupada).catch(() => null);
+async function reconecta(d, mia, c, otraVez) {   // el celular corto la conexion (segundo plano, red): se espera a que el servidor termine y se abre la conversacion
+  d.innerHTML = ""; d.appendChild(trabajando("Sigo trabajando en tu respuesta", "estado")); 
+  for (let i = 0, fallos = 0; i < 300 && fallos < 30; i++) {   // hasta ~10 min (un juego largo con correccion)
+    await new Promise(r => setTimeout(r, 2000)); if (vista !== mia) return;   // se fue a otra conversacion: la vera al volver
+    if (document.hidden) continue;
+    const o = await ocupadaConv(c); if (o === false) return abre(c); fallos = o === null ? fallos + 1 : 0;
+  }
+  d.innerHTML = ""; const b = el("div", "burbuja"); b.appendChild(el("div", "err", t("No se pudo reconectar"))); const rt = el("button", "accion", "Reintentar"); rt.onclick = () => { d.remove(); otraVez(); }; b.append(rt); d.appendChild(b); }
+async function revisaFlujo(ctl, c) {   // al volver del segundo plano con una respuesta en curso: si el servidor ya termino y aqui no llega nada, el flujo murio
+  let libres = 0;
+  while (corriendo === ctl) { await new Promise(r => setTimeout(r, 3000)); if (corriendo !== ctl) return;
+    libres = (await ocupadaConv(c)) === false ? libres + 1 : 0; if (libres >= 2) { ctl.reconecta = true; ctl.abort(); return; } } }
+async function enviar(o = {}) { movioVista = false;
+  if (corriendo) return;
+  const t = (o.texto ?? $("#txt").value).trim(); if (!t || o.texto == null && $("#txt").readOnly) return;
+  const ns = o.archivos || [...sel], fs = o.archivos ? [] : [...subir];
+  const on = !fs.length && ordenNota(t); if (on) { if (!o.texto) $("#txt").value = ""; $(".vacio")?.remove(); msgUsuario(t); const d = msgBot(); const txt = on.texto ?? ultimaRespuesta();
+    if (!txt) { d.appendChild(el("div", "burbuja txt", LANG === "en" ? "There's no answer to save yet. Write «note: …» with what you want to save." : "Todavía no hay una respuesta que guardar. Escribe «anota: …» con lo que quieres guardar.")); return; }
+    const ok = await guardaNota(txt, on.texto == null ? preguntaDe(d) : ""); d.appendChild(el("div", "burbuja txt", LANG === "en" ? (ok ? "📌 Done, it's in your notes." : "Couldn't save the note.") : ok ? "📌 Listo, quedó en tus notas." : "No se pudo guardar la nota."));
+    if (ok) { const b = el("button", "accion", "Ver mis notas"); b.onclick = () => $('[data-hoja="h-notas"]').click(); d.appendChild(b); } abajo(); return; }
+  if (!o.texto) $("#txt").value = ""; if (!o.archivos) { sel = []; subir = []; } pintaChips(); auto();
+ 
+  $(".vacio")?.remove(); document.querySelectorAll("#log .siguientes").forEach(x => x.remove());
+  msgUsuario(t, [...ns.map(porN).filter(Boolean).map(a => ({ tipo: a.tipo, nombre: `#${a.n} ${a.nombre}`, url: q(a.url) })), ...fs.map(f => ({ tipo: tipoDe(f.name), nombre: f.name, url: URL.createObjectURL(f) }))]);
+  const rz = razonar && !o.voz; razonar = false; botonRazona();
+  const d = msgBot(), est = el("div", "estado"); const e0 = rz ? "Razonando" : fs.length ? "Leyendo tus archivos" : "Pensando", et = el("span", "puntos", tr(e0) ?? e0), seg = el("span", "seg"); est.append(et, seg); d.appendChild(est);
+  const t0 = Date.now(), reloj = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (s >= 8) est.dataset.s = s, seg.textContent = `${s} s`; }, 1000);
+  const fija = s => { s = amable(s); s = tr(s) ?? s; if (et.textContent !== s) et.textContent = s; };
+  let ultMd = 0; const pinta = () => { if (producto || docJ) { burb.hidden = true; fija(docJ ? (docJ.monografia === "1" ? "Escribiendo tu monografía" : "Escribiendo tu documento") : haciendo(txt.split("```")[1] || "", t)); if (!est.isConnected) d.appendChild(est); sigue(d); return; }
+    const p = parcial(txt, t), ya = performance.now();   // el texto con formato mientras llega (antes se veian los # y ** del Markdown hasta el final)
+    if (ya - ultMd > 120 || p.haciendo) { ultMd = ya; burb.innerHTML = md(p.texto); } if (p.haciendo) { fija(p.haciendo); est.classList.add("codigo"); d.appendChild(est); } else if (p.texto) est.remove(); sigue(d); };   // sin texto todavia (un token vacio antes de los expertos): el indicador se queda   // el codigo no se ve mientras se escribe: un texto fijo con puntos
+  let cuerpo, cab = { ...H };
+  if (fs.length) { cuerpo = new FormData(); cuerpo.append("mensaje", t); cuerpo.append("conversacion", conv); cuerpo.append("idioma", LANG); if (o.voz) cuerpo.append("voz", "1"); if (o.dirigido) cuerpo.append("dirigido", "1"); if (rz) cuerpo.append("razonar", "1"); if (tutorOn()) cuerpo.append("tutor", "1"); if (notasOn()) cuerpo.append("notas", "1"); cuerpo.append("zona", ZONA); cuerpo.append("ciudad", localStorage.ciudad || ""); cuerpo.append("archivos", ns.join(",")); fs.forEach(f => cuerpo.append("archivo", f)); }
+  else { cuerpo = JSON.stringify({ conversacion: conv, mensaje: t, archivos: ns, idioma: LANG, voz: !!o.voz, dirigido: !!o.dirigido, razonar: rz, tutor: tutorOn(), notas: notasOn(), zona: ZONA, ciudad: localStorage.ciudad || "", dibujo: dibujoUltimaSim(), origen: o.origen || "" }); cab["Content-Type"] = "application/json"; }
+  const mia = vista, ctl = corriendo = new AbortController(); ocupado(true);
+  const aqui = () => vista === mia;   // se cambio de conversacion: la respuesta sigue en el servidor (queda en su conversacion) pero no se pinta aqui
+  let txt = "", ent = null, res = null, burb = null, dicho = false, cambios = null, vistaJ = "", votoJ = null, arnesJ = null, docJ = null;
+  let producto = esProducto(t);
+  const nuevaBurb = () => { d.innerHTML = ""; burb = el("div", "burbuja txt"); d.appendChild(burb); d.appendChild(est); };
+  try {
+    const r = await fetch("/v1/chat", { method: "POST", headers: cab, body: cuerpo, signal: corriendo.signal });
+    if (!r.ok) { const e = (await r.json().catch(() => ({}))).error || r.statusText; throw new Error(e); }
+    for await (const [ev, x] of sse(r)) {
+      if (!aqui()) continue;
+      if (ev === "conversacion") { if (conv && conv !== x.id) aviso("Esa conversación ya no existía en el servidor: empecé una nueva"); if (conv !== x.id) ponConv(x.id); }
+      else if (ev === "archivos") pintaArchivos(x);
+      else if (ev === "barra") pintaBarra(x);
+      else if (ev === "entendido") { ent = x; fija("Trabajando en tu pedido"); }
+      else if (ev === "estado" && x.fila) { const T = z => tr(z) ?? z; fija(`${T("En fila")}: ${x.fila} ${T(x.fila === 1 ? "persona antes que tú" : "personas antes que tú")}`); }
+      else if (ev === "estado") { fija(x.plan ? frasePlan(x.plan) : x.estado); if (x.plan) progreso(est, x.plan, t0); if (!est.isConnected) d.appendChild(est); }
+      else if (ev === "token") { if (!x) continue; if (!burb) nuevaBurb(); txt += x; pinta(); if (V.on && !producto && !docJ) V.token(x); }
+      else if (ev === "arnes") arnesJ = x;
+      else if (ev === "razona") fija("Razonando");
+      else if (ev === "documento") { docJ = x; if (burb) pinta(); }
+      else if (ev === "voto") votoJ = x;
+      else if (ev === "vista") vistaJ = x.vista;   // lateral, arriba o arcade (api/vista.go): la sonda revisa el acomodo segun la vista
+      else if (ev === "cambios") cambios = x;
+      else if (ev === "reemplaza") { if (!burb) nuevaBurb(); txt = x.texto; ultMd = 0; pinta(); if (!producto && !docJ) est.remove(); }
+      else if (ev === "reinicia") { txt = ""; if (burb) burb.textContent = ""; d.appendChild(est); if (V.on) { V.buf = ""; V.codigo = false; } }
+      else if (ev === "resultado") { res = x; }
+      else if (ev === "dicho") { dicho = true; if (V.on) V.di(x); }   // un solo audio (el resumen de noticias completo, sin cortes entre oraciones; Kokoro lo genera en ~0.2 s)   // modo voz: mini resumen hablado de la tarea (llega despues de "fin")
+      else if (ev === "fin") {
+        pintaBarra(x.barra); if (V.on) V.fin(); if (burb) est.remove();
+        if (res) { aprende(res.plan, x.total_ms); tarjeta(d, res, ent, `${((x.total_ms || 0) / 1000).toFixed(1)} s`, x.mid); if (x.archivos) pintaArchivos(x.archivos, x.nuevos || []); if (!(res.respuesta && res.respuesta.error)) invitaVolver(d); }
+        else if (burb) {
+          if (votoJ) { d.appendChild(est); fija("Comprobando el código"); const k = await votaJS(votoJ.versiones, votoJ.llamadas, votoJ.descarta); est.remove();   // gana la que mas coincide con las demas
+            txt = votoJ.versiones[k] || txt;
+            if (k > 0) { fetch("/v1/voto", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ conversacion: conv, mid: x.mid, indice: k }) }).catch(() => {}); } }
+          burb.hidden = !!docJ; pintaTexto(burb, txt); if (V.on && producto && !docJ) V.di(txt.split("```")[0]); if (votoJ) d.appendChild(el("div", "mu", "🗳️ Probé 3 versiones del código y dejé la que más coincide con las demás"));
+          if (cambios) verCambios(d, cambios); if (vistaJ) burb.dataset.vista = vistaJ; abreSimulacion(burb); if (arnesJ) pruebaFuncion(d, burb, txt, arnesJ.pedido);
+          if (docJ) { const ok = await creaDocumento(d, txt, docJ.formato, docJ.monografia === "1");
+            if (!ok) burb.hidden = false; else { const r = el("div", "burbuja txt"); r.textContent = resumenDoc(txt, docJ.monografia === "1"); d.prepend(r); if (V.on) V.di(r.textContent);
+              const vt = el("button", "accion", "Ver el texto"); vt.onclick = () => { burb.hidden = !burb.hidden; vt.textContent = burb.hidden ? "Ver el texto" : "Ocultar el texto"; }; (d._acciones || d).appendChild(vt); d.appendChild(burb); } }
+          pieTexto(d, txt, `${x.tokens} tokens · ${(x.total_ms / 1000).toFixed(1)} s`, x.mid); invitaVolver(d); }
+      }
+      else if (ev === "error") throw new Error(x.error);
+    }
+    if (!res && !txt) throw new Error("sin respuesta");
+    if (V.on && res && !dicho) V.dilo(res);
+  } catch (e) {
+    if (e instanceof TypeError && !/fetch|network|load failed|conexi/i.test(e.message)) reportaError("enviar: " + e.message, (e.stack || "").split("\n")[1]?.trim());   // un error del codigo, no de red
+    if (conv && aqui() && (e instanceof TypeError || ctl.reconecta)) return reconecta(d, mia, conv, () => enviar({ texto: t, archivos: ns }));
+    if (e.name === "AbortError") { if (burb) { pintaTexto(burb, txt + " …"); d.appendChild(el("div", "mu", "Detenido")); } else { d.innerHTML = ""; d.appendChild(el("div", "mu", "Detenido")); } }
+    else { d.innerHTML = ""; const b = el("div", "burbuja"); b.appendChild(el("div", "err", "No se pudo: " + sinRed(e.message))); const rt = el("button", "accion", "Reintentar");
+      rt.onclick = () => { d.remove(); enviar({ texto: t, archivos: ns }); }; b.append(rt); d.appendChild(b); }
+  } finally { clearInterval(reloj); if (corriendo === ctl) { corriendo = null; ocupado(false); } if (aqui()) { $("#txt").focus(); sigue(d); } cargaConvs(); }
+}
+const RE_CREA = /\b(haz|hazme|hace|has|crea|cr[eé]ame|genera|gen[eé]rame|dise[ñn]a|dise[ñn]ame|programa|progr[aá]mame|dibuja|elabora|prepara|arma|escribe|redacta|quiero|necesito|make|create|build|design|draw|generate|write|i want|i need)\b/i;
+function esProducto(pedido) { return RE_CREA.test(pedido) && POR_PEDIDO.some(([r]) => r.test(pedido)) && !/\?\s*$/.test(pedido.trim()); }
+function resumenDoc(md, monografia) {   // lo que se hizo, en una linea: titulo, secciones, imagenes
+  const tit = (md.match(/^#\s+(.+)$/m) || [])[1]?.replace(/[*_#]/g, "").trim(), sec = (md.match(/^##\s/gm) || []).length, img = (md.match(/\[\s*(IMAGEN|IMAGE|FIGURA)\s*:/gi) || []).length, tb = (md.match(/^\|.*\|\s*$/gm) || []).length ? 1 : 0;
+  const parte = [sec && `${sec} ${t(sec === 1 ? "sección" : "secciones")}`, monografia && img && `${img} ${t(img === 1 ? "imagen" : "imágenes")}`, monografia && t("infografía"), !monografia && tb && t("con tablas")].filter(Boolean).join(", ");
+  return `✅ ${t(monografia ? "Listo: tu monografía" : "Listo: tu documento")}${tit ? ` «${tit}»` : ""}${parte ? ` (${parte})` : ""}. ${t(monografia ? "Aquí está en PDF y como página web." : "Aquí está el archivo.")}`;
+}
+function queProbando(code, probar) {
+  const diseno = /class=["'][^"']*\b(cartel|espectacular|hoja-trabajo)\b|class=["']infographic|class=["']mermaid|new Chart\(/.test(code) && !/requestAnimationFrame|keydown|getContext\(|THREE\b/.test(code);
+  if (probar === "corregida") return ["Probando la versión corregida", t(diseno ? "Reviso que se vea bien" : "Reviso que corra sin errores y que funcione")];
+  return diseno ? ["Preparando tu diseño", t("Reviso que se vea bien")] : ["Probando que funcione", t("Reviso que corra sin errores y que funcione")];
+}
+const AMABLE = [[/^usando expertos|^Trabajando/i, "Trabajando en tu pedido"], [/sprites/i, "Eligiendo los dibujos"], [/modelos 3D|^🧊 modelos/i, "Eligiendo los modelos 3D"],
+  [/planeando el juego/i, "Planeando el juego"], [/aplicando cambios|versión completa/i, "Aplicando los cambios"], [/se cortó|repitiendo|no usó/i, "Ajustando la respuesta"],
+  [/compactando/i, "Ordenando la conversación"], [/hechos de los dos lados|reuniendo los hechos/i, "Reuniendo los datos"], [/quede parejo|equilibr/i, "Revisando el texto"], [/verificando los art/i, "Verificando los artículos citados"], [/revisando la infograf/i, "Revisando el diseño"], [/revisando la clave/i, "Revisando las respuestas"], [/leyendo tu problema/i, "Leyendo tu problema"], [/otras versiones|3 versiones/i, "Comprobando el código"],
+  [/no encontraron nada|hubo un error/i, "Buscando otra forma"], [/lo contesto yo/i, "Pensando"], [/^en cola/i, "Hay mucha gente, te atiendo en un momento"]];
+function amable(s) { s = String(s || ""); for (const [r, f] of AMABLE) if (r.test(s)) return f; return s.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, "").replace(/[….]+$/, ""); }
+const POR_PEDIDO = [[/espectacular|billboard/i, "Diseñando tu espectacular"], [/hojas? de (trabajo|ejercicios|actividades|repaso)|fichas? de|worksheet|ex(a|á)men|\bexam\b|quiz|cuestionario|para imprimir|printable/i, "Preparando tu hoja de trabajo"], [/\bmen(u|ú)s?(?!\p{L})/iu, "Diseñando tu menú"], [/infogr(a|á)f|infographic|resumen visual|visual summary/i, "Diseñando tu infografía"],
+  [/diagrama|organigrama|mapa mental|flowchart|diagram|mind ?map/i, "Dibujando el diagrama"], [/gr(a|á)fic(a|o) de|chart|graph/i, "Haciendo la gráfica"], [/j(ue|eu)go|game/i, "Programando tu juego"],
+  [/simula|simulat|animaci|animat/i, "Programando la simulación"], [/p(a|á)gina|sitio web|landing|website|web ?page/i, "Creando tu página"]];
+function haciendo(code, pedido) {
+  const pp = POR_PEDIDO.find(([r]) => r.test(pedido || "")); if (pp) return pp[1];
+  if (/class=["'][^"']*\bespectacular/.test(code)) return "Diseñando tu espectacular";
+  if (/class=["']hoja-trabajo/.test(code)) return "Preparando tu hoja de trabajo";
+  if (/class=["']precios/.test(code)) return "Diseñando tu menú";
+  if (/class=["'][^"']*\bcartel\b|class=["']infographic/.test(code)) return /men[uú]|menu/i.test(pedido) ? "Diseñando tu menú" : "Diseñando tu infografía";
+  if (/mermaid/i.test(code)) return "Dibujando el diagrama";
+  if (/new Chart\(/.test(code)) return "Haciendo la gráfica";
+  if (/THREE\b|requestAnimationFrame|keydown|<canvas|getContext\(/.test(code)) return /j(ue|eu)go|game/i.test(pedido) ? "Programando tu juego" : "Programando la simulación";
+  return /^\s*(<!doctype|<html|<div|<section|<body)/i.test(code) ? "Creando tu página" : "Escribiendo el código";
+}
+function parcial(txt, pedido) {
+  const e = txt.search(/(^|\n)[ \t]*(<{2,}|<$)/); if (e >= 0) return { texto: txt.slice(0, e).trim(), haciendo: "Aplicando los cambios" };
+  const ps = txt.split("```");
+  if (ps.length < 2) { const h = txt.search(/(^|\n)[ \t]*<(!doctype|html|head|body|div|style|script|canvas|svg|section|main|table)\b/i);   // HTML sin ``` (tambien al editar): no se muestra
+    return h < 0 ? { texto: txt, haciendo: "" } : { texto: txt.slice(0, h).trim(), haciendo: haciendo(txt.slice(h), pedido) }; }
+  const abierto = ps.length % 2 === 0, code = abierto ? ps[ps.length - 1].replace(/^[\w-]*\n?/, "") : "";
+  return { texto: ps.filter((_, i) => i % 2 === 0).join("\n").replace(/\n{3,}/g, "\n\n").trim(), haciendo: abierto ? haciendo(code, pedido) : "" };
+}
+async function creaDocumento(d, texto, formato, monografia = false) {
+  const m = trabajando(monografia ? "Armando tu monografía con imágenes e infografía (cerca de un minuto)" : "Creando tu documento"); d.appendChild(m);
+  try { const r = await fetch("/v1/documento", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ texto, formato, monografia }) });
+    const x = await r.json(); if (!r.ok) throw new Error(x.error);
+    const nom = x.nombre?.split("/").pop() || x.archivo.split("/").pop(), ext = (nom.split(".").pop() || "").toLowerCase();
+    const fmt = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint" }[ext] || ext.toUpperCase();
+    const fila = el("div", "acciones-doc"), bajar = Object.assign(el("a", "accion", `⬇ ${t("Descargar")} ${fmt}`), { href: q(x.archivo), download: nom });
+    bajar.dataset.ev = "descarga_documento"; fila.appendChild(bajar);
+    if (x.html) { const w = Object.assign(el("a", "accion", "🌐 " + t("Ver como página web")), { href: x.html, target: "_blank", rel: "noopener" }); w.dataset.ev = "ver_pagina_documento"; w.onclick = () => { w.href = x.html + (localStorage.tema ? "&tema=" + localStorage.tema : ""); }; fila.appendChild(w); }
+    m.replaceWith(fila); d._acciones = fila;
+    return true;
+  }
+  catch (e) { m.textContent = t("No se pudo crear el documento") + ": " + e.message; return false; }
+}
+function auto() { const t = $("#txt"); t.style.height = "auto"; t.style.height = Math.min(200, t.scrollHeight) + "px"; activa(); }
+$("#buscaconv").addEventListener("input", () => { clearTimeout(cargaConvs.t); cargaConvs.t = setTimeout(cargaConvs, 300); });
+$("#txt").addEventListener("input", () => { auto(); if (subir.length || sel.length) { const v = !!$("#txt").value.trim(), g = $(".sugs-sub"); if (v && g) g.remove(); else if (!v && !g) pintaChips(); } });
+$("#env").onclick = () => enviar();
+$("#stop").onclick = detiene;
+const V = { on: false, gen: 0, cola: [], sonando: null, buf: "", ctx: null, st: null, marcas: [] };
+V.marca = (k, extra) => { const m = V.marcas[V.marcas.length - 1]; if (m && !(k in m)) m[k] = performance.now(); if (extra) Object.assign(m, extra); };
+V.estado = t => { const o = /^(✍️|💭)/.test(t), e = $("#vozest"); e.textContent = o ? t.replace(/^[^\p{L}]+/u, "").replace(/[….]+$/, "") : t; e.classList.toggle("puntos", o); V.piensa(o); };
+V.NOTAS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+V.piensa = on => { clearTimeout(V.tPiensa); V.pensando = on && !!V.ctx; if (!V.pensando) return; const fin = performance.now() + (V.codigo ? 300000 : 60000);   // a lo mas 1 min (5 escribiendo una simulacion)
+  let i = V.iNota ?? 3; const toca = () => { const c = V.ctx; if (!V.pensando || !c || performance.now() > fin) return (V.pensando = false);
+    i = Math.max(0, Math.min(V.NOTAS.length - 1, i + [-1, 1, -1, 1, -2, 2][Math.floor(Math.random() * 6)])); V.iNota = i;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = "sine"; o.frequency.value = V.NOTAS[i];
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1); V.tPiensa = setTimeout(toca, 350 + Math.random() * 200); };
+  toca(); };
+V.espera = () => V.estado(V.alerta && !V.despierto() ? "💤 Di «Velanovus» y lo que necesites" : "🎙️ Te escucho…");
+V.hasta = 0; V.despierto = () => performance.now() < V.hasta;
+V.tono = () => { const c = V.ctx; if (!c) return; [[660, 0], [990, 0.12]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+  o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.2); }); };
+V.boton = () => [["#conv", false], ["#alerta", true]].forEach(([b, a]) => { const on = V.on && V.alerta === a; $(b).classList.toggle("on", on); $(b).setAttribute("aria-pressed", String(on)); if (!on) $(b).classList.remove("oye"); });
+V.limpia = t => hablaFormulas(t, LANG === "en").replace(/\\(?=[\\`*_{}\[\]()#+\-.!|~$>])/g, "").replace(/```[\s\S]*?```/g, LANG === "en" ? " (I left the code in the chat) " : " (te dejé el código en el chat) ").replace(/`([^`]*)`/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\p{L}|\d)_(?=\p{L}|\d)/gu, "$1 ").replace(/[*_#>|~]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/\s+/g, " ").trim();
+V.di = f => { f = V.limpia(f); if (f.replace(/[^\p{L}\p{N}]/gu, "").length < 2) return; const g = V.gen;
+  const p = fetch("/v1/habla", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ texto: f, voz: $("#vozv").value, velocidad: +$("#vozvel").value }) }).then(r => r.json())
+    .then(async r => { if (r.url) { const x = await fetch(r.url, { headers: H }); if (!x.ok) throw new Error(x.status); const b = await x.blob(); r.audio = new Audio(URL.createObjectURL(b)); r.audio.onended = () => URL.revokeObjectURL(r.audio.src); } return r; }).catch(() => ({}));
+  V.cola.push({ p, g, f }); if (!V.sonando) V.sig(); };
+V.dijoNombre = () => /velanovus/i.test(V.diciendo || "");   // se sintetizan en paralelo y suenan en orden
+V.sig = async () => { const x = V.cola.shift(); if (!x) { V.sonando = null; if (V.codigo) return V.estado(t("✍️ Escribiendo…")); if (V.on) V.espera(); return; }   // escribiendo una simulacion: no escucha todavia, suenan las notas
+  V.sonando = true; V.diciendo = x.f; const r = await x.p; const suelta = () => r.audio && URL.revokeObjectURL(r.audio.src);
+  if (x.g !== V.gen || !r.url) { suelta(); return V.sig(); }
+  const a = V.sonando = r.audio || new Audio(r.url); V.marca("primer_audio"); V.estado(V.alerta ? "🔊 Hablando… (di «Velanovus» para interrumpir)" : "🔊 Hablando… (habla para interrumpir)"); a.onended = a.onerror = () => { suelta(); V.sig(); }; a.play().catch(() => { suelta(); V.sig(); }); };
+V.token = tk => { V.marca("primer_token"); V.buf += tk;
+  for (;;) { const i = V.buf.indexOf("```"); if (i < 0) break;
+    if (i > 0) { V.di(V.buf.slice(0, i)); V.buf = V.buf.slice(i); }
+    if (!V.codigo) { V.codigo = /^```\s*html/i.test(V.buf) || /^```\s*$/.test(V.buf) ? "html" : "otro"; if (!V.sonando) V.estado(t("✍️ Escribiendo…")); }
+    const j = V.buf.indexOf("```", 3); if (j < 0) return;   // el bloque sigue llegando: no se habla
+    V.buf = V.buf.slice(j + 3); V.dilisto(); }
+  if (/`{1,2}$/.test(V.buf)) return;   // puede ser el inicio de un ``` partido entre tokens
+  const m = V.buf.match(/^[\s\S]*[.!?…:;\n](?=\s)/); if (!m) return;
+  if (V.dichas && m[0].length < 200) return;   // despues de la primera oracion, trozos de ~200 caracteres: menos cortes entre audios
+  V.buf = V.buf.slice(m[0].length); V.dichas = (V.dichas || 0) + 1; V.di(m[0]); };   // oraciones completas ("3.5" no corta); la primera sola, para empezar pronto
+V.dilisto = () => { const h = V.codigo; V.codigo = false; V.di(h === "html" ? t("Listo, ya la puedes ver en pantalla.") : t("Te dejé el código en el chat.")); };
+V.fin = () => { V.marca("fin"); if (V.buf.trim() && !V.buf.startsWith("```")) V.di(V.buf); if (V.codigo) V.dilisto(); V.buf = ""; V.dichas = 0; };   // un bloque sin cerrar al final no se lee (y se avisa)
+V.dilo = res => { { const r = res.respuesta, e = r && r.error; V.di(e ? t("No se pudo: ") + e : typeof r === "string" && r.length < 400 ? r : Array.isArray(r) && r.length === 1 && typeof r[0] === "string" && r[0].length < 400 ? r[0] : t("Listo, te dejé el resultado en el chat.")); } };
+V.calla = () => { V.gen++; V.cola = []; V.buf = ""; V.dichas = 0; if (V.sonando && V.sonando.pause) V.sonando.pause(); V.sonando = null; };
+V.wav = (x, sr) => { const b = new DataView(new ArrayBuffer(44 + x.length * 2)), e = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  e(0, "RIFF"); b.setUint32(4, 36 + x.length * 2, true); e(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); e(36, "data"); b.setUint32(40, x.length * 2, true);
+  x.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true)); return new Blob([b], { type: "audio/wav" }); };
+V.junta = trozos => { const x = new Float32Array(trozos.reduce((a, t) => a + t.length, 0)); let o = 0; trozos.forEach(t => { x.set(t, o); o += t.length; }); return x; };
+V.manda = async (trozos, sr, conIA, desp) => { const x = V.junta(trozos), alerta = V.alerta, dormido = alerta && !desp;
+  if (!dormido) { V.marcas.push({ fin_voz: performance.now() }); V.estado("✍️ Transcribiendo…"); }
+  try { const r = await (await fetch("/v1/voz" + (alerta ? "?activacion=1&modo=alerta" : "?modo=conv"), { method: "POST", headers: { ...H, "Content-Type": "audio/wav" }, body: V.wav(x, sr) })).json();
+    if (alerta) {   // sin la palabra (y sin el tono reciente) se ignora
+      if (r.activa && !conIA) { V.tono(); V.calla(); detiene(); V.hasta = 0; r.texto = r.resto;
+        if (r.texto.replace(/[^\p{L}\p{N}]/gu, "").length < 2) { V.hasta = performance.now() + 8000; setTimeout(() => V.on && !V.despierto() && !V.sonando && !corriendo && V.espera(), 8100); return V.estado("🔔 Dime…"); }
+        V.marcas.push({ fin_voz: performance.now() }); }
+      else if (dormido) return V.on && !V.sonando && !corriendo && V.espera();
+      else V.hasta = 0; }
+    V.marca("transcrito", { texto: r.texto, ms_futo: r.ms }); if (!r.texto) return V.estado("🎙️ No te entendí, repite por favor");
+    for (let i = 0; corriendo && i < 50; i++) await new Promise(f => setTimeout(f, 20));   // lo anterior se detuvo al hablar
+    V.estado("💭 Pensando…"); enviar({ texto: r.texto, archivos: [...sel], voz: true, dirigido: alerta });
+  } catch (e) { V.estado("🎙️ No se pudo transcribir: " + e.message); } };
+let pideMic = false;   // el navegador esta pidiendo el microfono (voz o dictado)
+V.empieza = async (alerta = false) => {
+  if (!navigator.mediaDevices?.getUserMedia) return aviso("El micrófono necesita https o localhost");
+  if (pideMic) return; pideMic = true;
+  try { V.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { return aviso("Sin permiso para el micrófono"); } finally { pideMic = false; }
+  const ctx = V.ctx = new AudioContext({ sampleRate: 16000 }), sr = ctx.sampleRate, src = ctx.createMediaStreamSource(V.st), pr = ctx.createScriptProcessor(1024, 1, 1);
+  src.connect(pr); pr.connect(ctx.destination); V.on = true; V.alerta = alerta; V.hasta = 0; V.boton(); $("#vozbar").hidden = false; V.espera();
+  let pre = [], cur = null, sil = 0, voz = 0, ruido = 0.01, conIA = false, desp = false, media = 0; const T = 1024 / sr;
+  pr.onaudioprocess = e => { if (!V.on) return; const x = new Float32Array(e.inputBuffer.getChannelData(0)); let q = 0; for (const v of x) q += v * v; const r = Math.sqrt(q / x.length);
+    const um = Math.max(0.012, ruido * 3) * (V.sonando || V.pensando ? 2.5 : 1);   // con la IA hablando (o las notas de "pensando"), mas alto: lo que quede de eco no la interrumpe
+    if (!cur) { ruido = 0.97 * ruido + 0.03 * Math.min(r, 0.05); pre.push(x); if (pre.length > 5) pre.shift();   // 320 ms antes: no se corta la primera silaba
+      if (r > um) { if (++voz >= 3) { cur = pre; pre = []; sil = 0; conIA = !!V.sonando; desp = V.despierto(); media = r;
+        if (!V.alerta || V.despierto()) { V.calla(); detiene(); $(V.alerta ? "#alerta" : "#conv").classList.add("oye"); V.estado("🎙️ Te escucho…"); } } } else voz = 0; }
+    else { cur.push(x); const calla = r < Math.max(um, 0.3 * media); sil = calla ? sil + 1 : 0; if (!calla) media = 0.9 * media + 0.1 * r;
+      if (sil * T > (V.alerta ? 3 : 0.8) || cur.length * T > (V.alerta ? 120 : 30)) {
+       const c = cur; cur = null; voz = 0; $("#conv").classList.remove("oye"); $("#alerta").classList.remove("oye"); if ((c.length - sil) * T > 0.35) V.manda(c, sr, conIA && V.dijoNombre(), desp); else if (!V.sonando) V.espera(); } } };
+};
+V.para = () => { V.on = false; V.calla(); V.codigo = false; V.piensa(false); V.st?.getTracks().forEach(t => t.stop()); V.ctx?.close(); V.ctx = V.st = null;
+  V.boton(); $("#vozbar").hidden = true; };
+const modoVoz = alerta => () => { const era = V.on && V.alerta === alerta; if (V.on) V.para(); if (D.on) D.para(false); if (!era) V.empieza(alerta); };
+$("#conv").onclick = modoVoz(false); $("#alerta").onclick = modoVoz(true);
+const D = { on: false, st: null, ctx: null, ph: "", B: 4096 };
+D.boton = on => { D.on = on; $("#mic").classList.toggle("on", on); $("#mic").setAttribute("aria-pressed", String(on)); };
+D.pinta = () => { const t = $("#txt"), s = [...D.hecho, D.parcial].filter(Boolean).join(" "), sep = s && D.antes && !/\s$/.test(D.antes) ? " " : "";
+  t.value = D.antes + sep + s + D.despues; t.selectionStart = t.selectionEnd = t.value.length - D.despues.length; auto(); };
+D.tx = async tr => { const r = await (await fetch("/v1/voz?modo=dicta", { method: "POST", headers: { ...H, "Content-Type": "audio/wav" }, body: V.wav(V.junta(tr), D.sr) })).json();
+  if (r.error) throw new Error(r.error); return r.texto || ""; };
+D.bombea = async () => { if (D.ocupado) return; D.ocupado = true;   // una a la vez: primero los tramos cerrados, luego el parcial del tramo abierto
+  try { while (D.finales.length || (D.on && D.nuevo)) {
+      if (D.finales.length) { const tx = await D.tx(D.finales.shift()); if (tx) D.hecho.push(tx); D.parcial = ""; }
+      else { D.nuevo = false; const n = D.nseg, tx = await D.tx(D.seg.slice()); if (n === D.nseg) D.parcial = tx; }   // el tramo ya se cerro: su final manda
+      D.pinta(); }
+  } catch (e) { aviso("No se pudo transcribir: " + e.message); D.finales = []; if (D.parcial) D.hecho.push(D.parcial); }   // lo que ya se veia se queda
+  finally { D.ocupado = false; if (!D.on) D.termina(); } };
+D.corta = () => { if (D.voz) D.finales.push(D.seg); D.seg = []; D.voz = false; D.sil = 0; D.nseg++; D.bombea(); };
+D.empieza = async () => {
+  if (V.on) V.para();
+  if (!navigator.mediaDevices?.getUserMedia) return aviso("El micrófono necesita https o localhost");
+  if (pideMic) return; pideMic = true;
+  try { D.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { return aviso("Sin permiso para el micrófono"); } finally { pideMic = false; }
+  const ctx = D.ctx = new AudioContext({ sampleRate: 16000 }), src = ctx.createMediaStreamSource(D.st), pr = ctx.createScriptProcessor(D.B, 1, 1), t = $("#txt");
+  Object.assign(D, { sr: ctx.sampleRate, seg: [], finales: [], hecho: [], parcial: "", nseg: 0, voz: false, sil: 0, nuevo: false, bloques: 0, ruido: 0.01,
+    antes: t.value.slice(0, t.selectionStart), despues: t.value.slice(t.selectionEnd) });
+  D.boton(true); D.ph = D.ph || t.placeholder; t.placeholder = "🎤 Te escucho… lo escribo mientras hablas (clic en 🎤 para terminar)"; t.readOnly = true;
+  const T = D.B / D.sr;   // 256 ms por bloque
+  pr.onaudioprocess = e => { if (!D.on) return; const x = new Float32Array(e.inputBuffer.getChannelData(0)); let q = 0; for (const v of x) q += v * v; const r = Math.sqrt(q / x.length);
+    const um = Math.max(0.012, D.ruido * 3); D.seg.push(x); D.bloques++;
+    if (r > um) { D.voz = true; D.sil = 0; } else { D.sil++; D.ruido = 0.95 * D.ruido + 0.05 * Math.min(r, 0.05); }
+    if (!D.voz) { if (D.seg.length > 2) D.seg.shift(); return; }   // sin voz: solo ~0.5 s antes, para no cortar la primera silaba
+    if (D.sil * T >= 0.7 || D.seg.length * T > 15) return D.corta();
+    if (D.bloques % 2 === 0) { D.nuevo = true; D.bombea(); }   // parcial cada ~0.5 s
+    if (D.bloques * T > 600) D.para(); };   // 10 min de dictado: se cierra solo
+  src.connect(pr); pr.connect(ctx.destination); };
+D.para = (escribe = true) => { D.boton(false); D.st?.getTracks().forEach(t => t.stop()); D.ctx?.close(); D.ctx = D.st = null;
+  if (escribe) { $("#mic").classList.add("oye"); D.corta(); } else { D.finales = []; D.termina(); } };
+D.termina = () => { if (D.finales?.length) return; $("#mic").classList.remove("oye"); const t = $("#txt"); t.readOnly = false; t.placeholder = D.ph; if (D.hecho) { D.parcial = ""; D.pinta(); } t.focus(); };
+$("#mic").onclick = () => D.on ? D.para() : D.empieza();
+try { navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch (e) {}   // sin service worker (navegador viejo, bloqueado o aislado): el sitio funciona igual, solo no se instala
+muestraInstalar(); document.querySelectorAll(".instalar").forEach(b => b.onclick = instala);
+{ const p = pasosInstalar(); if (p?.abrir && !localStorage.avisoEnApp) {
+  const z = el("div", "aviso-app"), fuera = v => { localStorage.avisoEnApp = "1"; z.remove(); };
+  z.append(el("span", "", t(p.intro)));
+  const a = el("button", "accion destacado", t(p.boton)); a.onclick = async () => { fuera("abrir"); try { await navigator.clipboard.writeText(p.url); } catch (_) {} location.href = p.abrir; };
+  const q = el("button", "accion", t("Seguir aquí")); q.onclick = () => fuera("seguir");
+  const f = el("div", "fila"); f.append(a, q); z.append(f); $("#top").after(z); } }
+if (new URLSearchParams(location.search).has("instalar") && !yaInstalada() && pasosInstalar()) setTimeout(instala, 400);
+$("#vozv").value = localStorage.vozv || "mujer"; $("#vozv").onchange = () => localStorage.vozv = $("#vozv").value;
+$("#vozvel").value = localStorage.vozvel || "1.15"; $("#vozvel").onchange = () => localStorage.vozvel = $("#vozvel").value;
+$("#txt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { detiene(); cierraHojas(); cierraPaneles(); } });
+
+// ---------- conversaciones ----------
+async function cargaConvs() {   // con texto en el buscador: las que se parecen por palabras o por significado (api/busqueda.go)
+  const b = ($("#buscaconv")?.value || "").trim(), pedida = cargaConvs.n = (cargaConvs.n || 0) + 1;
+  const L = await fetch("/v1/conversaciones" + (b ? "?q=" + encodeURIComponent(b) : ""), { headers: H }).then(r => r.ok ? r.json() : []).catch(() => []);
+  if (pedida !== cargaConvs.n) return;   // llego tarde: ya se escribio otra cosa
+  const N = $("#convs"); N.innerHTML = "";
+  if (!L.length) N.appendChild(el("div", "mu", b ? "  Nada parecido" : "  Sin conversaciones"));
+  L.forEach(c => {
+    const d = el("div", "conv-item" + (c.id === conv ? " on" : "")); d.dataset.id = c.id; d.tabIndex = 0;
+    d.append(el("span", "", c.titulo || "Conversación")); if (c.archivos) d.appendChild(el("small", "mu", "📎" + c.archivos));
+    const b = el("button", "", "🗑"); b.title = "Borrar"; b.setAttribute("aria-label", "Borrar conversación");
+    b.onclick = async e => { e.stopPropagation(); if (!(await pregunta("¿Borrar esta conversación y sus archivos?", { si: "Borrar", peligro: true }))) return; await fetch("/v1/conversaciones/" + c.id, { method: "DELETE", headers: H }); if (c.id === conv) nueva(); cargaConvs(); };
+    d.appendChild(b); d.onclick = () => abre(c.id); d.onkeydown = e => { if (e.key === "Enter") abre(c.id); }; N.appendChild(d);
+    if (c.id === conv) $("#titulo").textContent = c.titulo;
+  });
+}
+function suelta() { vista++; if (corriendo) { corriendo = null; ocupado(false); } if (V.on) V.calla(); }   // otra conversacion: lo que siga llegando de la anterior no se mezcla (no se cancela: el servidor la termina y la guarda)
+function nueva() { suelta(); delete localStorage["tutor:"]; ponConv(""); $("#log").innerHTML = ""; $("#log").appendChild(vacio()); pintaArchivos([]); sel = []; subir = []; pintaChips(); pintaBarra({ Usados: 0, Limite: 8192, Porcentaje: 0 }); $("#titulo").textContent = ""; $$(".conv-item").forEach(x => x.classList.remove("on")); document.body.classList.remove("ver-lado"); $("#txt").focus(); }
+async function abre(id) {
+  if (corriendo) return;
+  const c = await fetch("/v1/conversaciones/" + id, { headers: H }).then(r => r.ok ? r.json() : null);
+  if (!c) { if (id === conv) nueva(); return; }
+  suelta(); ponConv(id); $("#log").innerHTML = ""; pintaArchivos(c.archivos);
+  if (c.resumen) { const d = msgBot(); const b = el("div", "burbuja"); b.append(el("div", "mu", "Resumen de lo anterior")); const t = el("div", "txt"); pintaTexto(t, c.resumen); b.appendChild(t); d.appendChild(b); }
+  (c.mensajes || []).forEach(m => {
+    if (m.role === "user") { const [t, ...r] = m.content.split("\n[archivos:"); msgUsuario(t, (m.archivos || []).map(porN).filter(Boolean).map(a => ({ tipo: a.tipo, nombre: `#${a.n} ${a.nombre}`, url: q(a.url) }))); }
+    else if (m.resultado) tarjeta(msgBot(), m.resultado, null, undefined, m.mid);
+    else { const d = msgBot(), b = el("div", "burbuja txt"); pintaTexto(b, m.content); d.appendChild(b); pieTexto(d, m.content, undefined, m.mid); }
+  });
+  if (!(c.mensajes || []).length) $("#log").appendChild(vacio());
+  pintaBarra(c.barra); $$(".conv-item").forEach(x => x.classList.toggle("on", x.dataset.id === id)); document.body.classList.remove("ver-lado"); abajo();
+}
+$("#nueva").onclick = nueva; $("#b-nueva").onclick = nueva;   // en celular, arriba a la derecha: nueva conversacion sin abrir el menu
+// paneles en pantalla angosta: el boton dice si esta abierto (aria-expanded); Escape o un toque fuera lo cierran y el foco vuelve al boton
+const PANELES = { "ver-lado": ["#b-lado", "#lado"], "ver-archs": ["#b-archs", "#archs"] };
+const panelesEstado = () => Object.entries(PANELES).forEach(([k, [b]]) => $(b).setAttribute("aria-expanded", document.body.classList.contains(k)));
+new MutationObserver(panelesEstado).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+Object.entries(PANELES).forEach(([k, [b, d]]) => { $(b).setAttribute("aria-controls", d.slice(1)); $(b).onclick = () => { document.body.classList.toggle(k); if (document.body.classList.contains(k)) $(d).querySelector("button, input")?.focus(); }; });
+panelesEstado();
+function cierraPaneles() { let r = false; Object.entries(PANELES).forEach(([k, [b]]) => { if (document.body.classList.contains(k)) { document.body.classList.remove(k); ($(b).offsetParent ? $(b) : $("#b-menu")).focus(); r = true; } }); return r; }   // archivos se abre desde el menu ⋮: el foco vuelve al ⋮
+const menuTop = abre => { $("#menu-top").hidden = !abre; $("#b-menu").setAttribute("aria-expanded", String(abre)); if (abre) [...$$("#menu-top button")].find(x => x.offsetParent)?.focus(); };
+$("#b-menu").onclick = () => menuTop($("#menu-top").hidden);
+$("#menu-top").addEventListener("click", e => { if (e.target.closest("button")) menuTop(false); });
+$("#menu-top").addEventListener("keydown", e => { const bs = [...$$("#menu-top button")].filter(x => x.offsetParent), i = bs.indexOf(document.activeElement);
+  if (e.key === "Escape") { e.stopPropagation(); menuTop(false); $("#b-menu").focus(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length]?.focus(); } });
+document.addEventListener("pointerdown", e => { if (!$("#menu-top").hidden && !e.target.closest(".menu-top")) menuTop(false); });
+$("#m-compartir").onclick = compartirConversacion;
+document.addEventListener("pointerdown", e => Object.entries(PANELES).forEach(([k, [b, d]]) => { if (document.body.classList.contains(k) && !e.target.closest(d + "," + b)) document.body.classList.remove(k); }));
+
+const TEMAS = { auto: ["🌗", "automático (como el sistema)"], claro: ["☀️", "claro"], oscuro: ["🌙", "oscuro"] };
+function ponTema(t) {
+  if (t === "auto") { delete document.documentElement.dataset.tema; localStorage.removeItem("tema"); } else { document.documentElement.dataset.tema = t; localStorage.tema = t; }
+  $("#tema").textContent = TEMAS[t][0]; $("#tema").setAttribute("aria-label", "Tema: " + TEMAS[t][1] + ". Cambiar tema");
+}
+ponTema(localStorage.tema || "auto");
+$("#tema").onclick = () => { const t = { auto: "claro", claro: "oscuro", oscuro: "auto" }[localStorage.tema || "auto"]; ponTema(t); aviso("Tema " + TEMAS[t][1]); };
+function cierraHojas() { $$(".hoja.on").forEach(h => { h.classList.remove("on"); h.desde?.focus(); }); }
+$$("[data-hoja]").forEach(b => b.onclick = () => { const h = $("#" + b.dataset.hoja); h.classList.add("on"); h.desde = b; h.querySelector("[data-cierra]").focus(); if (b.dataset.hoja === "h-expertos") expertos(); else if (b.dataset.hoja === "h-memoria") memoria(); else if (b.dataset.hoja === "h-notas") { cierraEditor(); notas(); } else if (b.dataset.hoja === "h-datos") { datos(); llave("GET"); } else estado(); });
+$$("[data-cierra]").forEach(b => b.onclick = cierraHojas);
+$$(".hoja").forEach(h => h.onclick = e => { if (e.target === h) cierraHojas(); });
+document.addEventListener("keydown", e => {   // con una hoja abierta (dialogo modal), Tab no sale de ella
+  const h = $(".hoja.on"); if (e.key !== "Tab" || !h) return;
+  const f = [...h.querySelectorAll("button, input, textarea, select, a[href], summary, [tabindex]:not([tabindex='-1'])")].filter(x => x.offsetParent);
+  if (!f.length) return; const [a, z] = [f[0], f[f.length - 1]];
+  if (!h.contains(document.activeElement)) { e.preventDefault(); a.focus(); }
+  else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+let EXP = null;
+async function expertos() {
+  if (!EXP) { EXP = await fetch("/v1/expertos").then(r => r.json()).catch(() => ({}));
+    if (LANG === "en") { const en = await fetch("/expertos_en.json").then(r => r.json()).catch(() => ({}));
+      for (const n in EXP) if (en[n]) EXP[n] = { ...EXP[n], descripcion: en[n].descripcion || EXP[n].descripcion, salida: en[n].salida || EXP[n].salida, ejemplos: en[n].ejemplo ? [en[n].ejemplo] : EXP[n].ejemplos }; } }
+  const f = $("#filtro").value.toLowerCase(), L = $("#elist"); L.innerHTML = "";
+  L.appendChild(el("h3", "tecnico", "Expertos"));
+  Object.entries(EXP).filter(([n, e]) => !n.startsWith("enrutador") && (n + " " + (e.descripcion || "")).toLowerCase().includes(f)).forEach(([n, e]) => {
+    const d = el("div", "exp tecnico"); d.append(el("b", "paso-n", n), el("span", "mu tecnico", "  " + (e.tipo || "")), el("div", "", e.descripcion || ""), el("div", "mu", "Entrega: " + (e.salida || "")));
+    const pr = el("button", "accion", "Probar en el chat"); pr.onclick = () => { $("#txt").value = (e.ejemplos && e.ejemplos[0]) || ""; auto(); $("#h-expertos").classList.remove("on"); $("#txt").focus(); };
+    const det = el("details", "tecnico"); det.appendChild(el("summary", "mu", "Llamada directa"));
+    const ej = {}; Object.keys(e.entrada || {}).forEach(k => ej[k] = /adjunt/i.test(e.entrada[k]) ? "#0" : "");
+    const ta = el("textarea"); ta.rows = 3; ta.value = JSON.stringify(ej, null, 1);
+    const ay = el("pre", "mu", Object.entries(e.entrada || {}).map(([k, v]) => `${k}: ${v}`).join("\n")); ay.style.whiteSpace = "pre-wrap";
+    const b = el("button", "accion", "Ejecutar"); b.onclick = () => directa(n, ta.value);
+    det.append(ay, ta, b); d.append(pr, det); L.appendChild(d);
+  });
+}
+$("#filtro").oninput = expertos;
+async function directa(n, params) {   // llamada directa: el resultado aparece en el chat (el adjunto: el primer archivo subido del mensaje)
+  $("#h-expertos").classList.remove("on"); $(".vacio")?.remove();
+  msgUsuario(`${n}(${params.replace(/\s+/g, " ")})`, subir.slice(0, 1).map(f => ({ tipo: tipoDe(f.name), nombre: f.name })));
+  const d = msgBot(); d.appendChild(trabajando("Ejecutando", "estado"));
+  const fd = new FormData(); fd.append("experto", n); fd.append("params", params); if (subir[0]) fd.append("archivo", subir[0]); subir = []; pintaChips();
+  const r = await fetch("/v1/tareas?esperar=1", { method: "POST", headers: H, body: fd }); const x = await r.json().catch(() => ({ error: r.statusText }));
+  if (!r.ok && !x.respuesta) { d.innerHTML = ""; d.appendChild(el("div", "burbuja err", x.error || "error")); return; }
+  tarjeta(d, x, null, x.tiempos_ms ? Object.entries(x.tiempos_ms).map(([k, v]) => `${k}: ${v} ms`).join(" · ") : "");
+}
+async function miDia(otra = false) {
+  let c = !otra && localStorage.ciudad;
+  if (!c) { c = (await pregunta("¿De qué ciudad quieres el clima?", { entrada: true, si: "Listo" }) || "").trim(); if (!c) return; localStorage.ciudad = c; }
+  $(".vacio")?.remove(); msgUsuario((LANG === "en" ? "My day" : "Mi día") + " · " + c);
+  const pide = async (n, p) => { const d = msgBot(); d.appendChild(trabajando("Pensando", "estado"));
+    const fd = new FormData(); fd.append("experto", n); fd.append("params", JSON.stringify(p));
+    try { const r = await fetch("/v1/tareas?esperar=1", { method: "POST", headers: H, body: fd }); const x = await r.json();
+      if (!r.ok && !x.respuesta) throw new Error(x.error || r.statusText); tarjeta(d, x, null, ""); }
+    catch (e) { d.innerHTML = ""; d.appendChild(el("div", "burbuja err", "No se pudo: " + sinRed(e.message))); } };
+  await Promise.all([pide("clima", { lugar: c }), pide("tipo_cambio", { de: "USD", a: "MXN" }), pide("noticias", {})]);
+  const o = el("div", "sugs siguientes"), b = el("button", "", "Cambiar ciudad"); b.onclick = () => { o.remove(); miDia(true); }; o.appendChild(b); $("#log").appendChild(o); abajo();
+}
+async function memoria(metodo = "GET", ruta = "", cuerpo) {   // GET /v1/memoria; borrar una nota o todo; encender o apagar
+  const m = await fetch("/v1/memoria" + ruta, { method: metodo, headers: { ...H, "Content-Type": "application/json" }, body: cuerpo && JSON.stringify(cuerpo) }).then(r => r.json()).catch(() => null);
+  if (!m) return aviso("No se pudo leer la memoria"); if (!m.notas) return memoria();
+  $("#mactiva").checked = m.activa; const L = $("#mlist"); L.innerHTML = "";
+  if (!m.notas.length) L.appendChild(el("li", "mu", "Todavía no recuerdo nada de ti."));
+  m.notas.forEach(n => { const li = el("li", "nota", n.texto + " "); li.appendChild(el("span", "mu", n.t + " "));
+    const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Olvidar esta nota"; b.onclick = () => memoria("DELETE", "/" + n.n); li.appendChild(b); L.appendChild(li); });
+  const D = $("#mdesp"); D.innerHTML = ""; (m.despertar || []).forEach(x => D.appendChild(el("li", "", x)));
+}
+const notasOn = () => localStorage.notas === "1";
+function botonNotas() { const b = $("#notas-on"); b.classList.toggle("on", notasOn()); b.setAttribute("aria-pressed", String(notasOn())); $("#nusar").checked = notasOn(); }
+function usarNotas(si) { if (si) localStorage.notas = "1"; else delete localStorage.notas; botonNotas(); EV(si ? "notas_on" : "notas_off");
+  aviso(t(si ? "Usaré tus notas para contestar y te diré de cuál saqué el dato" : "Ya no uso tus notas")); }
+$("#notas-on").onclick = () => { usarNotas(!notasOn()); $("#txt").focus(); }; $("#nusar").onchange = () => usarNotas($("#nusar").checked); botonNotas();
+const RE_ORDEN_NOTA = /^(?:por favor,?\s*)?(?:guarda|guárda|guardar|agrega|agréga|agregar|añade|añáde|añadir|pon|anota|apunta|save|add)(?:lo|la|me)?\s+(?:esto|eso|esta respuesta|la respuesta|lo anterior|lo último|this|that|it)?\s*(?:en|a|como|to|as)\s+(?:mis\s+|una\s+|my\s+|a\s+)?(?:notas?|notes?)\s*[.!]?$/i;
+function ordenNota(m) {
+  const a = m.match(/^(?:(?:anota|apunta|nota|nueva nota|guarda en (?:mis )?notas|note|take a note)\s*:|(?:anota|apunta|note down)\s+(?:que|that)\s)\s*([\s\S]{2,})$/i); if (a) return { texto: a[1].trim() };
+  return RE_ORDEN_NOTA.test(m.trim()) ? { texto: null } : null; }
+function ultimaRespuesta() { const bs = [...document.querySelectorAll("#log .msg.bot")]; for (let i = bs.length - 1; i >= 0; i--) { const x = bs[i]._txt; if (x) return x; } return ""; }
+async function guardaNota(texto, pregunta = "") {
+  const titulo = pregunta.length > 3 ? Array.from(pregunta).slice(0, 60).join("") : "";
+  if (!await pideNotas("POST", "", { texto, conv, titulo })) return false;
+  aviso(t("Guardado en tus notas")); return true; }
+let notaEdita = null;
+function editorNota(n, editar = !n) {
+  notaEdita = n; $("#nvista").hidden = true; $("#neditor").hidden = false; $("#ntitulo").value = n ? n.titulo : ""; $("#ntexto").value = n ? n.texto : "";
+  if (n && !editar) { $("#nvertit").textContent = n.titulo; pintaTexto($("#nver"), sinTitulo(n)); }
+  $("#nvertit").hidden = $("#nver").hidden = $("#neditar").hidden = editar; $("#ntitulo").hidden = $("#ntexto").hidden = $("#nguarda").hidden = !editar;
+  $("#npregunta").hidden = $("#nborra").hidden = !n; (editar ? (n ? $("#ntexto") : $("#ntitulo")) : $("#ncancela")).focus(); }
+$("#neditar").onclick = () => editorNota(notaEdita, true);
+function cierraEditor() { $("#neditor").hidden = true; $("#nvista").hidden = false; notaEdita = null; }
+$("#nnueva").onclick = () => editorNota(null); $("#ncancela").onclick = cierraEditor;
+async function cambiaNota(metodo, cuerpo) {
+  const controles = $$("#neditor button, #neditor input, #neditor textarea");
+  controles.forEach(b => b.disabled = true);
+  try {
+    const m = await pideNotas(metodo, notaEdita ? "/" + notaEdita.id : "", cuerpo);
+    if (!m) return;   // Conservar el texto y el título si falla la escritura.
+    cierraEditor();
+    if (metodo !== "DELETE") aviso(t("Guardado"));
+    await notas();
+  } finally { controles.forEach(b => b.disabled = false); }
+}
+$("#nguarda").onclick = () => { const texto = $("#ntexto").value; if (!texto.trim()) return aviso(t("La nota está vacía"));
+  return cambiaNota(notaEdita ? "PUT" : "POST", { titulo: $("#ntitulo").value, texto }); };
+$("#nborra").onclick = async () => { if (notaEdita && await pregunta(t("¿Borrar esta nota?"), { si: "Borrar", peligro: true })) await cambiaNota("DELETE"); };
+$("#npregunta").onclick = () => { const n = notaEdita; if (!n) return; if (!notasOn()) usarNotas(true); cierraEditor(); $("#h-notas").classList.remove("on");
+  $("#txt").value = (LANG === "en" ? `About my note «${n.titulo}»: ` : `Sobre mi nota «${n.titulo}»: `); $("#txt").focus(); };
+let notaBuscaT; $("#nbusca").oninput = () => { clearTimeout(notaBuscaT); notaBuscaT = setTimeout(() => notas(), 250); };
+const sinTitulo = n => n.texto.replace(/^\s*[#>*\s-]*(.+)(\n+|$)/, (m, l) => l.replace(/[*_`]+/g, "").trim() === n.titulo.replace(/…$/, "") ? "" : m);   // la primera linea que es el titulo no se repite
+const vistaPrevia = n => sinTitulo(n).split("\n").map(l => l.replace(/^\s*(?:[#>]+|[-*•]|\d+[.)])\s+/, "").replace(/[*_`|]+/g, " ").trim()).filter(Boolean).join(" · ");
+const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76V4h6v6.76l3 3.24v2H6v-2z"/></svg>';
+async function pideNotas(metodo, ruta, cuerpo) {
+  const error = metodo === "GET" ? "No se pudieron leer tus notas" : "No se pudieron guardar los cambios";
+  try {
+    const r = await fetch("/v1/notas" + ruta, { method: metodo, headers: { ...H, "Content-Type": "application/json" }, body: cuerpo && JSON.stringify(cuerpo) });
+    const m = await r.json();
+    if (!r.ok || m.error || (["POST", "PUT"].includes(metodo) ? !m.id : !Array.isArray(m.notas))) {
+      aviso(t(m.error || error)); return null;
+    }
+    return m;
+  } catch { aviso(t(error)); return null; }
+}
+async function notas(metodo = "GET", ruta = "", cuerpo) {
+  const qs = metodo === "GET" && $("#nbusca").value.trim() ? "?q=" + encodeURIComponent($("#nbusca").value.trim()) : "";
+  const m = await pideNotas(metodo, ruta + qs, cuerpo);
+  if (!m) return;
+  if (metodo !== "GET") return notas();
+  botonNotas(); const L = $("#nlista"); L.innerHTML = "";
+  if (!m.notas.length) L.appendChild(el("p", "mu", $("#nbusca").value.trim() ? "Ninguna nota coincide." : "Aún no tienes notas. Toca «＋ Nueva» o guarda una respuesta del chat con 📌."));
+  m.notas.forEach(n => { const c = el("div", "nota-card"), a = el("button", "abre"); a.append(el("b", "", n.titulo), el("span", "prev", vistaPrevia(n) || n.cambio.slice(0, 10))); a.onclick = () => editorNota(n);
+    const f = el("button", "fija"); f.innerHTML = PIN; f.title = f.ariaLabel = n.fija ? "Quitar de arriba" : "Fijar arriba"; f.setAttribute("aria-pressed", String(!!n.fija)); f.onclick = () => notas("PUT", "/" + n.id, { fija: !n.fija });
+    c.append(a, f); L.appendChild(c); }); }
+$("#mactiva").onchange = () => memoria("POST", "", { activa: $("#mactiva").checked });
+$("#mborra").onclick = async () => await pregunta("¿Borrar todo lo que el chat recuerda de ti?", { si: "Borrar", peligro: true }) && memoria("DELETE");
+async function estado() {
+  const s = await fetch("/v1/estado").then(r => r.json()).catch(() => null); if (!s) return; const t = s.trabajador || {};
+  const g = (s.gpu || "").split(",").map(x => x.trim());
+  $("#gpu").textContent = g.length > 1 ? `GPU ${(g[0] / 1024).toFixed(1)} de ${(g[1] / 1024).toFixed(0)} GB · ${g[2]} % · ${Math.round(g[3])} W` : "";
+  if (!$("#h-estado").classList.contains("on")) return;
+  $("#etab").innerHTML = "";
+  [["Chats generando", `${s.chats_generando} de ${s.chats_max}`], ["Conversaciones abiertas", s.conversaciones], ["Contexto por conversación", s.contexto_por_conversacion + " tokens"],
+   ["Tareas en el trabajador", s.tareas_en_trabajador], ["Tareas pendientes", `${s.tareas_pendientes} de ${s.cola_max}`], ["Lotes procesados", t.lotes], ["Tareas procesadas", t.tareas],
+   ["Tiempo de GPU ocupado", (t.ocupado_s || 0).toFixed(1) + " s"], ["Memoria de los expertos", (t.vram_GB || 0) + " GB"], ["GPU (MiB usados, total, %, W)", s.gpu]]
+    .forEach(([a, b]) => { const tr = el("tr"); tr.append(el("th", "", a), el("td", "", b ?? "—")); $("#etab").appendChild(tr); });
+}
+
+let ocultaDesde = 0, latido = performance.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { ocultaDesde = Date.now(); V.ctx?.suspend(); D.ctx?.suspend(); return; }
+  if (corriendo && conv && ocultaDesde && Date.now() - ocultaDesde > 5000) revisaFlujo(corriendo, conv);
+  latido = performance.now();
+  const vivo = st => st?.getAudioTracks().some(t => t.readyState === "live");
+  if (V.on) vivo(V.st) ? V.ctx?.resume().catch(() => V.para()) : V.para();
+  if (D.on) vivo(D.st) ? D.ctx?.resume().catch(() => D.para()) : D.para();
+  if (ocultaDesde && Date.now() - ocultaDesde > 60000) ocultaDesde = 0;
+});
+addEventListener("resume", () => { latido = performance.now(); });
+setInterval(() => { const n = performance.now(); if (!document.hidden && n - latido > 4000) latido = n; }, 1000);
+
+let nErr = 0;
+function reportaError(m, donde) {
+  if (nErr >= 5 || /ResizeObserver loop|Script error\.?$/.test(m)) return; nErr++;
+  const b = JSON.stringify({ m: String(m).slice(0, 300), d: String(donde || "").slice(0, 160), ua: navigator.userAgent.slice(0, 160), s: Math.round(performance.now() / 1000) });
+  try { navigator.sendBeacon("/v1/error_cliente", new Blob([b], { type: "application/json" })); } catch (_) {} }
+addEventListener("error", e => { if (!e.message || (e.filename && !e.filename.startsWith(location.origin))) return; reportaError(e.message, `${(e.filename || "").split("/").pop()}:${e.lineno}:${e.colno}`); });
+addEventListener("unhandledrejection", e => { const r = e.reason; if (r?.name === "AbortError") return; reportaError("promesa: " + (r?.message || r), (r?.stack || "").split("\n")[1]?.trim()); });
+
+// ---------- arranque ----------
+async function datos(cuerpo) {   // GET|POST /v1/privacidad
+  const r = await fetch("/v1/privacidad", { method: cuerpo ? "POST" : "GET", headers: { ...H, "Content-Type": "application/json" }, body: cuerpo && JSON.stringify(cuerpo) }).then(r => r.json()).catch(() => null);
+  if (!r) return aviso("No se pudo leer tu preferencia"); $("#pescolar").checked = !!r.escolar; $("#escolar-on").hidden = !r.escolar;
+}
+$("#pescolar").onchange = () => datos({ escolar: $("#pescolar").checked }).then(() => { aviso($("#pescolar").checked ? "Modo escolar encendido" : "Modo escolar apagado"); EV($("#pescolar").checked ? "escolar_on" : "escolar_off"); });
+$("#pcodigo").onclick = async () => {
+  const r = await fetch("/v1/sesion/codigo", { method: "POST", headers: H }).then(r => r.ok ? r.json() : null).catch(() => null); if (!r) return aviso(t("No se pudo crear el código"));
+  const u = location.origin + "/?s=" + r.codigo, a = $("#pcodlink"); $("#pcodv").textContent = r.codigo.slice(0, 4) + "-" + r.codigo.slice(4); a.href = a.textContent = u; $("#pcod").hidden = false;
+  $("#pcodcopia").onclick = () => navigator.clipboard.writeText(u).then(() => aviso("Enlace copiado")); };
+function pintaLlave(r) {
+  if (!r) return aviso(t("No se pudo leer tu llave")); const k = r.llave || "";
+  $("#pllv").hidden = $("#prevoca").hidden = !k; $("#pllavev").textContent = k; $("#pllave").textContent = t(k ? "Crear otra llave" : "Crear llave"); }
+const llave = m => fetch("/v1/llave", { method: m, headers: H }).then(r => r.ok ? r.json() : null).catch(() => null).then(pintaLlave);
+$("#pllave").onclick = async () => { if ($("#pllavev").textContent && !await pregunta("La llave actual dejará de servir. ¿Crear otra?", { si: "Crear otra" })) return; llave("POST"); };
+$("#prevoca").onclick = async () => { if (await pregunta("La llave dejará de servir en tus programas. ¿Revocarla?", { si: "Revocar", peligro: true })) llave("DELETE"); };
+$("#pllcopia").onclick = () => navigator.clipboard.writeText($("#pllavev").textContent).then(() => aviso("Llave copiada"));
+async function usaCodigo(c) {
+  if (!c.trim() || !await pregunta("Este navegador pasará a tu otra sesión: verás sus conversaciones y dejarás de ver las que tengas aquí. ¿Continuar?", { si: "Continuar" })) return;
+  const r = await fetch("/v1/sesion/canjea", { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ codigo: c }) }).catch(() => null);
+  if (!r || !r.ok) return aviso(t(r ? (await r.json().catch(() => ({}))).error || "Código inválido o vencido: pide otro en tu otro dispositivo" : "No hay conexión"));
+  sessionStorage.removeItem("conv"); localStorage.removeItem("conv"); location.replace("/"); }
+$("#pusa").onclick = () => usaCodigo($("#pcanje").value);
+$("#pborra").onclick = async () => {
+  if (!await pregunta(t("¿Borrar las conversaciones, archivos, notas manuales, memoria y registros? No se puede deshacer."), { si: "Borrar todo", peligro: true })) return;
+  const r = await fetch("/v1/mis-datos", { method: "DELETE", headers: H }).catch(() => null);
+  if (!r || !r.ok) return aviso("No se pudo borrar; intenta de nuevo");
+  cierraEditor(); $("#nlista").replaceChildren(); $("#nver").replaceChildren(); $("#nvertit").textContent = "";
+  $("#ntitulo").value = $("#ntexto").value = $("#nbusca").value = "";
+  cierraHojas(); nueva(); cargaConvs(); aviso("Listo: se borraron todos tus datos");
+};
+fetch("/v1/sesion", { method: "POST" }).then(r => r.json()).catch(() => ({})).then(s => {
+  fetch("/v1/expertos").then(r => r.ok ? r.json() : {}).then(x => ofrece(Object.keys(x))).catch(() => {});
+  document.body.classList.toggle("publico", !!s.publico); $("#psesion").textContent = s.id || "";   // desde internet: sin lo de diagnostico
+  cargaConvs(); if (conv) abre(conv); else nueva(); if (!s.publico) { estado(); setInterval(estado, 4000); }
+ // ya con sesion (antes daba 401)
+  const q = new URLSearchParams(location.search), pre = q.get("p");   // ?p=texto deja la petición escrita, sin enviarla
+  if (pre) { $("#txt").value = pre.slice(0, 500); $("#txt").dispatchEvent(new Event("input")); $("#txt").focus(); }
+  if (q.get("s")) { const c = q.get("s"); history.replaceState(null, "", location.pathname); usaCodigo(c); }   // enlace de otro dispositivo
+  if (q.get("escolar") === "1") { q.delete("escolar"); history.replaceState(null, "", location.pathname + (q.size ? "?" + q : ""));
+    Promise.all([fetch("/v1/privacidad", { headers: H }).then(r => r.json()).catch(() => ({})), fetch("/v1/conversaciones", { headers: H }).then(r => r.json()).catch(() => [])]).then(async ([pr, cs]) => {
+      if (pr.escolar) { $("#escolar-on").hidden = false; return; }
+      if (Array.isArray(cs) && cs.length > 0 && !await pregunta(t("Este enlace quiere encender el modo escolar en tu sesión actual. ¿Encenderlo?"), { si: t("Encender") })) return;
+      datos({ escolar: true }).then(() => { aviso(t("Modo escolar encendido")); });
+    }); }   // enlace de una escuela: inmediato en dispositivo nuevo; pide confirmacion si ya hay conversaciones
+  else fetch("/v1/privacidad", { headers: H }).then(r => r.json()).then(r => { $("#escolar-on").hidden = !r.escolar; }).catch(() => {});   // la marca de arriba al abrir
+});
+</script>
+</body>
+</html>

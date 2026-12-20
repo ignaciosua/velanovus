@@ -1,0 +1,972 @@
+{
+ "suma": {
+  "tipo": "programa",
+  "perfil": "paralelo-datos",
+  "descripcion": "Suma exacta de pares de enteros. Usar cuando los numeros ya estan como parametros (no hace falta un modelo).",
+  "entrada": {
+   "a": "lista o arreglo de enteros",
+   "b": "lista o arreglo de enteros del mismo largo"
+  },
+  "salida": "arreglo de enteros a + b",
+  "archivo": "programas/suma.py",
+  "ejemplos": [],
+  "ubicacion": {
+   "1": "cpu-numpy",
+   "1000": "cpu-numpy",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "ordena": {
+  "tipo": "programa",
+  "perfil": "divide-y-venceras",
+  "descripcion": "Ordena enteros de menor a mayor.",
+  "entrada": {
+   "x": "enteros"
+  },
+  "salida": "los mismos enteros ordenados",
+  "archivo": "programas/ordena.py",
+  "ubicacion": {
+   "1": "cpu-python",
+   "1000": "cpu-numpy",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "collatz": {
+  "tipo": "programa",
+  "perfil": "divergente",
+  "descripcion": "Pasos de Collatz de cada entero hasta llegar a 1 (prueba de un trabajo divergente: cada elemento tarda distinto).",
+  "entrada": {
+   "x": "enteros >= 1"
+  },
+  "salida": "pasos de cada entero",
+  "archivo": "programas/collatz.py",
+  "ubicacion": {
+   "1": "cpu-c",
+   "1000": "cpu-c-omp",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "promedio": {
+  "tipo": "programa",
+  "perfil": "divide-y-venceras",
+  "descripcion": "Promedio (media aritmetica) de una lista de numeros.",
+  "entrada": {
+   "x": "lista de numeros"
+  },
+  "salida": "el promedio (un numero)",
+  "archivo": "programas/promedio.py",
+  "ejemplos": [],
+  "ubicacion": {
+   "1": "cpu-python",
+   "1000": "cpu-numpy",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "unidades": {
+  "tipo": "programa",
+  "perfil": "paralelo-datos",
+  "descripcion": "Conversion de unidades: convierte cantidades entre unidades de longitud, peso, volumen, area, tiempo, velocidad, datos (MB, GB) y temperatura (C, F, K). Exacto.",
+  "entrada": {
+   "x": "cantidades (lista de numeros)",
+   "de": "unidad de origen (p. ej. 'km', 'lb', 'F')",
+   "a": "unidad destino (p. ej. 'mi', 'kg', 'C')"
+  },
+  "salida": "las cantidades convertidas",
+  "archivo": "programas/unidades.py",
+  "ejemplos": [
+   "convierte 5 km a millas",
+   "cuantos grados centigrados son 98 F",
+   "pasa 3 libras a kilos",
+   "cuantos GB son 2048 MB"
+  ],
+  "ubicacion": {
+   "1": "cpu-python",
+   "1000": "cpu-numpy",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "fechas": {
+  "tipo": "programa",
+  "perfil": "paralelo-datos",
+  "descripcion": "Calculo con fechas: suma o resta dias a una fecha, cuenta los dias entre dos fechas y dice el dia de la semana. Fechas en formato AAAA-MM-DD. Exacto.",
+  "entrada": {
+   "fechas": "fechas 'AAAA-MM-DD' (lista)",
+   "op": "'suma' (con dias), 'entre' (con hasta) o 'semana'",
+   "dias": "dias a sumar (negativo resta), uno o por fecha",
+   "hasta": "fechas finales para 'entre' (tambien 'navidad', 'año nuevo')"
+  },
+  "salida": "fechas 'AAAA-MM-DD' (suma), numeros de dias (entre) o nombres del dia (semana)",
+  "archivo": "programas/fechas.py",
+  "ejemplos": [
+   "que fecha es 90 dias despues del 2026-11-15",
+   "cuantos dias faltan del 2026-11-15 al 2026-12-25",
+   "que dia de la semana fue el 1810-09-16"
+  ],
+  "ubicacion": {
+   "1": "cpu-python",
+   "1000": "cpu-numpy",
+   "1000000": "cpu-numpy"
+  }
+ },
+ "codigos": {
+  "tipo": "programa",
+  "perfil": "divergente",
+  "descripcion": "Lector de codigos QR y de barras (EAN-13, UPC, EAN-8) en imagenes o fotos: devuelve el texto o numero que contiene cada codigo.",
+  "entrada": {
+   "imagenes": "imagenes (lista de arreglos HxW o HxWx3 uint8)"
+  },
+  "salida": "por imagen, la lista de textos leidos (QR primero, luego barras)",
+  "archivo": "programas/codigos.py",
+  "ejemplos": [
+   "lee el codigo QR de esta foto",
+   "que dice este codigo de barras",
+   "escanea el QR"
+  ],
+  "ubicacion": {
+   "1": "cpu-opencv",
+   "10": "cpu-opencv-hilos",
+   "100": "cpu-opencv-hilos"
+  }
+ },
+ "formatos": {
+  "tipo": "programa",
+  "perfil": "e/s",
+  "descripcion": "Convertir archivos de formato: imagenes (png, jpg, webp, bmp, tiff, gif) y audio (wav, flac, ogg, mp3, m4a, opus). Guarda el archivo nuevo junto al original.",
+  "entrada": {
+   "rutas": "archivos ADJUNTOS a convertir (imagenes o audios): una ruta (texto) o lista de rutas (datos)",
+   "a": "formato destino, p. ej. 'png', 'jpg', 'wav', 'mp3'"
+  },
+  "salida": "rutas de los archivos convertidos",
+  "archivo": "programas/formatos.py",
+  "ejemplos": [
+   "convierte esta imagen a png",
+   "pasa el audio a mp3",
+   "cambia estas fotos a jpg"
+  ],
+  "ubicacion": {
+   "1": "cpu-secuencial",
+   "10": "cpu-hilos",
+   "100": "cpu-hilos"
+  }
+ },
+ "calcula": {
+  "tipo": "programa",
+  "perfil": "divergente",
+  "descripcion": "Calculadora: resuelve expresiones y operaciones matematicas escritas como texto: porcentajes, IVA, potencias, raices, fracciones, ecuaciones (despejar x), derivadas, integrales, media, mediana y desviacion.",
+  "entrada": {
+   "expresiones": "operacion(es) en texto, p. ej. '15% de 2340', '(3+4)^2/7', 'x^2-4=0', 'derivada(x^3)', 'mediana(3,9,1)' (str o lista de str)"
+  },
+  "salida": "el resultado de cada expresion (numero, o texto con la solucion exacta)",
+  "archivo": "programas/calcula.py",
+  "ejemplos": [
+   "cuanto es el 15 % de 2340",
+   "resuelve x^2 - 5x + 6 = 0",
+   "calcula la raiz cuadrada de 2 por pi"
+  ],
+  "ubicacion": {
+   "1": "cpu-rapido",
+   "100": "cpu-rapido",
+   "1000": "cpu-rapido"
+  }
+ },
+ "documentos": {
+  "tipo": "programa",
+  "perfil": "e/s",
+  "descripcion": "Leer documentos: saca el texto y las tablas de archivos PDF (tambien escaneados), Word (docx), Excel (xlsx, csv), PowerPoint (pptx), HTML y txt. Primer paso para resumir, traducir o buscar en un documento.",
+  "entrada": {
+   "rutas": "documentos ADJUNTOS: una ruta (texto) o lista de rutas (datos)"
+  },
+  "salida": "el texto de cada documento (str por archivo)",
+  "archivo": "programas/documentos.py",
+  "ejemplos": [
+   "que dice este pdf",
+   "saca el texto de este documento de word",
+   "lee la tabla de este excel"
+  ],
+  "ubicacion": {
+   "1": "cpu-secuencial",
+   "10": "cpu-hilos",
+   "100": "cpu-hilos"
+  }
+ },
+ "archivos": {
+  "tipo": "programa",
+  "perfil": "e/s",
+  "descripcion": "Manejo de archivos: buscar archivos por nombre, tipo o extension en una carpeta, listar una carpeta, ver tamano y fecha, renombrar, copiar o mover archivos a otra carpeta. Nunca borra.",
+  "entrada": {
+   "op": "'busca', 'lista', 'info', 'renombra', 'copia' o 'mueve'",
+   "carpeta": "carpeta donde buscar o listar (str)",
+   "patron": "nombre o comodin a buscar, p. ej. '*.pdf' o 'factura' (str)",
+   "rutas": "archivos ADJUNTOS sobre los que actuar (lista de rutas: datos)",
+   "destino": "carpeta destino (copia, mueve) o nombre nuevo (renombra; {n} = numero)"
+  },
+  "salida": "lista de rutas (busca, lista, y las nuevas en renombra, copia, mueve) o de dicts con tamano y fecha (info)",
+  "archivo": "programas/archivos.py",
+  "ejemplos": [
+   "busca los pdf en la carpeta descargas",
+   "mueve estas fotos a la carpeta vacaciones",
+   "renombra estos archivos como foto_{n}.jpg"
+  ],
+  "ubicacion": {
+   "1": "cpu-walk",
+   "10": "cpu-walk",
+   "100": "cpu-walk"
+  }
+ },
+ "ejecuta_codigo": {
+  "tipo": "programa",
+  "perfil": "e/s",
+  "descripcion": "Ejecutar codigo Python en una caja aislada y sin internet: calculos a medida, simulaciones, procesar datos o tablas, hacer graficas (png). Devuelve lo que imprime y los archivos que crea.",
+  "entrada": {
+   "codigo": "programa en Python, ADJUNTO o en la peticion (texto)",
+   "archivos": "archivos ADJUNTOS que el codigo puede leer en /entrada (lista de rutas: datos, opcional)",
+   "segundos": "tiempo maximo (por defecto 30)"
+  },
+  "salida": "dict con salida (lo impreso), errores, codigo de salida y archivos creados (rutas)",
+  "archivo": "programas/ejecuta_codigo.py",
+  "ejemplos": [
+   "ejecuta este codigo de python",
+   "corre este script y dime que imprime",
+   "haz una grafica de seno de x con python"
+  ],
+  "ubicacion": {
+   "1": "cpu-bwrap",
+   "10": "cpu-bwrap"
+  }
+ },
+ "responde": {
+  "tipo": "externo",
+  "descripcion": "Responde preguntas generales y redacta textos (asistente de conversacion local): explica, aconseja, escribe correos, mensajes, listas, ideas o cuentos cortos; contesta preguntas sobre un documento, audio o video adjunto (que se dijo de X). Usar cuando ningun otro experto hace la tarea.",
+  "entrada": {
+   "preguntas": "la pregunta o peticion en texto (str) o varias (lista de str)",
+   "contexto": "texto, documento, audio o video ADJUNTO opcional que la respuesta debe usar; un audio o video se transcribe (datos)"
+  },
+  "salida": "una respuesta en texto por pregunta",
+  "archivo": "externos/responde.py",
+  "ubicacion": "llama-server local (externos/llm.py), 8 peticiones a la vez, ~2.5 GB de VRAM, se arranca bajo demanda",
+  "ejemplos": [
+   "que es la fotosintesis",
+   "escribe un correo para avisar que llego tarde",
+   "dame ideas para un regalo de cumpleanos",
+   "explicame como funciona un motor",
+   "de que hablan en este audio",
+   "que acordaron en la reunion del video",
+   "que se dijo sobre el presupuesto en el video",
+   "que dicen de la boda en el audio",
+   "describe lo que se dice sobre la boda en el video",
+   "que mencionan del clima en el video original",
+   "cuenta lo que se dijo del partido en el audio"
+  ]
+ },
+ "corrige": {
+  "tipo": "externo",
+  "descripcion": "Corrector de ortografia y gramatica: corrige faltas, acentos, puntuacion y mayusculas de un texto sin cambiar lo que dice. Revisa la redaccion.",
+  "entrada": {
+   "textos": "texto o documento a corregir, en la peticion o ADJUNTO (str, lista de str o rutas: texto o datos)"
+  },
+  "salida": "el texto corregido, uno por texto",
+  "archivo": "externos/corrige.py",
+  "ubicacion": "llama-server local (externos/llm.py), 8 peticiones a la vez, ~2.5 GB de VRAM, se arranca bajo demanda",
+  "ejemplos": [
+   "corrige la ortografia de este texto",
+   "revisa la gramatica",
+   "arregla las faltas de este parrafo"
+  ]
+ },
+ "clasifica_texto": {
+  "tipo": "externo",
+  "descripcion": "Clasifica textos en categorias: sentimiento (positivo, negativo, neutro) o las etiquetas que se den (tema, urgencia, tipo de mensaje, spam). Para resenas, correos, comentarios o tickets.",
+  "entrada": {
+   "textos": "textos a clasificar, en la peticion o ADJUNTOS (lista de str: texto o datos)",
+   "etiquetas": "categorias posibles (lista de str; por defecto positivo, negativo, neutro)"
+  },
+  "salida": "una etiqueta por texto",
+  "archivo": "externos/clasifica_texto.py",
+  "ubicacion": "llama-server local (externos/llm.py), 8 peticiones a la vez, ~2.5 GB de VRAM, se arranca bajo demanda",
+  "ejemplos": [
+   "estos comentarios son positivos o negativos",
+   "clasifica estos correos en urgente o normal",
+   "de que tema es cada mensaje"
+  ]
+ },
+ "resume": {
+  "tipo": "externo",
+  "descripcion": "Resume textos, documentos, articulos, transcripciones o conversaciones largas: dice las ideas principales en pocas frases o en puntos.",
+  "entrada": {
+   "textos": "texto o documento a resumir, ADJUNTO o en la peticion (str, lista de str o rutas de archivo pdf/docx/txt: texto o datos)",
+   "largo": "'corto' (1-2 frases), 'medio' (un parrafo) o 'puntos' (lista de ideas)"
+  },
+  "salida": "un resumen por texto",
+  "archivo": "externos/resume.py",
+  "ubicacion": "llama-server local (externos/llm.py), 8 peticiones a la vez, ~2.5 GB de VRAM, se arranca bajo demanda",
+  "ejemplos": [
+   "resume este texto",
+   "hazme un resumen del documento",
+   "dame los puntos principales",
+   "de que trata este articulo"
+  ]
+ },
+ "vectores": {
+  "tipo": "externo",
+  "descripcion": "Vectores de significado de textos (embeddings multilingues e5): convierte textos en vectores para buscar por significado, encontrar parecidos, agrupar o comparar frases, en espanol, ingles y otros idiomas.",
+  "entrada": {
+   "textos": "textos a CONVERTIR (lista de str)",
+   "tipo": "'consulta' (pregunta o busqueda) o 'pasaje' (documento) (opcional, 'pasaje')"
+  },
+  "salida": "arreglo [n, 384] de vectores normalizados (similitud = producto punto)",
+  "archivo": "externos/vectores.py",
+  "ejemplos": [
+   "busca textos parecidos",
+   "calcula el embedding de esta frase",
+   "agrupa estos textos por tema"
+  ],
+  "ubicacion": "onnxruntime en el CPU"
+ },
+ "futo": {
+  "tipo": "externo",
+  "descripcion": "Transcripcion de voz en espanol o ingles (FUTO, el mejor medido): escucha audios de cualquier largo (voz hablada, notas de voz, videos, llamadas) y escribe el texto que se dijo, opcionalmente con el inicio y fin de cada palabra (subtitulos).",
+  "entrada": {
+   "audios": "audios adjuntos a TRANSCRIBIR (ondas 16 kHz o rutas de archivo wav/mp3/mp4)",
+   "tiempos": "True: ademas el inicio y fin de cada palabra en segundos (opcional)",
+   "puntua": "False: texto sin puntuacion ni mayusculas (opcional)",
+   "idioma": "'es', 'en' o 'auto' (por defecto: lo detecta el experto idioma) (opcional)"
+  },
+  "salida": "textos (lista de str), uno por audio; con tiempos=True, por audio una lista de (palabra, inicio_s, fin_s) (palabras sin puntuar)",
+  "archivo": "externos/futo.py",
+  "ejemplos": [
+   "transcribe este audio",
+   "pasa a texto esta nota de voz",
+   "que dice este video",
+   "hazme los subtitulos de esta grabacion",
+   "escribe lo que dicen en la llamada",
+   "transcribe la entrevista con los tiempos de cada palabra",
+   "transcribe este audio en ingles"
+  ],
+  "ubicacion": "onnxruntime en el CPU"
+ },
+ "vad": {
+  "tipo": "externo",
+  "descripcion": "Deteccion de voz (VAD, Silero): en que segundos de un audio hay alguien hablando y donde hay silencio o ruido. Sirve para recortar silencios, contar cuanto se hablo o partir una grabacion.",
+  "entrada": {
+   "audios": "audios adjuntos a ANALIZAR (ondas 16 kHz o rutas de archivo)",
+   "umbral": "probabilidad de voz minima (opcional, 0.5)"
+  },
+  "salida": "por audio una lista de (inicio_s, fin_s) de los tramos con voz",
+  "archivo": "externos/vad.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "en que partes del audio hay voz",
+   "recorta los silencios de la grabacion",
+   "cuanto tiempo se habla"
+  ]
+ },
+ "idioma": {
+  "tipo": "externo",
+  "descripcion": "Identificacion de idioma hablado (VoxLingua107): escucha un audio y dice en que idioma hablan (espanol, ingles, portugues, frances... 107 idiomas).",
+  "entrada": {
+   "audios": "audios adjuntos a IDENTIFICAR (ondas 16 kHz o rutas de archivo)"
+  },
+  "salida": "por audio (codigo de idioma ISO, p. ej. 'es', confianza 0..1)",
+  "archivo": "externos/idioma.py",
+  "ubicacion": "numpy en el CPU",
+  "ejemplos": [
+   "en que idioma hablan",
+   "que idioma es este audio",
+   "detecta el idioma del audio"
+  ]
+ },
+ "hablantes": {
+  "tipo": "externo",
+  "descripcion": "Separacion de hablantes (diarizacion, ECAPA): en una grabacion con varias personas dice quien habla y cuando (Hablante 1, Hablante 2...), por ejemplo en entrevistas, reuniones o llamadas.",
+  "entrada": {
+   "audios": "audios adjuntos a ANALIZAR (ondas 16 kHz o rutas de archivo)",
+   "hablantes": "cuantas personas hablan, si se sabe (opcional; si no, se estima)"
+  },
+  "salida": "por audio una lista de turnos (inicio_s, fin_s, hablante) con hablante = 1, 2, ...",
+  "archivo": "externos/hablantes.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "quien habla en la entrevista",
+   "separa las voces de la reunion",
+   "cuantas personas hablan"
+  ]
+ },
+ "sonidos": {
+  "tipo": "externo",
+  "descripcion": "Reconocimiento de sonidos (AST AudioSet, 527 clases): escucha un audio y dice que sonidos hay (voz, musica, perro ladrando, sirena, aplausos, lluvia, trafico, motor...).",
+  "entrada": {
+   "audios": "audios adjuntos a ESCUCHAR (ondas 16 kHz o rutas de archivo)",
+   "n": "cuantas etiquetas devolver por audio (opcional, 5)"
+  },
+  "salida": "por audio una lista de (sonido, probabilidad) de mayor a menor",
+  "archivo": "externos/sonidos.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "que sonidos hay en el audio",
+   "que se escucha",
+   "hay musica o voz"
+  ]
+ },
+ "separa_musica": {
+  "tipo": "externo",
+  "descripcion": "Separacion de musica (HTDemucs): separa la voz de la musica de fondo, o una cancion en voz, bateria, bajo y otros instrumentos (karaoke, quitar la musica de un video antes de transcribirlo).",
+  "entrada": {
+   "audios": "audios adjuntos a SEPARAR (ondas 16 kHz o rutas de archivo)",
+   "fuente": "'vocals' (voz, por defecto), 'drums', 'bass', 'other' o 'musica' (todo menos la voz)"
+  },
+  "salida": "por audio la fuente pedida (arreglo float32 a 16 kHz)",
+  "archivo": "externos/separa_musica.py",
+  "ubicacion": "onnxruntime, en la GPU si la hay",
+  "ejemplos": [
+   "quita la musica de fondo",
+   "separa la voz de la cancion",
+   "haz karaoke de esta cancion"
+  ]
+ },
+ "limpia_voz": {
+  "tipo": "externo",
+  "descripcion": "Limpieza de ruido en audios de voz (DeepFilterNet3): quita ruido de fondo, ventiladores, trafico o murmullo para ESCUCHAR mejor una grabacion. No sirve para transcribir mejor (para eso usar futo directo).",
+  "entrada": {
+   "audios": "audios adjuntos a LIMPIAR (ondas 16 kHz o rutas de archivo)",
+   "atenuacion": "dB maximos de ruido a quitar (opcional; sin limite)"
+  },
+  "salida": "por audio el audio limpio (arreglo float32 a 16 kHz)",
+  "archivo": "externos/limpia_voz.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "quita el ruido de este audio",
+   "limpia la grabacion",
+   "elimina el ruido de fondo"
+  ]
+ },
+ "habla": {
+  "tipo": "externo",
+  "descripcion": "Sintesis de voz en espanol o ingles (Kokoro): convierte texto en audio hablado (lee en voz alta, narra, genera la voz de un mensaje, doblaje), con voz de mujer o de hombre.",
+  "entrada": {
+   "textos": "textos a DECIR en voz alta (lista de str)",
+   "voz": "'mujer' u 'hombre' (opcional)",
+   "velocidad": "1.0 normal (opcional)",
+   "idioma": "'es', 'en' (ingles americano) o 'auto' (por defecto: el del texto) (opcional)",
+   "pausas": "solo la voz del chat (/v1/habla): True acorta los silencios a los de una persona; no lo uses en planes (doblaje y videos necesitan los tiempos tal cual)"
+  },
+  "salida": "por texto un audio (arreglo float32 a 16 kHz)",
+  "archivo": "externos/habla.py",
+  "ubicacion": "llama.cpp en el CPU",
+  "ejemplos": [
+   "lee en voz alta este texto",
+   "genera la voz del mensaje",
+   "narra esta frase",
+   "lee esto en ingles",
+   "say this in english"
+  ]
+ },
+ "subtitula": {
+  "tipo": "externo",
+  "descripcion": "Subtitulos de un video o audio (espanol o ingles): genera el .srt con tiempos y devuelve el VIDEO con los subtitulos puestos; los subtitulos pueden ir traducidos a otro idioma. Para solo el texto de lo que se dice usa futo.",
+  "entrada": {
+   "rutas": "videos o audios ADJUNTOS (ruta o lista de rutas: datos)",
+   "a": "idioma en que se piden los subtitulos: 'es' (en espanol), 'en' (en ingles), 'fr'... (opcional; por defecto el que se habla)",
+   "idioma": "idioma hablado en el video: 'es', 'en' o 'auto' (opcional; por defecto se detecta)",
+   "quemados": "False solo si se piden como pista aparte o seleccionable (opcional; por defecto van dibujados en la imagen: el navegador, WhatsApp y las redes no muestran la pista)"
+  },
+  "salida": "por archivo: de un video, la ruta del video con los subtitulos (el .srt queda al lado); de un audio, la ruta del .srt",
+  "archivo": "externos/subtitula.py",
+  "ubicacion": "onnxruntime en el CPU y ffmpeg",
+  "ejemplos": [
+   "hazle subtitulos a este video",
+   "genera el srt de este video",
+   "subtitula el video en ingles",
+   "ponle subtitulos en frances",
+   "ponle subtitulos en espanol al video en ingles",
+   "deja el video en ingles con subtitulos quemados"
+  ]
+ },
+ "recorta": {
+  "tipo": "externo",
+  "descripcion": "Corta un clip (fragmento de video o audio) donde se dice una frase o donde se habla de un tema, en espanol o ingles: edicion de video, 'recorta donde dice X', 'dame el clip de cuando hablan de Y'. Devuelve clips de video, no texto: para saber que se dijo usa responde con el video.",
+  "entrada": {
+   "rutas": "videos o audios ADJUNTOS donde buscar (ruta o lista de rutas: datos)",
+   "frase": "palabras exactas que se dicen y se buscan (texto; opcional si hay tema)",
+   "tema": "de que se habla en la parte buscada, si se busca por tema o significado y no por palabras exactas (texto; opcional)",
+   "margen": "segundos antes y despues de la frase (opcional; por defecto el fragmento es la oracion completa donde se dice)",
+   "idioma": "'es', 'en' o 'auto' (opcional)"
+  },
+  "salida": "lista de clips (rutas), uno por cada vez que se dice, en orden; error claro si no se dice",
+  "archivo": "externos/recorta.py",
+  "ubicacion": "onnxruntime en el CPU y ffmpeg",
+  "ejemplos": [
+   "recorta el video donde dice buenas noches",
+   "corta la parte del video en que hablan del clima",
+   "dame el clip donde hablan del partido",
+   "sacame un clip de cuando mencionan la boda",
+   "dame el fragmento donde dice buenos dias",
+   "recorta del audio cuando menciona Madrid"
+  ]
+ },
+ "genera_imagen": {
+  "tipo": "externo",
+  "descripcion": "Genera imagenes a partir de una descripcion en texto (dibuja, crea o ilustra lo que se pida: 'un gato astronauta en la luna'), en alta definicion (~1024 px) y en el formato que se pida (4:5, 16:9, vertical, horizontal). Tambien edita o rehace una imagen dada siguiendo la descripcion ('ahora vista de frente', 'cambia el fondo a una playa').",
+  "entrada": {
+   "descripciones": "que dibujar (str o lista de str, en espanol u otro idioma); puede decir el formato ('formato 4:5', 'horizontal')",
+   "imagenes": "imagen o imagenes de referencia para editar o rehacer (opcional)",
+   "formato": "proporcion de la imagen (opcional: '4:5', '16:9', 'vertical', 'horizontal')",
+   "n": "cuantas imagenes por descripcion (opcional, 1; maximo 4)",
+   "idioma": "idioma de la descripcion (opcional, 'es')",
+   "guarda": "carpeta donde guardar los PNG (opcional; por defecto salidas/imagenes)"
+  },
+  "salida": "rutas de los PNG generados",
+  "archivo": "externos/genera_imagen.py",
+  "ubicacion": "stable-diffusion.cpp una vez por imagen: GPU si la hay, si no CPU; filtros en el CPU",
+  "ejemplos": [
+   "dibuja un gato astronauta",
+   "genera una imagen de una playa al atardecer",
+   "crea una ilustracion de un castillo",
+   "hazme un dibujo de un perro con sombrero",
+   "genera una recámara rústica en formato 4:5",
+   "ahora hazla de noche (con la imagen anterior)"
+  ]
+ },
+ "mejora_imagen": {
+  "tipo": "externo",
+  "descripcion": "Mejora imagenes: quita el fondo de una foto (recorta la persona u objeto principal, PNG transparente) o aumenta la resolucion de imagenes chicas o pixeladas, a Full HD, y las que ya son Full HD a 4K (super resolucion).",
+  "entrada": {
+   "imagenes": "imagenes ADJUNTAS (arreglos HxWx3 uint8 o rutas de archivo)",
+   "op": "'quita_fondo' o 'escala'",
+   "guarda": "carpeta donde guardar los PNG (opcional; si no, se devuelven los arreglos)"
+  },
+  "salida": "por imagen un arreglo RGBA (quita_fondo) o RGB mas grande: 1920 px de lado, o 3840 si ya media mas de 1440 (escala), o la ruta del PNG si se dio guarda",
+  "archivo": "externos/mejora_imagen.py",
+  "ubicacion": "onnxruntime: fondo en el CPU, escalado en la GPU si la hay",
+  "ejemplos": [
+   "quitale el fondo a esta foto",
+   "recorta a la persona sin fondo",
+   "aumenta la resolucion de esta imagen",
+   "mejora la calidad de esta foto pixelada"
+  ]
+ },
+ "ocr": {
+  "tipo": "externo",
+  "descripcion": "Lectura de texto en imagenes (OCR, PP-OCRv6): lee lo que esta escrito en una foto, captura de pantalla, documento escaneado, letrero o ticket y devuelve el texto.",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a LEER (arreglos HxWx3 o HxW uint8, o rutas de archivo)",
+   "cajas": "True: ademas la caja y la confianza de cada renglon (opcional)"
+  },
+  "salida": "por imagen el texto leido (str); con cajas=True, por imagen una lista de (texto, caja 4x2, confianza)",
+  "archivo": "externos/ocr.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "lee el texto de esta foto",
+   "que dice el letrero",
+   "extrae el texto del documento"
+  ]
+ },
+ "describe": {
+  "tipo": "externo",
+  "descripcion": "Descripcion de imagenes: dice con palabras que hay en una foto o responde una pregunta sobre lo que se ve ('un hombre de traje hablando por telefono en una oficina'), en espanol, corta o detallada. Sirve para entender una foto, generar texto alternativo o pies de foto.",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a DESCRIBIR (arreglos HxWx3 RGB uint8 o rutas de archivo)",
+   "detalle": "True para una descripcion larga (opcional, False)",
+   "idioma": "'es' (por defecto) o 'en'",
+   "pregunta": "lo que se quiere saber de la imagen, con las palabras del usuario (opcional)"
+  },
+  "salida": "por imagen un texto con su descripcion",
+  "archivo": "externos/describe.py",
+  "ubicacion": "onnxruntime: imagen en la GPU si la hay, texto en el CPU",
+  "ejemplos": [
+   "describe la foto",
+   "que hay en esta imagen",
+   "hazme un pie de foto"
+  ]
+ },
+ "objetos": {
+  "tipo": "externo",
+  "descripcion": "Deteccion de objetos en imagenes (D-FINE, 80 clases: personas, autos, perros, sillas, celulares...): encuentra que objetos hay en una foto y donde estan (cajas).",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a ANALIZAR (arreglos HxWx3 RGB uint8 o rutas de archivo)",
+   "confianza": "confianza minima (opcional, 0.5)"
+  },
+  "salida": "por imagen una lista de (clase, confianza, caja [x1, y1, x2, y2] en pixeles)",
+  "archivo": "externos/objetos.py",
+  "ubicacion": "onnxruntime en el CPU",
+  "ejemplos": [
+   "que objetos hay en la foto",
+   "cuantas personas hay en la imagen",
+   "detecta los autos"
+  ]
+ },
+ "segmenta": {
+  "tipo": "externo",
+  "descripcion": "Segmentacion de objetos (SAM 2.1): da la mascara pixel a pixel de cada objeto de una foto (para aislar o contar objetos o medir su area). Para quitar el fondo de una foto NO es este: es mejora_imagen.",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a SEGMENTAR (arreglos HxWx3 RGB uint8 o rutas de archivo)",
+   "cajas": "por imagen las cajas [x1, y1, x2, y2] a recortar (opcional; si no, se detectan los objetos)"
+  },
+  "salida": "por imagen una lista de (clase, mascara HxW bool)",
+  "archivo": "externos/segmenta.py",
+  "ubicacion": "onnxruntime, GPU si la hay",
+  "ejemplos": [
+   "dame la mascara de cada objeto",
+   "segmenta los objetos de la imagen",
+   "mide el area de cada objeto"
+  ]
+ },
+ "profundidad": {
+  "tipo": "externo",
+  "descripcion": "Estimacion de profundidad (Depth Anything V2): a partir de una foto dice que tan cerca o lejos esta cada parte de la imagen (mapa de profundidad relativa).",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a ANALIZAR (arreglos HxWx3 RGB uint8 o rutas de archivo)"
+  },
+  "salida": "por imagen un mapa HxW float32 en 0..1 (1 = mas cerca)",
+  "archivo": "externos/profundidad.py",
+  "ubicacion": "onnxruntime, GPU si la hay",
+  "ejemplos": [
+   "que tan lejos esta cada cosa en la foto",
+   "mapa de profundidad",
+   "que esta mas cerca"
+  ]
+ },
+ "rostros": {
+  "tipo": "externo",
+  "descripcion": "Deteccion de caras (YuNet): encuentra los rostros en una foto (caja y puntos de ojos, nariz y boca) para difuminarlos, contarlos o recortarlos. No reconoce quien es.",
+  "entrada": {
+   "imagenes": "imagenes adjuntas a ANALIZAR (arreglos HxWx3 RGB uint8 o rutas de archivo)",
+   "confianza": "puntaje minimo (opcional, 0.9)"
+  },
+  "salida": "por imagen una lista de (confianza, caja [x1, y1, x2, y2], 5 puntos [[x, y], ...]) en pixeles",
+  "archivo": "externos/rostros.py",
+  "ubicacion": "OpenCV en el CPU",
+  "ejemplos": [
+   "cuantas caras hay",
+   "detecta los rostros",
+   "difumina las caras de la foto"
+  ]
+ },
+ "busca_imagen": {
+  "tipo": "externo",
+  "descripcion": "Busqueda de imagenes por texto (SigLIP 2): dada una frase como 'perros en la playa' y unas fotos, las ordena de la que mas se parece a la que menos. Tambien da vectores de imagenes para agrupar fotos parecidas.",
+  "entrada": {
+   "imagenes": "imagenes adjuntas donde BUSCAR (arreglos HxWx3 RGB uint8 o rutas de archivo)",
+   "consulta": "que buscar, en espanol u otro idioma (str)",
+   "k": "cuantas devolver (opcional, 5)"
+  },
+  "salida": "lista de (indice de la imagen, puntaje 0..1) de la mas a la menos parecida, hasta k",
+  "archivo": "externos/busca_imagen.py",
+  "ubicacion": "onnxruntime: imagen en la GPU si la hay, texto en el CPU",
+  "ejemplos": [
+   "busca fotos de perros en la playa",
+   "cual foto tiene un auto rojo",
+   "ordena las imagenes por parecido a la frase"
+  ]
+ },
+ "busca_objeto": {
+  "tipo": "externo",
+  "descripcion": "Busca en un video en que momentos (segundos) aparece un objeto, persona o animal: 'busca en que partes del video sale el perro', 'en que lugares aparece un auto en el video', 'cuando sale una persona'. Mira 1 cuadro por segundo con el detector de objetos (80 clases: personas, autos, perros, gatos, sillas, celulares...) y devuelve los tramos, un cuadro de cada tramo y un clip con esas partes.",
+  "entrada": {
+   "rutas": "videos ADJUNTOS donde buscar (ruta o lista de rutas: datos)",
+   "objeto": "que objeto buscar, en espanol o ingles (perro, auto, persona, celular...)",
+   "confianza": "confianza minima (opcional, 0.65)"
+  },
+  "salida": "por video: {objeto, tramos: [{inicio, fin, imagen (cuadro con la caja)}], clip (video con esos tramos)}; lista vacia si no aparece",
+  "archivo": "externos/busca_objeto.py",
+  "ubicacion": "ffmpeg y objetos en el CPU",
+  "ejemplos": [
+   "busca en que partes del video aparece el perro",
+   "en que lugares sale un auto en el video",
+   "cuando aparece una persona en el video",
+   "encuentra los momentos del video donde sale un gato"
+  ]
+ },
+ "video_monitos": {
+  "tipo": "externo",
+  "descripcion": "Video de monitos: crea un video MP4 animado con monitos (personajes de palitos) que actuan una historia, un cuento o la explicacion de un tema (economia, ciencia, valores, consejos, una noticia), con voz, dialogos, subtitulos, sonidos y musica, en espanol o ingles. Para 'haz un video de monitos', 'animacion con monitos que explique', 'caricatura animada', 'stick figure video'.",
+  "entrada": {
+   "historia": "la historia o el tema del video, completo, como lo pidio el usuario (texto)",
+   "idioma": "'es' o 'en' (opcional; por defecto el de la historia)",
+   "formato": "'horizontal' (16:9) o 'vertical' (9:16, para short, reel, tiktok o celular) (opcional; si no, se deduce del pedido y es horizontal)",
+   "musica": "'original' si pide una banda sonora o musica original/nueva para el video, 'sin' si la pide sin musica (opcional; por defecto musica de biblioteca)"
+  },
+  "salida": "ruta del video MP4, una por historia",
+  "archivo": "externos/video_monitos.py",
+  "modelo": "modelo de chat (historia y guion en JSON, corregido con un validador), Kokoro (voces), motor de imágenes (fondos y objetos, una vez), Pillow y ffmpeg (animación y mezcla)",
+  "ubicacion": "en un hilo aparte del trabajador; solo la voz y los dibujos entran a la cola de la GPU",
+  "ejemplos": [
+   "haz un video de monitos de dos amigos que van a la playa",
+   "crea una animacion con monitos que explique por que hay que ahorrar",
+   "video de monitos: Ana viaja a la Luna",
+   "make a stick figure video about sharing toys"
+  ]
+ },
+ "traduce": {
+  "tipo": "externo",
+  "descripcion": "Traductor entre idiomas: espanol, ingles, frances, aleman, portugues, italiano, catalan, chino, japones, coreano, ruso, arabe y muchos mas. Traduce textos de un idioma a otro.",
+  "entrada": {
+   "textos": "textos o documentos a TRADUCIR, en la peticion o ADJUNTOS (lista de str o rutas: texto o datos)",
+   "a": "idioma destino: codigo ('en', 'es', 'fr', 'de', 'pt', 'it', 'zh', 'ja'...) o nombre",
+   "de": "idioma de origen (opcional; si falta y el destino es 'en' se asume 'es' y viceversa)"
+  },
+  "salida": "por texto su traduccion (str)",
+  "archivo": "externos/traduce.py",
+  "modelo": "Opus-MT es-en y en-es (Marian, int8); los demás idiomas, el modelo de chat",
+  "ubicacion": "onnxruntime en el CPU, frase por frase, haz de 4",
+  "ejemplos": [
+   "traduce al ingles",
+   "como se dice en espanol",
+   "pasa este texto al ingles",
+   "traduce esto al frances",
+   "pasalo al aleman",
+   "como se dice en japones",
+   "traduce del portugues al espanol"
+  ]
+ },
+ "reordena": {
+  "tipo": "externo",
+  "descripcion": "Reordenar resultados de busqueda por relevancia (cross-encoder multilingue): dada una pregunta y una lista de textos, los ordena del mas al menos relevante. Mejora la busqueda de vectores.",
+  "entrada": {
+   "consulta": "la pregunta o busqueda (str)",
+   "textos": "textos candidatos a ORDENAR, adjuntos o en la peticion (lista de str: datos o texto)"
+  },
+  "salida": "lista de (indice del texto, puntaje) del mas al menos relevante",
+  "archivo": "externos/reordena.py",
+  "modelo": "mmarco-mMiniLMv2-L12 (cross-encoder) + multilingual-e5-small",
+  "ubicacion": "onnxruntime, en la GPU si la hay; puntaje 0.5 z(cruzado) + 0.5 z(coseno e5)",
+  "ejemplos": [
+   "ordena estos textos por relevancia",
+   "cual responde mejor la pregunta",
+   "reordena los resultados"
+  ]
+ },
+ "extrae": {
+  "tipo": "externo",
+  "descripcion": "Extraccion de datos de un texto (GLiNER): saca nombres de personas, lugares, organizaciones, fechas, cantidades de dinero u otras etiquetas que se pidan, de textos o transcripciones en espanol u otros idiomas.",
+  "entrada": {
+   "textos": "textos de donde EXTRAER (lista de str)",
+   "etiquetas": "que buscar (opcional; por defecto persona, lugar, organizacion, fecha, cantidad de dinero)"
+  },
+  "salida": "por texto una lista de (fragmento, etiqueta, confianza)",
+  "archivo": "externos/extrae.py",
+  "modelo": "GLiNER-X small",
+  "ubicacion": "onnxruntime, en la GPU si la hay; trozos de 200 palabras",
+  "ejemplos": [
+   "saca los nombres y lugares del texto",
+   "que personas se mencionan",
+   "extrae las fechas y cantidades"
+  ]
+ },
+ "busca_docs": {
+  "tipo": "externo",
+  "descripcion": "Busca en mis documentos: encuentra en una carpeta de archivos (pdf, word, excel, presentaciones, textos) los fragmentos que responden una pregunta y contesta citando de que archivo salio.",
+  "entrada": {
+   "carpeta": "carpeta con los documentos, o los documentos ADJUNTOS (ruta o lista de rutas: datos)",
+   "pregunta": "lo que se busca o pregunta (str)",
+   "k": "cuantos fragmentos devolver (opcional, 5)",
+   "responder": "True: ademas contesta la pregunta con esos fragmentos (opcional, True)"
+  },
+  "salida": "dict con respuesta (texto) y fuentes (lista de ruta, fragmento y puntaje)",
+  "archivo": "externos/busca_docs.py",
+  "modelo": "multilingual-e5-small + mmarco-mMiniLMv2-L12 + el modelo de chat para la respuesta",
+  "ubicacion": "índice en memoria; solo se vuelve a leer lo que cambia",
+  "ejemplos": [
+   "busca en mis documentos que dice del contrato",
+   "en la carpeta informes donde habla de ventas",
+   "pregunta a mis archivos cuando vence la garantia"
+  ]
+ },
+ "dobla": {
+  "tipo": "externo",
+  "descripcion": "Doblaje: traduce la voz de un video o audio (espanol <-> ingles) y la reemplaza por una voz sintetica en el otro idioma, en los mismos tiempos y conservando la musica y el ambiente de fondo. Devuelve el video doblado (con el audio original como segunda pista).",
+  "entrada": {
+   "rutas": "videos o audios ADJUNTOS a doblar (ruta o lista de rutas: datos)",
+   "a": "idioma del doblaje: 'es' o 'en' (opcional; por defecto el otro)",
+   "idioma": "idioma hablado en el original: 'es', 'en' o 'auto' (opcional)",
+   "voz": "'mujer' u 'hombre' (opcional)",
+   "fondo": "True: conserva musica y ambiente (por defecto)"
+  },
+  "salida": "ruta del video (o audio) doblado",
+  "archivo": "externos/dobla.py",
+  "modelo": "cadena local: futo + subtitula.cortes + traduce + habla (Kokoro) + separa_musica (si está instalado) + ffmpeg",
+  "ubicacion": "GPU si la hay; imagen sin recodificar, doblaje como pista 1 y original como pista 2; hasta 30 min",
+  "ejemplos": [
+   "dobla este video al espanol",
+   "traduce el video a audio en ingles",
+   "ponle voz en espanol a este video",
+   "doblalo al ingles con voz de hombre"
+  ]
+ },
+ "lugares": {
+  "tipo": "externo",
+  "descripcion": "Geografia y lugares, sin internet: donde queda un lugar (ciudad, pueblo, colonia, municipio, parque, montana, playa), en que estado, municipio y pais esta, su poblacion, altura sobre el nivel del mar y zona horaria; la distancia en linea recta entre dos lugares; y que poblaciones hay cerca. Muy preciso en Mexico y Estados Unidos (incluye pueblos chicos, colonias y codigos postales).",
+  "entrada": {
+   "lugar": "el lugar como lo dijo el usuario: 'Tepoztlan', 'colonia Roma, CDMX', 'Marfa, Texas', 'CP 06700'",
+   "otro": "segundo lugar para la distancia entre los dos (opcional)",
+   "cerca": "True para listar las poblaciones cercanas (opcional)",
+   "radio_km": "radio para 'cerca' en km (opcional, 30)",
+   "idioma": "idioma de la respuesta (opcional, 'es')"
+  },
+  "salida": "dict: respuesta (texto), lugar (nombre, tipo, municipio, estado, pais, lat, lon, poblacion, altitud_m, zona), distancia_km, cercanos, fuente",
+  "archivo": "externos/lugares.py",
+  "modelo": "sin modelo: GeoNames en SQLite",
+  "ubicacion": "CPU, sin internet",
+  "ejemplos": [
+   "donde queda Real de Catorce",
+   "a cuantos km esta Puebla de Oaxaca",
+   "que pueblos hay cerca de Tepoztlan",
+   "cuantos habitantes tiene Marfa, Texas",
+   "a que altura esta Toluca"
+  ]
+ },
+ "clima": {
+  "tipo": "externo",
+  "descripcion": "Clima y pronostico del tiempo de cualquier ciudad del mundo (temperatura maxima y minima, si va a llover, nubes, viento) para hoy, manana o los proximos dias. En Mexico usa el pronostico oficial del SMN por municipio; en el resto del mundo, el modelo europeo ECMWF.",
+  "entrada": {
+   "lugar": "ciudad o lugar (str; puede llevar estado o pais: 'Paris, Francia', 'San Jose, Costa Rica')",
+   "dia": "que dia (opcional): 'hoy', 'mañana', 'pasado mañana', un dia de la semana ('sabado'), una fecha ('2026-11-20' o '20 de noviembre'), 'ahora'; si no, los proximos dias"
+  },
+  "salida": "dict: lugar resuelto, fuente, hora del dato y por dia: maxima y minima (C), cielo, lluvia (mm y probabilidad si la hay), viento (km/h), mas un texto corto",
+  "archivo": "externos/clima.py",
+  "modelo": "sin modelo: SMN (México) y ECMWF IFS por Open-Meteo",
+  "ubicacion": "CPU; baja los datos al pedirlos y los guarda de 1 a 3 horas",
+  "ejemplos": [
+   "como estara el clima manana en Monterrey",
+   "va a llover el sabado en Paris",
+   "que temperatura hace ahora en Tokio",
+   "pronostico del tiempo para Guadalajara esta semana",
+   "hara frio en Madrid el viernes"
+  ]
+ },
+ "tipo_cambio": {
+  "tipo": "externo",
+  "descripcion": "Tipo de cambio y conversion de monedas (dolar, euro, peso y ~150 mas) con los tipos oficiales del dia: el FIX de Banxico para dolar y peso, el Banco Central Europeo para las demas. Precio del dolar hoy, cuantos pesos son 100 euros, cuanto vale el yen.",
+  "entrada": {
+   "de": "moneda de origen: codigo ISO ('USD') o nombre ('dolares', 'euros', 'yenes')",
+   "a": "moneda destino (opcional, 'MXN')",
+   "cantidad": "cuanto convertir (opcional, 1)"
+  },
+  "salida": "dict: de, a, cantidad, resultado, tipo (1 de = tipo a), fuente, fecha del dato y un texto corto",
+  "archivo": "externos/tipo_cambio.py",
+  "modelo": "sin modelo: Banxico, Banco Central Europeo y FloatRates",
+  "ubicacion": "CPU; tablas guardadas una hora",
+  "ejemplos": [
+   "a como esta el dolar hoy",
+   "cuantos pesos son 100 euros",
+   "convierte 2500 pesos a dolares",
+   "cuanto vale el yen en pesos",
+   "tipo de cambio del peso colombiano"
+  ]
+ },
+ "noticias": {
+  "tipo": "externo",
+  "descripcion": "Noticias recientes de medios en espanol (Mexico y el mundo): los titulares de hoy o las notas sobre un tema, con su medio, hora, un resumen corto y el enlace. Que paso hoy, ultimas noticias de economia, que se sabe del huracan.",
+  "entrada": {
+   "consulta": "tema a buscar (opcional; vacio = lo mas reciente)",
+   "dias": "solo de los ultimos N dias (opcional, 3 si hay tema, 1 si no)"
+  },
+  "salida": "dict: resumen de las notas hecho por el generalista (con [n] = nota n), notas (titulo, resumen, medio, fecha, enlace) de la mas relevante a la menos, y un texto corto",
+  "archivo": "externos/noticias.py",
+  "modelo": "multilingual-e5-small para el tema; el modelo de chat para el resumen",
+  "ubicacion": "CPU; canales RSS guardados media hora",
+  "ejemplos": [
+   "que paso hoy",
+   "ultimas noticias de economia",
+   "que se sabe del frente frio",
+   "noticias de la seleccion mexicana",
+   "que hay de nuevo en inteligencia artificial"
+  ]
+ },
+ "busca_web": {
+  "tipo": "externo",
+  "descripcion": "Busca en internet (la web) informacion actual o que no esta en los otros expertos: lo que paso con algo, datos de una empresa, producto, lugar o persona publica, precios en tiendas, horarios, requisitos de un tramite, resultados recientes. Lee las mejores paginas y contesta con las fuentes y sus enlaces.",
+  "entrada": {
+   "consulta": "que buscar, en pocas palabras (str)",
+   "que": "opcional: 'horario', 'requisitos' o 'precio' (se antepone a la consulta)",
+   "n": "cuantas paginas leer (opcional, 4)"
+  },
+  "salida": "dict: respuesta del generalista con [n] = fuente n, fuentes (titulo, enlace, sitio, extracto) y un texto corto con las fuentes",
+  "archivo": "externos/busca_web.py",
+  "modelo": "tu SearXNG y el modelo de chat",
+  "ubicacion": "CPU",
+  "ejemplos": [
+   "busca en internet el precio del iPhone 17",
+   "a que hora abre Costco Monterrey",
+   "que requisitos piden para sacar el pasaporte",
+   "quien gano el ultimo mundial de futbol",
+   "googlea las especificaciones del Nintendo Switch 2"
+  ]
+ },
+ "acciones": {
+  "tipo": "externo",
+  "descripcion": "Precio de acciones de la bolsa de EE. UU. (Apple, Nvidia, Tesla, Microsoft...) y de empresas mexicanas que cotizan alla (America Movil, FEMSA, Cemex), y de los indices S&P 500, Nasdaq y Dow Jones: precio, cambio del dia, maximo y minimo, con su equivalente en pesos.",
+  "entrada": {
+   "empresas": "empresa(s) o simbolo(s): 'Apple', 'TSLA', 'America Movil y Cemex'"
+  },
+  "salida": "dict: acciones (simbolo, nombre, precio en USD y en pesos, cambio y % del dia, apertura, maximo, minimo, cierre anterior, hora del dato), fuente, nota y un texto corto",
+  "archivo": "externos/acciones.py",
+  "modelo": "sin modelo: Finnhub con tu llave",
+  "ubicacion": "CPU",
+  "ejemplos": [
+   "a como esta la accion de Apple",
+   "cuanto vale Nvidia en la bolsa",
+   "como van America Movil y Cemex",
+   "precio del S&P 500 hoy",
+   "subio o bajo Tesla hoy"
+  ]
+ },
+ "cancion": {
+  "tipo": "externo",
+  "descripcion": "Cancion original: compone y canta una cancion nueva (voz, letra y musica) a partir de una descripcion del estilo y, si se da, la letra: cancion de cuna, rap, corrido, cumbia, balada, jingle para un negocio, himno, cancion de cumpleanos, pista instrumental o beat, o un perifoneo, cuna radial o spot (musica con voz de anunciador encima). Devuelve un MP3. No imita la voz de artistas reales.",
+  "entrada": {
+   "descripcion": "estilo, genero, instrumentos, animo y tipo de voz, y de que trata (texto)",
+   "letra": "letra de la cancion si la persona la dio (opcional; si no, se escribe una original)",
+   "instrumental": "True: solo musica, sin voz (opcional)",
+   "idioma": "idioma de la letra: 'es' o 'en' (opcional, por defecto el del pedido)",
+   "duracion": "la duracion tal como la dijo la persona, p. ej. '90 segundos' o '6 minutos' (opcional; si no la pide, dura lo que su letra, unos 2 min, y un instrumental 1 min; maximo 10 minutos)",
+   "semilla": "entero para repetir el resultado (opcional)",
+   "video": "si piden un video musical, videoclip, lyric video o karaoke: 'banda' si lo quieren con los monitos tocando como banda, si no 'imagenes' (escenas al ritmo); ambos con la letra en karaoke (opcional)",
+   "audio": "la cancion ya hecha (adjunto) cuando solo se pide su video (opcional)",
+   "locucion": "texto que lee un anunciador sobre la musica, para perifoneo, cuna radial o spot (opcional; si el pedido es un perifoneo y no se da, se escribe uno)"
+  },
+  "salida": "{'cancion': ruta del MP3, 'video': ruta del MP4 (con video), 'nota': duracion, estilo y si lleva letra (escrita por codigo), 'letra': la letra cantada o None}",
+  "archivo": "externos/cancion.py",
+  "modelo": "ACE Music V1 Flash (Q8, audio.cpp); la letra la escribe el modelo de chat",
+  "ubicacion": "proceso aparte, uno por cancion: GPU; si no cabe, CPU",
+  "ejemplos": [
+   "hazme una cancion de cumbia sobre mi perro",
+   "compon una balada romantica con voz de mujer",
+   "write a pop song about summer",
+   "una cancion de cuna para mi hija con esta letra: ..."
+  ]
+ },
+ "comprime": {
+  "tipo": "externo",
+  "descripcion": "Compresor de archivos: comprime audio, imagenes, video, documentos o carpetas eligiendo el mejor metodo para cada tipo (Opus, FLAC, AVIF, WebP, AV1, zip, tar.xz). Modos: equilibrado, maximo o sin perdida.",
+  "entrada": {
+   "rutas": "archivos o carpetas ADJUNTOS a comprimir: una ruta (texto) o lista de rutas (datos)",
+   "modo": "'equilibrado' (por defecto), 'maximo' o 'sin_perdida'",
+   "formato": "'zip' para juntar todo en un zip (opcional)"
+  },
+  "salida": "por archivo: ruta comprimida, metodo, bytes antes y despues, y por que se eligio",
+  "archivo": "externos/comprime.py",
+  "modelo": "biblioteca estandar, Pillow y ffmpeg",
+  "ubicacion": "CPU; el video, en la GPU si puede",
+  "ejemplos": [
+   "comprime este archivo",
+   "reduce el tamano de la carpeta",
+   "comprime al maximo el audio",
+   "hazme un zip"
+  ]
+ },
+ "descomprime": {
+  "tipo": "externo",
+  "descripcion": "Descompresor: abre archivos comprimidos (zip, tar, tar.gz, tar.xz, gz, xz, bz2) y pasa AVIF/WebP a PNG y Opus a WAV.",
+  "entrada": {
+   "rutas": "archivos comprimidos ADJUNTOS: una ruta (texto) o lista de rutas (datos)"
+  },
+  "salida": "por archivo: ruta de lo descomprimido y metodo",
+  "archivo": "externos/descomprime.py",
+  "modelo": "biblioteca estandar",
+  "ubicacion": "CPU",
+  "ejemplos": [
+   "descomprime el archivo",
+   "abre este zip"
+  ]
+ }
+}

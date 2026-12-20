@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "language": "auto",
+  "listen": "127.0.0.1:8090",
+  "model_url": "http://127.0.0.1:8098",
+  "manage_model_server": true,
+  "model_path": "",
+  "llama_server": "",
+  "context": 12288,
+  "threads": 0,
+  "parallel": 2,
+  "startup_timeout_sec": 120,
+  "data_dir": "",
+  "history": true,
+  "worker_python": "",
+  "execute_code": false,
+  "internet": false,
+  "search_url": "",
+  "finnhub_key_file": "",
+  "music_engine": ""
+}

@@ -1,0 +1,6 @@
+(()=>{let n=0;const mide=()=>{if(n++>8)return;const cs=[...document.querySelectorAll("canvas")].filter(c=>c.width>=150&&c.height>=100);let l=0,t=0,r=0,b=0;
+for(const e of document.body.querySelectorAll("*")){const x=e.getBoundingClientRect();if(x.width<2||x.height<2||getComputedStyle(e).position==="fixed")continue;l=Math.min(l,x.left);t=Math.min(t,x.top);r=Math.max(r,x.right);b=Math.max(b,x.bottom)}
+const d=document.documentElement;parent.postMessage({sim:1,tam:[Math.ceil(Math.max(d.scrollWidth,r)-Math.min(0,l)),Math.ceil(Math.max(cs.length?0:d.scrollHeight,b)-Math.min(0,t)),cs.length>0]},"*")};
+addEventListener("load",()=>{mide();setTimeout(mide,400)});addEventListener("resize",()=>setTimeout(mide,50))})();
+(()=>{const aviso=m=>{const d=document.createElement("div");d.textContent=String(m??"");d.style.cssText="position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#000d;color:#fff;font:bold 18px system-ui,sans-serif;padding:12px 18px;border-radius:10px;z-index:2147483646;max-width:80vw;text-align:center";(document.body||document.documentElement).appendChild(d);setTimeout(()=>d.remove(),2500)};
+window.alert=m=>{aviso(m)};window.confirm=m=>{aviso(m);return true};window.prompt=(m,v)=>{aviso(m);return v??""}})();

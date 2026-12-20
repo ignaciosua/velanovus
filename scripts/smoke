@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Usage: scripts/smoke
+#
+# End-to-end check against the running instance: health, session, one chat
+# in Spanish and one in English, one exact calculation when the experts are installed,
+# then deletes both conversations and confirms they are gone. Uses synthetic
+# messages and a temporary cookie jar; prints no cookies, keys or full answers.
+#
+# Exit codes: 0 all checks passed, 1 a check failed, 2 invalid configuration.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; "") ;; *) die "unknown option: $1" 2 ;; esac
+
+need_bin
+load_config
+url="http://$CFG_listen"
+jar=$(mktemp)
+out=$(mktemp)
+trap 'rm -f "$jar" "$out"' EXIT
+c() { vcurl -b "$jar" -c "$jar" "$@"; }
+pass() { printf '[ok]   %s\n' "$1"; }
+fail() { printf '[fail] %s\n' "$1" >&2; exit 1; }
+
+body=$(c "$url/v1/salud" 2>/dev/null) || fail "health: Velanovus is not reachable at $url (./scripts/status)"
+[[ $body == *'"chat":true'* ]] || fail "health: chat not available ($body)"
+pass "health"
+
+[[ $(c -o /dev/null -w '%{http_code}' -X POST "$url/v1/sesion") == 200 ]] || fail "session"
+pass "session"
+
+ids=()
+chat() { # language message
+  code=$(CURL_TIMEOUT=300 c -N -o "$out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+    -d "{\"mensaje\":\"$2\",\"idioma\":\"$1\"}" "$url/v1/chat") || fail "chat $1: request failed"
+  [[ $code == 200 ]] || fail "chat $1: HTTP $code"
+  grep -q '^event: error' "$out" && fail "chat $1: $(grep -A1 '^event: error' "$out" | tail -n 1)"
+  grep -q '^event: fin' "$out" || fail "chat $1: stream did not finish"
+  id=$(sed -n '/^event: conversacion/{n;s/^data: .*"\{0,1\}\([0-9a-f]\{16,\}\).*/\1/p}' "$out" | head -n 1)
+  [[ -n $id ]] || fail "chat $1: no conversation event"
+  ids+=("$id")
+}
+chat es "Escribe una frase corta sobre la lluvia."
+grep -q '^event: token' "$out" || fail "chat es: empty answer"
+pass "chat es"
+chat en "Write a short sentence about rain."
+grep -q '^event: token' "$out" || fail "chat en: empty answer"
+pass "chat en"
+if [[ $body == *'"expertos":true'* ]]; then
+  chat es "¿Cuánto es el 15% de 840?"
+  grep -q '"respuesta":\[126\]' "$out" || fail "experts: 15% of 840 was not calculated"
+  pass "experts (15% of 840 = 126)"
+fi
+
+[[ $(c -o /dev/null -w '%{http_code}' -X DELETE "$url/v1/conversaciones/${ids[0]}") == 200 ]] || fail "delete one conversation"
+[[ $(c -o /dev/null -w '%{http_code}' "$url/v1/conversaciones/${ids[0]}") == 404 ]] || fail "deleted conversation still readable"
+pass "delete one conversation"
+# The other test conversation must survive; then wipe this test session entirely.
+[[ $(c -o /dev/null -w '%{http_code}' "$url/v1/conversaciones/${ids[1]}") == 200 ]] || fail "other conversation lost"
+[[ $(c -o /dev/null -w '%{http_code}' -X DELETE "$url/v1/mis-datos") == 200 ]] || fail "delete all test data"
+pass "delete all test data (nothing left behind)"
+echo "smoke ok"

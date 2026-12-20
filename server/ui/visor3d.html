@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>3D</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#f4f4f4;font:14px/1.4 system-ui,sans-serif;color:#111}canvas{display:block;width:100%;height:100%;touch-action:none}
+#carga{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#barra{width:min(70%,320px);height:8px;border-radius:99px;background:#d9d9d9;overflow:hidden}#b{height:100%;width:0;background:#111;transition:width .15s}
+#t{font-weight:600;text-align:center;padding:0 12px}#ayuda{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#444;font-size:12px;transition:opacity 1s;pointer-events:none}</style></head>
+<body><div id="carga" role="progressbar" aria-live="polite"><div id="t"></div><div id="barra"><div id="b"></div></div></div><div id="ayuda"></div>
+<script src="three3d.js"></script><script src="visor3d.js"></script></body></html>

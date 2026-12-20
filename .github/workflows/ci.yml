@@ -1,0 +1,117 @@
+name: ci
+
+on:
+  push:
+    branches: [main, portado]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned by SHA-256)
+        run: |
+          set -euo pipefail
+          f=gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLo "$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $f" | sha256sum -c -
+          tar -xzf "$f" gitleaks
+      - name: Scan full history
+        run: ./gitleaks git --redact --no-banner --verbose .
+
+  go-core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/assets
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+      - run: go test -race -count=1 ./...
+      - name: Static build
+        run: |
+          CGO_ENABLED=0 go build -trimpath -buildvcs=false -o velanovus ./server
+          ./velanovus --version
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Lint
+        run: |
+          for f in scripts/*; do bash -n "$f"; done
+          shellcheck -x scripts/* tests/*.sh expertos/prueba.sh
+      - name: Lifecycle integration (fake model server)
+        run: tests/scripts_test.sh
+
+  e2e-playwright:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tests/e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: ../../scripts/assets
+      - run: npx playwright test # fake model server; no GPU, no network beyond loopback
+
+  experts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Python experts venv (hash-pinned wheels only)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/worker"
+          "$RUNNER_TEMP/worker/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r expertos/requirements.txt
+          # tokenizers needs huggingface-hub only to download; scripts/models does that
+          missing=$("$RUNNER_TEMP/worker/bin/python" -m pip check | grep -vE '^(No broken requirements found\.|tokenizers [0-9.]+ requires huggingface-hub, which is not installed\.)$' || true)
+          if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+      - run: PYTHON="$RUNNER_TEMP/worker/bin/python" expertos/prueba.sh
+      - run: scripts/assets
+      - name: Lifecycle integration with the experts
+        run: VELANOVUS_E2E_WORKER_PYTHON="$RUNNER_TEMP/worker/bin/python" tests/scripts_test.sh
+      - name: Browser tests with the experts
+        working-directory: tests/e2e
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          VELANOVUS_E2E_WORKER_PYTHON="$RUNNER_TEMP/worker/bin/python" npx playwright test

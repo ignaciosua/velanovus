@@ -1,0 +1,50 @@
+# Private planning and control (never versioned)
+PLAN_MIGRACION.md
+*velanovus-control*
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*secret*
+*credential*
+
+# Local config (the template config/local.example.json is versioned)
+local.json
+
+# Models and binaries
+*.gguf
+*.bin
+
+# Runtime output
+salidas/
+logs/
+*.log
+
+# Build artifacts
+dist/
+build/
+/velanovus
+
+# Caches and temp files
+node_modules/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+*.tmp
+*.swp
+*~
+.DS_Store
+
+# Downloaded by scripts/assets
+/server/ui/mermaid.js
+/server/ui/chart.js
+/server/ui/infografia.js
+/server/ui/basecoat.js
+/server/ui/basecoat.css
+/server/ui/tailwind.js
+/server/ui/katex/
+
+# Python
+__pycache__/

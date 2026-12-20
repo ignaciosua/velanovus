@@ -1,0 +1,285 @@
+{
+"acciones": {
+"descripcion": "Stock prices on the US stock exchange (Apple, Nvidia, Tesla, Microsoft...) and Mexican companies listed there (America Movil, FEMSA, Cemex), and the S&P 500, Nasdaq, and Dow Jones indices: price, daily change, high, and low, with their equivalent in pesos.",
+"salida": "dict: stocks (symbol, name, price in USD and in pesos, change and % of the day, open, high, low, previous close, data time), source, note and a short text",
+"ejemplo": "how is Apple stock doing"
+},
+"archivos": {
+"descripcion": "File management: search files by name, type, or extension in a folder, list a folder, view size and date, rename, copy, or move files to another folder. Never deletes.",
+"salida": "list of routes (search, list, and the new ones in rename, copy, move) or dicts with size and date (info)",
+"ejemplo": "search for the pdfs in the downloads folder"
+},
+"aritmetica": {
+"descripcion": "Model (L2 neural network) that sums pairs of 4-digit numbers (0..9999). Use it ONLY if the user asks to sum the model, the network, the AI, or artificial intelligence; otherwise, use the program (exact and cheaper).",
+"salida": "sums (integers)"
+},
+"busca_docs": {
+"descripcion": "Search my documents: find the fragments that answer a question in a folder of files (pdf, word, excel, presentations, texts) and answer, citing the file it came from.",
+"salida": "dict with response (text) and sources (list of path, fragment, and score)",
+"ejemplo": "search my documents for what it says about the contract"
+},
+"busca_imagen": {
+"descripcion": "Image search by text (SigLIP 2): given a phrase like 'dogs on the beach' and some photos, it orders them from most similar to least similar. It also provides image vectors to group similar photos.",
+"salida": "list of (image index, score 0..1) from most to least similar, up to k",
+"ejemplo": "search for photos of dogs on the beach"
+},
+"busca_objeto": {
+"descripcion": "Search a video for when an object, person, or animal appears: 'where does the dog appear in the video', 'where does a car appear in the video', 'when does a person appear'. Look at one frame per second with the object detector (80 classes: people, cars, dogs, cats, chairs, cellphones...) and return the segments, a frame from each segment, and a clip with those parts.",
+"salida": "for video: {object, segments: [{start, end, image (box with the frame)}], clip (video with those segments)}; empty list if not found",
+"ejemplo": "find where the dog appears in the video"
+},
+"busca_web": {
+"descripcion": "Search the web for current information or details not covered by other experts: what happened to something, company data, product, location, or public figure details, store prices, schedules, requirements for a procedure, or recent results. Read the best pages and answer with sources and their links.",
+"salida": "dict: generalist response with [n] = source n, sources (title, link, site, excerpt) and a short text with the sources",
+"ejemplo": "Search the internet for the price of the iPhone 17"
+},
+"calcula": {
+"descripcion": "Calculator: solves mathematical expressions and operations written as text: percentages, VAT, powers, roots, fractions, equations (solve for x), derivatives, integrals, mean, median, and standard deviation.",
+"salida": "the result of each expression (number, or text with the exact solution)",
+"ejemplo": "what is 15% of 2340"
+},
+"cancion": {
+"descripcion": "Original song: Compose and sing a new song (voice, lyrics, and music) based on a style description and, if provided, lyrics. Supported styles include lullaby, rap, corrido, cumbia, ballad, business jingle, anthem, birthday song, or instrumental track/beat. Returns an MP3. Does not imitate the voice of real artists.",
+"salida": "{'song': MP3 path, 'note': duration, style, and whether it has lyrics (written by code), 'lyrics': sung lyrics or None}",
+"ejemplo": "Write me a cumbia song about my dog"
+},
+"clasifica_texto": {
+"descripcion": "Classify texts into categories: sentiment (positive, negative, neutral) or the given labels (topic, urgency, message type, spam). For reviews, emails, comments, or tickets.",
+"salida": "one label per text",
+"ejemplo": "are these comments positive or negative?"
+},
+"clima": {
+"descripcion": "Weather and forecast for any city in the world (maximum and minimum temperature, if it will rain, clouds, wind) for today, tomorrow, or the next few days. In Mexico, use the official forecast from the SMN by municipality; in the rest of the world, use the European model ECMWF.",
+"salida": "dict: resolved location, source, data time, and per day: max and min (C), sky, rain (mm and probability if any), wind (km/h), plus a short text",
+"ejemplo": "how will the weather be tomorrow in Monterrey"
+},
+"codigos": {
+"descripcion": "QR and barcode reader (EAN-13, UPC, EAN-8) in images or photos: returns the text or number contained in each code.",
+"salida": "by image, the list of read texts (QR first, then barcodes)",
+"ejemplo": "read the QR code in this photo"
+},
+"collatz": {
+"descripcion": "Collatz steps for each integer until reaching 1 (divergent work test: each element takes a different amount of time).",
+"salida": "steps for each integer"
+},
+"comprime": {
+"descripcion": "File compressor: compress audio, images, video, documents, or folders by choosing the best method for each type (Neural DAC, Opus, FLAC, AVIF, AV1, zstd, 7z, zip). Modes: balanced, maximum, or lossless.",
+"salida": "per file: compressed path, method, bytes before and after, and why it was chosen",
+"ejemplo": "compress this file"
+},
+"corrige": {
+"descripcion": "Spelling and grammar checker: correct errors, accents, punctuation, and capitalization in a text without changing what it says. Review the writing.",
+"salida": "the corrected text, one per text",
+"ejemplo": "correct the spelling of this text"
+},
+"cuentos": {
+"descripcion": "Model that continues children's stories in English (TinyStories style) from a beginning.",
+"salida": "continuous texts"
+},
+"descomprime": {
+"descripcion": "Decompressor: opens compressed files (zip, 7z, zst, tar, xz, gz), reconstructs audio DAC (.ncmp) to WAV and converts AVIF/WebP to PNG and Opus to WAV.",
+"salida": "by file: path of the uncompressed and method",
+"ejemplo": "unzip the file"
+},
+"describe": {
+"descripcion": "Image description: describes what is in a photo with words, or answers a question about what can be seen ('a man in a suit talking on the phone in an office'), in Spanish, short or detailed. Used to understand a photo, generate alt text, or captions.",
+"salida": "text with its description from an image",
+"ejemplo": "describe the photo"
+},
+"digitos": {
+"descripcion": "Handwritten digits 28x28: generates the image of a requested digit or recognizes the digit as an image.",
+"salida": "images [n, 28, 28] uint8, or recognized digits"
+},
+"dobla": {
+"descripcion": "Dubbing: translate the voice of a video or audio (Spanish <-> English) and replace it with a synthetic voice in the other language, keeping the same timing and preserving the music and background ambiance. Return the dubbed video (with the original audio as a second track).",
+"salida": "path of the dubbed video (or audio)",
+"ejemplo": "dub this video into Spanish"
+},
+"documentos": {
+"descripcion": "Read documents: extract text and tables from PDF (and scanned), Word (docx), Excel (xlsx, csv), PowerPoint (pptx), HTML, and txt. First step to summarize, translate, or search in a document.",
+"salida": "the text of each document (str per file)",
+"ejemplo": "what does this pdf say?"
+},
+"ejecuta_codigo": {
+"descripcion": "Run Python code in an isolated, offline environment: custom calculations, simulations, data or table processing, create graphs (png). Return what is printed and the files created.",
+"salida": "dict with output (printed), errors, exit code, and created files (paths)",
+"ejemplo": "execute this python code"
+},
+"extrae": {
+"descripcion": "Data extraction from text (GLiNER): extracts names of people, places, organizations, dates, amounts of money, or other requested labels from texts or transcriptions in Spanish or other languages.",
+"salida": "for text a list of (fragment, label, confidence)",
+"ejemplo": "extract the names and places from the text"
+},
+"fechas": {
+"descripcion": "Date calculations: add or subtract days from a date, count the days between two dates, and tell the day of the week. Dates in AAAA-MM-DD format. Exact.",
+"salida": "dates 'YYYY-MM-DD' (sum), number of days (between) or day names (week)",
+"ejemplo": "what date is 90 days after 2026-11-15"
+},
+"formatos": {
+"descripcion": "Convert files from formats: images (png, jpg, webp, bmp, tiff, gif) and audio (wav, flac, ogg, mp3, m4a, opus). Save the new file next to the original.",
+"salida": "paths of the converted files",
+"ejemplo": "convert this image to png"
+},
+"futo": {
+"descripcion": "Voice transcription in Spanish or English (FUTO, the best measured): listen to audios of any length (spoken voice, voice notes, videos, calls) and write the text that was said, optionally with the start and end of each word (subtitles).",
+"salida": "texts (list of str), one per audio; with times=True, for each audio a list of (word, start_s, end_s) (words without punctuation)",
+"ejemplo": "transcribe this audio"
+},
+"genera_imagen": {
+"descripcion": "Generate images from a text description (draw, create, or illustrate what is requested: 'an astronaut cat on the moon'), in high definition (~1024 px) and in the requested format (4:5, 16:9, portrait, landscape). It can also edit or redo a given image following the description ('now seen from the front', 'change the background to a beach').",
+"salida": "paths of the generated PNGs",
+"ejemplo": "draw an astronaut cat"
+},
+"habla": {
+"descripcion": "Voice synthesis in Spanish or English (Kokoro): converts text into spoken audio (reads aloud, narrates, generates a message voice, dubbing), with a female or male voice.",
+"salida": "from text to audio (float32 to 16 kHz)",
+"ejemplo": "read this text aloud"
+},
+"hablantes": {
+"descripcion": "Speaker separation (diarization, ECAPA): identifies who speaks and when (Speaker 1, Speaker 2...), for example in interviews, meetings, or calls.",
+"salida": "for audio a list of turns (start_s, end_s, speaker) with speaker = 1, 2, ...",
+"ejemplo": "who is speaking in the interview"
+},
+"idioma": {
+"descripcion": "Language identification of spoken language (VoxLingua107): listens to an audio and tells you what language is spoken (spanish, english, portuguese, french... 107 languages).",
+"salida": "by audio (ISO language code, e.g., 'es', confidence 0..1)",
+"ejemplo": "what language is spoken in this audio"
+},
+"limpia_voz": {
+"descripcion": "Noise reduction in voice audio (DeepFilterNet3): removes background noise, fans, traffic, or murmurs to better LISTEN to a recording. Not suitable for transcription (use direct methods for that).",
+"salida": "for audio the audio is clean (float32 to 16 kHz)",
+"ejemplo": "remove the noise from this audio"
+},
+"lugares": {
+"descripcion": "Geography and places, offline: where a place is (city, town, neighborhood, municipality, park, mountain, beach), which state, municipality and country it is in, its population, elevation and time zone; the straight-line distance between two places; and which towns are nearby. Very accurate for Mexico and the United States (includes small towns, neighborhoods and postal codes).",
+"salida": "dict: respuesta (text), lugar (nombre, tipo, municipio, estado, pais, lat, lon, poblacion, altitud_m, zona), distancia_km, cercanos, fuente",
+"ejemplo": "where is Real de Catorce"
+},
+"mejora_imagen": {
+"descripcion": "Image enhancement: remove the background from a photo (crop the person or main object, transparent PNG) or increase the resolution of small or pixelated images (super resolution).",
+"salida": "by image an RGBA (remove_background) or RGB 4x larger (scale), or the PNG path if it was saved",
+"ejemplo": "remove the background from this photo"
+},
+"noticias": {
+"descripcion": "Recent media news in Spanish (Mexico and the world): today's headlines or notes on a topic, with the medium, time, a short summary, and the link. What happened today, latest economic news, what is known about the hurricane.",
+"salida": "dict: notes (title, summary, medium, date, link) from most relevant to least, and a short text",
+"ejemplo": "what's in the news today?"
+},
+"objetos": {
+"descripcion": "Object detection in images (D-FINE-N, 80 classes: people, cars, dogs, chairs, cellphones...): find what objects are in a photo and where they are (boxes).",
+"salida": "for image a list of (class, confidence, box [x1, y1, x2, y2] in pixels)",
+"ejemplo": "what objects are in the photo"
+},
+"ocr": {
+"descripcion": "Text recognition in images (OCR, PP-OCRv6): reads what is written in a photo, screenshot, scanned document, sign, or ticket and returns the text.",
+"salida": "by image the read text (str); with boxes=True, by image a list of (text, box 4x2, confidence)",
+"ejemplo": "read the text in this photo"
+},
+"ordena": {
+"descripcion": "Sort integers from smallest to largest.",
+"salida": "the same ordered integers"
+},
+"precios": {
+"descripcion": "Supermarket prices in Mexico by store and city (PROFECO, Quien es Quien en los Precios): how much does milk, eggs, tortillas, oil, beans, sugar, chicken, meat, soap, toilet paper, beer, and thousands of other products cost at Walmart, Bodega Aurrera, Soriana, Chedraui, La Comer, 7-Eleven, and others; where is it cheapest. Mexico data only.",
+"salida": "dict: product, city, store, prices (product, type, price, chain, branch, address, neighborhood, postal code, municipality, state, date) from cheapest to most expensive, source, data date, and a short text",
+"ejemplo": "Where is milk cheapest in Monterrey?"
+},
+"profundidad": {
+"descripcion": "Depth estimation (Depth Anything V2): from a photo, it tells you how close or far each part of the image is (relative depth map).",
+"salida": "for image a HxW float32 map in 0..1 (1 = closer)",
+"ejemplo": "how far away is each thing in the photo?"
+},
+"promedio": {
+"descripcion": "Average (arithmetic mean) of a list of numbers.",
+"salida": "the average (a number)"
+},
+"recorta": {
+"descripcion": "Cut a clip (video or audio fragment) where a phrase or topic is said, in Spanish or English: video editing, 'cut where it says X', 'give me the clip when they talk about Y'. Return video clips, not text: to know what was said, respond with the video.",
+"salida": "list of clips (routes), one by one as they are said, in order; clear error if not said",
+"ejemplo": "cut the video where it says good night"
+},
+"reordena": {
+"descripcion": "Reorder search results by relevance (cross-encoder multilingue): given a question and a list of texts, order them from most to least relevant. Improves vector search.",
+"salida": "list of (text index, score) from most to least relevant",
+"ejemplo": "sort these texts by relevance"
+},
+"responde": {
+"descripcion": "Answer general questions and write texts (local conversation assistant): explain, advise, write emails, messages, lists, ideas or short stories; answer questions about an attached document, audio, or video (what was said about X). Use when no other expert is doing the task.",
+"salida": "a text response per question",
+"ejemplo": "what is photosynthesis"
+},
+"resume": {
+"descripcion": "Summarize long texts, documents, articles, transcripts, or conversations: state the main ideas in a few sentences or bullet points.",
+"salida": "a summary by text",
+"ejemplo": "summarize this text"
+},
+"rostros": {
+"descripcion": "Face detection (YuNet): finds faces in a photo (box and points for eyes, nose, and mouth) to blur them, count them, or crop them. It does not recognize who is in the face.",
+"salida": "for image a list of (confidence, box [x1, y1, x2, y2], 5 points [[x, y], ...]) in pixels",
+"ejemplo": "how many faces are there"
+},
+"segmenta": {
+"descripcion": "Object Segmentation (SAM 2.1): provides the pixel-by-pixel mask for each object in a photo (to isolate, count objects, or measure their area). Do not use this to remove a photo's background; use mejora_imagen instead.",
+"salida": "for image a list of (class, mask HxW bool)",
+"ejemplo": "give me the mask of each object"
+},
+"separa_musica": {
+"descripcion": "Music separation (HTDemucs): separate the vocals from the background music, or a song into vocals, drums, bass, and other instruments (karaoke, remove music from a video before transcription).",
+"salida": "for audio the requested source (float32 to 16 kHz)",
+"ejemplo": "remove background music"
+},
+"sonidos": {
+"descripcion": "Sound recognition (AST AudioSet, 527 classes): listens to an audio and identifies the sounds present (voice, music, dog barking, siren, applause, rain, traffic, engine...).",
+"salida": "by audio a list of (sound, probability) from highest to lowest",
+"ejemplo": "what sounds are in the audio"
+},
+"subtitula": {
+"descripcion": "Subtitles for a video or audio (Spanish or English): generate the .srt with timings and return the VIDEO with the subtitles applied; the subtitles can be translated to another language. Use futo only for the text of what is said.",
+"salida": "per file: video, video path with subtitles (.srt next to it); audio, path to .srt",
+"ejemplo": "add subtitles to this video"
+},
+"suma": {
+"descripcion": "Exact sum of integer pairs. Use when the numbers are already in the parameters (no model needed).",
+"salida": "integer addition a + b"
+},
+"tipo_cambio": {
+"descripcion": "Exchange rates and currency conversions (dollar, euro, peso, and ~150 more) with today's official rates: Banxico's FIX for dollar and peso, and the European Central Bank for the rest. Today's dollar price, how many pesos are 100 euros, how much is the yen.",
+"salida": "dict: de, a, quantity, result, type (1 of = type a), source, data date, and a short text",
+"ejemplo": "how is the dollar today"
+},
+"traduce": {
+"descripcion": "Language translator: Spanish, English, French, German, Portuguese, Italian, Catalan, Chinese, Japanese, Korean, Russian, Arabic, and many more. Translate texts from one language to another.",
+"salida": "for text its translation (str)",
+"ejemplo": "translate to Spanish: good morning"
+},
+"transcribe": {
+"descripcion": "Proprietary model (L2, ~4 MB) for Spanish voice transcription, audio up to 16 s; less accurate (CER 36%). Use ONLY if the user requests transcription with the L2 model, our network, or the small model; otherwise, use futo.",
+"salida": "texts (list of str), one per audio",
+"ejemplo": "transcribe this audio"
+},
+"unidades": {
+"descripcion": "Unit conversion: converts quantities between length, weight, volume, area, time, velocity, data (MB, GB), and temperature (C, F, K) units. Accurate.",
+"salida": "the converted amounts",
+"ejemplo": "convert 5 km to miles"
+},
+"vad": {
+"descripcion": "Voice detection (VAD, Silero): in which seconds of an audio is someone speaking and where there is silence or noise. Used to trim silences, count how much was spoken, or split a recording.",
+"salida": "for audio a list of (start_s, end_s) of the segments with voice",
+"ejemplo": "in which parts of the audio is there a voice?"
+},
+"vectores": {
+"descripcion": "Vector embeddings of texts (multilingual e5): converts texts into vectors to search by meaning, find similarities, group, or compare phrases, in Spanish, English, and other languages.",
+"salida": "arrange [n, 384] of normalized vectors (similarity = dot product)",
+"ejemplo": "search for similar texts"
+},
+"video_monitos": {
+"descripcion": "Stick Figure Video: Create an animated MP4 video featuring stick figures (stick characters) that act out a story, a fable, or an explanation of a topic (economy, science, values, advice, a news item), with voice, dialogue, subtitles, sound effects, and music, in Spanish or English. For \"make a stick figure video,\" \"animation with stick figures that explains,\" \"animated cartoon,\" \"stick figure video.",
+"salida": "MP4 video path, one per story",
+"ejemplo": "Make a video of two little friends going to the beach."
+},
+"voz": {
+"descripcion": "Voice model (audio, spoken sound) of digits in English at 8 kHz: says, pronounces, or plays a requested digit, or listens to an audio and recognizes which digit was said.",
+"salida": "audios (float to 8 kHz, 0.6 s), or recognized digits",
+"ejemplo": "what number does this audio say"
+}
+}

@@ -1,0 +1,36 @@
+# Compatibility and roadmap
+
+**Available**: works after `setup`. **Optional**: off until you install or turn on what it needs;
+[models.md](models.md) has the steps. Everything below is checked by automated tests; the last column
+says what was also tried with the real models.
+
+| Capability | v0.1.0 | Notes and real checks |
+|---|---|---|
+| Linux x86_64, regular user, CPU | Available | Install, start, stop and uninstall tested in a fresh home folder |
+| GPU | Available | Vulkan: the same downloads for NVIDIA, AMD and Intel, with the CPU as fallback. Tested on one NVIDIA RTX 4060 Ti; AMD and Intel not tested |
+| Chat with a local GGUF model | Available | Bonsai 2 4B, 9B and 27B |
+| English and Spanish interface | Available | Some experts answer better in Spanish |
+| Conversations, notes, search, export, deletion | Available | |
+| History in memory only | Optional | `--no-history` |
+| Memory between conversations | Optional | Off until you turn it on |
+| Exact experts: calculator, units, dates, formulas, QR codes, formats | Available | |
+| Documents: read and create Word, PDF, Excel and PowerPoint | Available | PDF needs LibreOffice, Chrome or Chromium |
+| Compress and unpack files | Available | Needs `ffmpeg` for audio and video. No 7z or rar |
+| Games, simulations and web pages | Available | Use a 27B model for good results. Sprites, sounds and 3D models are optional downloads |
+| Voice: dictation, transcription, reading aloud, subtitles, dubbing | Optional | Tried with synthetic voices and public samples; continuous voice mode not tried with a real microphone |
+| Photos: read, describe, find, cut out, enlarge | Optional | A few real photos. Enlarges to Full HD, and from Full HD to 4K |
+| Draw and edit pictures | Optional | Bonsai Image: 1024 px in 6.9 s on the RTX 4060 Ti. An edit at 1360×768 took 17 s; it made the scene night with a moon as asked, but did not change the color of the lighthouse |
+| Stick figure videos | Optional | Backgrounds and objects tried with the real image engine |
+| Songs, radio spots and music videos | Optional | Tried with the real engine: a 49 s song in 55 s on the RTX 4060 Ti, up to 5.4 GiB of GPU memory. Music videos only with a simulated image engine |
+| Translation, summaries, data extraction, search in your documents | Optional | |
+| Places, Wikipedia, offline | Optional | Tried with the complete downloads |
+| Weather, exchange rates, news, web search, stocks | Optional | Off by default: they use the internet |
+| Run Python code | Optional | Off by default; needs `bubblewrap` |
+| API compatible with OpenAI | Available | On your computer only, with a key you create |
+| Make 3D models from a photo or a name | Optional | NVIDIA GPU only. Tried with the real model: from a photo in the chat, 108 s on the RTX 4060 Ti with the 27B chat model loaded, up to 1.8 GiB more of GPU memory. From a name: 145 s. Five new models for a game: 8.5 minutes; regional objects can come out generic |
+| Guided installation (`scripts/install`) | Available | Tried in a fresh home folder with spaces: 4B with vision, 27B (download interrupted and resumed), adding and removing photos, switching models, pictures and music with the real engines |
+| Remove a model's refusals (abliteration) | Optional, advanced | NVIDIA GPU. Tried with the scripts on Qwen3.5 0.8B: Heretic (30 trials, 789 s) and OBLITERATUS (147 s); both results answer correctly as Velanovus's chat model. Not yet installed through `scripts/install`; Qwen3.5 4B not tried with `--max-kl` |
+| PentAGI installer | Optional, advanced, **not tested** | Checked against its pinned source (v2.3.0), image digests and license, but never installed or started: no Docker on the test machine |
+| Windows, macOS, ARM, containers | Pending | Not tried |
+| Use from other devices or the internet | Not supported | Velanovus listens only on `127.0.0.1` |
+| Telemetry, accounts, bundled models | Excluded | |

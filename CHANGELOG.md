@@ -1,0 +1,104 @@
+# Changelog
+
+## v0.1.0
+
+First public release. / Primera versión pública.
+
+- Guided installation (`scripts/install`), in Spanish and English: recommends a model for your computer,
+  asks what you want and downloads it from its official sources. / Instalación guiada, en español e
+  inglés: recomienda un modelo para tu computadora, pregunta qué quieres y lo baja de sus fuentes oficiales.
+- Local chat in the browser with streaming answers and a Stop button, backed by your own
+  `llama-server` and GGUF model. Spanish and English interface.
+  / Chat local en el navegador con respuestas en streaming y botón Detener, usando tu propio
+  `llama-server` y modelo GGUF. Interfaz en español e inglés.
+- Answers formatted as Markdown (lists, code, tables, links) without running HTML from the model.
+  / Respuestas con formato Markdown (listas, código, tablas, enlaces) sin ejecutar HTML del modelo.
+- Notes: save answers or write your own; search, pin and edit them; *Use my notes* lets the
+  model answer from them and say which note it used. / Notas: guarda respuestas o escribe las
+  tuyas; búscalas, fíjalas y edítalas; *Usar mis notas* deja que el modelo responda con ellas.
+- Search conversations by title or content; light, dark or automatic theme.
+  / Buscar conversaciones por título o contenido; tema claro, oscuro o automático.
+- *Reason* button: the next message is answered after thinking (models with reasoning support).
+  / Botón *Razonar*: el siguiente mensaje se contesta pensando antes (modelos con razonamiento).
+- Program experts the model calls as tools: calculator, units, dates, exact sum, average,
+  sort, Collatz; a rules router offers only the ones that fit each message.
+  / Expertos de programa que el modelo usa como herramientas: calculadora, unidades, fechas,
+  suma exacta, promedio, ordenar, Collatz; un enrutador por reglas ofrece solo los que aplican.
+- Attach text files (📎 or drag and drop); they stay with the conversation. / Adjunta
+  archivos de texto (📎 o arrastrándolos); se quedan con la conversación.
+- Python experts, installed by `setup` with packages pinned by SHA-256: read and create Word, PDF,
+  Excel and PowerPoint; QR codes, formulas and file formats. / Expertos en Python, instalados por
+  `setup` con paquetes fijados por SHA-256: leen y crean Word, PDF, Excel y PowerPoint; códigos QR,
+  fórmulas y formatos de archivo.
+- Games, simulations and web pages that run inside the chat, in a sandbox without network.
+  / Juegos, simulaciones y páginas web que corren dentro del chat, aislados y sin red.
+- Local API compatible with OpenAI, with your own key. / API local compatible con OpenAI, con tu
+  propia llave.
+- Images for vision models (`setup --mmproj`): attach photos or screenshots and ask about them; the
+  chat model answers. Tested with Bonsai 2 4B and Bonsai 2.5 27B. / Imágenes para modelos con visión:
+  adjunta fotos o capturas y pregunta; responde el modelo de chat. Probado con Bonsai 2 4B y 2.5 27B.
+- Audio and voice on the CPU (`scripts/models get futo_es kokoro …`): dictation, voice mode,
+  transcripts, subtitles, cutting clips by what is said, who speaks and when, spoken language,
+  sounds, noise removal and answers read aloud. / Audio y voz en la CPU: dictado, modo voz,
+  transcripción, subtítulos, recortes por lo que se dice, quién habla y cuándo, idioma hablado,
+  sonidos, limpieza de ruido y lectura en voz alta.
+- GPU used by itself when there is one (Vulkan: NVIDIA, AMD, Intel), CPU otherwise, with the
+  same downloads; recipe for the 27B model. / La GPU se usa sola cuando existe (Vulkan) y si
+  no, la CPU, con las mismas descargas; receta del modelo de 27B.
+- Photos (`scripts/models get ocr describe …`): read text, describe, find and outline objects,
+  find faces without identifying them, remove the background, enlarge to Full HD or 4K, depth, and
+  search photos by what they show. / Fotos: leer texto, describir, encontrar y recortar
+  objetos, ubicar rostros sin identificarlos, quitar el fondo, ampliar a Full HD o 4K, profundidad
+  y buscar fotos por lo que muestran.
+- Separate the voice, drums, bass and other instruments of a song (`scripts/models get
+  separa_musica`). / Separar la voz, batería, bajo y otros instrumentos de una canción.
+- Translate (Spanish ↔ English locally, other languages with the chat model), translated
+  subtitles, dubbing, extract names and data from a text, and ask your attached documents.
+  / Traducir (español ↔ inglés en local, otros idiomas con el modelo de chat), subtítulos
+  traducidos, doblaje, sacar nombres y datos de un texto, y preguntar a tus documentos adjuntos.
+- Places, distances and Wikipedia without internet (`scripts/models get lugares wikipedia_es`).
+  / Lugares, distancias y Wikipedia sin internet.
+- Optional, off by default (`setup --internet`): weather, exchange rates, news, web search with
+  your own SearXNG and stocks with your own Finnhub key. / Opcional, apagado por defecto: clima,
+  tipo de cambio, noticias, búsqueda web con tu SearXNG y acciones con tu llave de Finnhub.
+- Stick figure videos from a story or a topic (`scripts/models get monitos`): script, voices,
+  subtitles, music and sounds, horizontal or vertical. Your image engine draws the scenes.
+  / Videos de monitos a partir de una historia o un tema: guion, voces, subtítulos, música y
+  sonidos, horizontales o verticales. Los escenarios los dibuja tu motor de imágenes.
+- Social kit for any video: cover pictures, texts to copy, subtitles, vertical cut and a .zip.
+  / Kit para redes de cualquier video: portadas, textos, subtítulos, corte vertical y un .zip.
+- Draw and edit pictures (`setup --image-engine …`): Bonsai Image on stable-diffusion.cpp, with
+  progress and stop. / Dibuja y edita imágenes: Bonsai Image con stable-diffusion.cpp, con
+  avance y botón para detener.
+- Optional memory, off by default: facts you state about yourself are remembered across
+  chats; view and forget them. / Memoria opcional, apagada por defecto: recuerda lo que
+  dices de ti entre chats; puedes verla y olvidar datos.
+- Optional songs with ACE Music (https://acemusic.ai): lyrics, singing, instrumentals, radio spots, music videos with
+  karaoke and a stick figure band. / Canciones opcionales con ACE Music (https://acemusic.ai): letra, voz,
+  instrumentales, perifoneo, videos musicales con karaoke y una banda de monitos.
+- Optional 3D models from a photo or a name with Idol (`scripts/setup-3d`, NVIDIA GPU; DINOv3 license
+  from Meta). / Modelos 3D opcionales desde una foto o un nombre con Idol (GPU NVIDIA; licencia de
+  DINOv3 de Meta).
+- Advanced and optional: remove a model's refusals (abliteration) with Heretic or OBLITERATUS,
+  separate AGPL-3.0 programs downloaded apart (`scripts/setup-ablitera`, `scripts/ablitera`); the
+  result is a GGUF for Velanovus. / Avanzado y opcional: quitar las negativas de un modelo con
+  Heretic u OBLITERATUS, programas AGPL-3.0 que se bajan aparte; el resultado es un GGUF.
+- Advanced and optional: PentAGI installer (`scripts/setup-pentagi`), only for systems you are
+  authorized to test; needs Docker, and one of its containers is equivalent to root. / Avanzado y
+  opcional: instalador de PentAGI, solo para sistemas con autorización; necesita Docker y uno de
+  sus contenedores equivale a root.
+- Compress and unpack files in the chat: images, audio and video to small modern formats, the
+  rest to zip or tar.xz; unpacking refuses unsafe paths, links and zip bombs. / Comprime y
+  descomprime archivos en el chat: imágenes, audio y video a formatos modernos, lo demás a zip
+  o tar.xz; al descomprimir rechaza rutas inseguras, enlaces y bombas de compresión.
+- Conversation history on disk or memory-only (`--no-history`); delete one or all
+  conversations; export your data. / Historial en disco o solo en memoria; borrar una o todas
+  las conversaciones; exportar tus datos.
+- Listens only on `127.0.0.1`; the model server gets a random key on each start.
+  / Escucha solo en `127.0.0.1`; el servidor del modelo recibe una clave aleatoria en cada arranque.
+- Scripts: `doctor`, `setup`, `start`, `stop`, `status`, `smoke`, `uninstall`.
+- Release archives: Linux x86_64 binary and source, with `SHA256SUMS`.
+  / Paquetes: binario Linux x86_64 y código fuente, con `SHA256SUMS`.
+
+Not included yet: Windows, macOS and ARM.
+See `docs/compatibility.md`. / Aún no incluido: Windows, macOS y ARM. Ver `docs/compatibility.md`.

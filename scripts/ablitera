@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Usage: scripts/ablitera [--engine heretic|obliteratus] [--model ID|DIR] [options]
+#
+# Removes the refusal behavior (abliterates) of a Hugging Face model in Safetensors
+# format, using OBLITERATUS or heretic (installed by ./scripts/setup-ablitera), and
+# converts the result to GGUF for Velanovus.
+#
+#   --list-models              suggested models that fit an 8 GB card with --quantization 4bit
+#   --engine NAME              heretic (default) or obliteratus; OBLITERATUS needs --quantization none on Qwen3.5
+#   --model ID|DIR             Hugging Face ID or local Safetensors folder (default Qwen/Qwen3.5-4B)
+#   --output DIR               output folder (default ~/.local/share/velanovus/ablitera/out/...)
+#   --quantization 4bit|8bit|none   how the engine loads the model (default 4bit, for 8 GB cards)
+#   --method NAME              OBLITERATUS method (default advanced)
+#   --trials N                 heretic optimization trials (default 100)
+#   --max-kl X                 heretic: export the edit with fewest refusals whose KL divergence
+#                              (damage to the model) is at most X (default 0.5)
+#   --quant N                  final GGUF type: Q4_K_M (default), Q5_K_M, Q6_K, Q8_0, Q4_0, Q3_K_M, f16
+#   --keep-intermediate        keep the intermediate f16 GGUF
+#
+# GGUF input is rejected: heretic and OBLITERATUS edit Safetensors weights. The default
+# Bonsai 2 4B model is published only as a ternary GGUF, so it cannot be abliterated.
+# Needs ./scripts/setup-ablitera first, and free disk for about 3.4 times the model size.
+# Exit codes: 0 ok, 1 failure, 2 invalid usage or configuration.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; esac
+py=$(command -v python3 || true)
+[[ -n $py ]] || die "python3 is required" 2
+exec "$py" "$VN_ROOT/expertos/ablitera/motor.py" "$@"

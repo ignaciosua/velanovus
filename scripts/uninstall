@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Usage: scripts/uninstall
+#
+# Stops Velanovus and removes the installed binary, the Python worker venv and runtime files
+# (run.json and logs). Keeps your conversations (data_dir) and local.json,
+# and prints the exact commands to delete them too if you want.
+#
+# Exit codes: 0 done, 1 failure.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; "") ;; *) die "unknown option: $1" 2 ;; esac
+
+data_dir="" model="" llama=""
+if [[ -x $VN_BIN && -f $CONFIG_PATH ]] && out=$("$VN_BIN" -config "$CONFIG_PATH" -config-values 2>/dev/null); then
+  data_dir=$(sed -n 's/^data_dir=//p' <<<"$out")
+  model=$(sed -n 's/^model_path=//p' <<<"$out")
+  llama=$(sed -n 's/^llama_server=//p' <<<"$out")
+fi
+
+"$VN_ROOT/scripts/stop"
+rm -f "$VN_BIN"
+rmdir "$(dirname "$VN_BIN")" 2>/dev/null || true
+rm -rf "$DATA_HOME/worker" "$DATA_HOME/tresd" "$DATA_HOME/expertos"   # Python experts: packages and code, no user data
+rm -f "$RUN_JSON" "$API_LOG" "$API_LOG.1" "$STATE_DIR/llama-server.log" "$STATE_DIR/llama-server.log.1" "$STATE_DIR/worker.log" "$STATE_DIR/worker.log.1"
+rmdir "$STATE_DIR" 2>/dev/null || true
+echo "removed the binary and runtime files"
+
+echo
+echo "Kept (delete manually only if you want):"
+[[ -n $data_dir ]] && printf '  conversations: rm -rf -- "%s"\n' "$data_dir"
+printf '  config:        rm -f -- "%s"\n' "$CONFIG_PATH"
+[[ -n $model ]] && printf '  model file:    rm -f -- "%s"   (only if no other program uses it)\n' "$model"
+[[ -n $llama ]] && printf '  llama.cpp:     the folder that contains "%s" (if you extracted it only for Velanovus)\n' "$llama"
+[[ -d $DATA_HOME/models ]] && printf '  expert models: rm -rf -- "%s"\n' "$DATA_HOME/models"
+[[ -d $DATA_HOME/ablitera ]] && printf '  abliteration tools and outputs: rm -rf -- "%s"\n' "$DATA_HOME/ablitera"
+[[ -d $DATA_HOME/pentagi ]] && printf '  PentAGI source and .env: rm -rf -- "%s" (stop and remove its containers/volumes with "docker compose" first)\n' "$DATA_HOME/pentagi"
+command -v go >/dev/null && echo "  Go build cache (only if you used setup --build): go clean -cache"
+echo "  browser data:  clear site data for http://127.0.0.1 in your browser settings"
+echo "To keep a copy of your conversations, export them from the interface before deleting data_dir."

@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup-pentagi [--start | --stop]
+#
+# Optional: installs PentAGI (Penetration testing Artificial General Intelligence), a
+# separate MIT-licensed platform for autonomous penetration testing, under
+# $XDG_DATA_HOME/velanovus/pentagi. Velanovus does not use it and it is not part of
+# Velanovus. Use it only against systems you are authorized to test.
+#
+# One of its containers runs as root and controls Docker, which is the same as being root
+# on this computer. Install it only on a machine you can afford to expose to that.
+#
+# Needs Docker and Docker Compose, which you install yourself (this script never uses
+# sudo), at least 4 GB RAM, 20 GB of free disk and internet to download images. It
+# fetches the pinned release v2.3.0 (commit bfe9bf15a5748c71d265cad6c1ef8eab293ce98b)
+# from the official repository.
+#
+#   --start    after installing, run 'docker compose up -d' (downloads images)
+#   --stop     stop the containers (keeps flows and data)
+#   -h, --help show this help
+#
+# First run creates .env from .env.example: edit it and set at least one LLM provider
+# key (or your own OpenAI-compatible / Ollama endpoint) before --start. The web
+# interface listens on https://127.0.0.1:8443 by default.
+# Exit codes: 0 ok, 1 failure, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+start=0 stop=0
+while (($#)); do
+  case $1 in
+    --start) start=1; shift ;;
+    --stop) stop=1; shift ;;
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+done
+[[ $start == 1 && $stop == 1 ]] && die "use --start or --stop, not both" 2
+
+PDIR="$DATA_HOME/pentagi"
+SRC="$PDIR/src"
+COMMIT=bfe9bf15a5748c71d265cad6c1ef8eab293ce98b
+
+need_docker() {
+  command -v docker >/dev/null ||
+    die "Docker is required and is not installed. Install Docker Engine and the Compose plugin yourself (https://docs.docker.com/engine/install/); Velanovus never uses sudo." 1
+  docker compose version >/dev/null 2>&1 ||
+    die "the Docker Compose plugin is required (the 'docker compose' command); see https://docs.docker.com/compose/install/" 1
+  docker info >/dev/null 2>&1 ||
+    die "cannot talk to the Docker daemon: start it and make sure your user can use it (add yourself to the docker group; docker group access is root-equivalent, so only on machines you control)" 1
+}
+compose() {
+  docker compose --env-file "$PDIR/.env" --project-directory "$PDIR" -f "$SRC/docker-compose.yml" "$@"
+}
+
+need_docker
+if [[ $stop == 1 ]]; then
+  [[ -f $SRC/docker-compose.yml && -f $PDIR/.env ]] || die "PentAGI is not installed in $PDIR" 1
+  compose down || die "docker compose down failed" 1
+  echo "PentAGI stopped (flows and data are kept)."
+  exit 0
+fi
+
+command -v git >/dev/null || die "git is required to fetch PentAGI's source" 2
+mkdir -p "$PDIR"
+free=$(df -Pk "$PDIR" | awk 'NR==2 { print int($4 / 1048576) }')
+((free >= 20)) || die "not enough free disk in $PDIR: PentAGI needs 20 GiB, $free available" 1
+
+if [[ ! -f $SRC/.velanovus-commit || "$(cat "$SRC/.velanovus-commit" 2>/dev/null)" != "$COMMIT" || ! -f $SRC/docker-compose.yml ]]; then
+  echo "fetching PentAGI at $COMMIT ..."
+  rm -rf "$SRC.new"
+  mkdir -p "$SRC.new"
+  git -C "$SRC.new" init -q
+  git -C "$SRC.new" fetch -q --depth 1 https://github.com/vxcontrol/pentagi.git "$COMMIT" ||
+    { rm -rf "$SRC.new"; die "could not fetch PentAGI at $COMMIT (network?)" 1; }
+  git -C "$SRC.new" checkout -q FETCH_HEAD || { rm -rf "$SRC.new"; die "could not check out PentAGI" 1; }
+  echo "$COMMIT" >"$SRC.new/.velanovus-commit"
+  rm -rf "$SRC"
+  mv "$SRC.new" "$SRC"
+fi
+
+# docker-compose.yml mounts these files relative to the project directory; Docker
+# creates a directory if a mount source is missing, so copy them next to .env.
+for pair in custom-openai.provider.yml:example.custom.provider.yml \
+            ollama-llama318b.provider.yml:example.ollama.provider.yml \
+            bedrock.provider.yml:example.bedrock.provider.yml; do
+  srcf=${pair%%:*}; dstf=${pair#*:}
+  [[ -f $PDIR/$dstf ]] || cp "$SRC/examples/configs/$srcf" "$PDIR/$dstf"
+done
+if [[ ! -f $PDIR/.env ]]; then
+  # The example uses "latest" images and well-known passwords: pin the first, randomize the second.
+  secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+  scraper=$(secret)
+  sed -e "s|^PENTAGI_IMAGE=.*|PENTAGI_IMAGE=vxcontrol/pentagi@sha256:03ff1a782a9b87a90375d898789934687cc9256edf3e87e7748eaaa6b1f49d27|" \
+    -e "s|^PGVECTOR_IMAGE=.*|PGVECTOR_IMAGE=vxcontrol/pgvector@sha256:09afd689127bdb42319a133b2ef7cd4318b7ebda58412644975d6eacd2367fb0|" \
+    -e "s|^SCRAPER_IMAGE=.*|SCRAPER_IMAGE=vxcontrol/scraper@sha256:679cc9317b40336c826444d2dbb0782de895dbcdd7421729bb8e6c651603c742|" \
+    -e "s|^COOKIE_SIGNING_SALT=.*|COOKIE_SIGNING_SALT=$(secret)|" \
+    -e "s|^PENTAGI_POSTGRES_PASSWORD=.*|PENTAGI_POSTGRES_PASSWORD=$(secret)|" \
+    -e "s|^NEO4J_PASSWORD=.*|NEO4J_PASSWORD=$(secret)|" \
+    -e "s|^LOCAL_SCRAPER_PASSWORD=.*|LOCAL_SCRAPER_PASSWORD=$scraper|" \
+    -e "s|^SCRAPER_PRIVATE_URL=.*|SCRAPER_PRIVATE_URL=https://someuser:$scraper@scraper/|" \
+    "$SRC/.env.example" >"$PDIR/.env.new"
+  ! grep -qE '^(PENTAGI|PGVECTOR|SCRAPER)_IMAGE=.*:latest|^(COOKIE_SIGNING_SALT=salt|PENTAGI_POSTGRES_PASSWORD=postgres|LOCAL_SCRAPER_PASSWORD=somepass)' "$PDIR/.env.new" ||
+    die "could not replace the default passwords or images in $PDIR/.env.new" 1
+  mv "$PDIR/.env.new" "$PDIR/.env"
+  echo "created $PDIR/.env with random passwords and pinned images"
+fi
+if [[ $start == 0 ]]; then
+  echo "PentAGI source is in $SRC"
+  echo "Next: edit $PDIR/.env and set at least one LLM provider key (or your own Ollama / OpenAI-compatible endpoint)."
+  echo "Then: ./scripts/setup-pentagi --start   (downloads the Docker images; web UI at https://127.0.0.1:8443)"
+  exit 0
+fi
+compose up -d || die "docker compose up failed (see above)" 1
+port=$(sed -n 's/^PENTAGI_LISTEN_PORT=//p' "$PDIR/.env" | tail -n1)
+echo "PentAGI started. Web interface: https://127.0.0.1:${port:-8443}"
+echo "The browser warns about its self-signed certificate. First login: admin@pentagi.com / admin. Change that password right away."
+echo "Stop it with: ./scripts/setup-pentagi --stop"

@@ -1,0 +1,17 @@
+{
+ "escríbeme a ana@example.com": "escríbeme a [correo]",
+ "mi cel es 55 1234 5678": "mi cel es [teléfono]",
+ "llama al +52 (33) 1234-5678 mañana": "llama al [teléfono] mañana",
+ "CURP GODE561231HDFRRN09": "CURP [CURP]",
+ "RFC GODE561231AB1 para la factura": "RFC [RFC] para la factura",
+ "tarjeta 4111 1111 1111 1111": "tarjeta [número de cuenta]",
+ "CLABE 012180001234567891": "CLABE [número de cuenta]",
+ "vivo en Calle Reforma 123, Col. Juárez": "vivo en [dirección], [colonia]",
+ "C.P. 06600": "[código postal]",
+ "mi ip es 189.203.4.10": "mi ip es [IP]",
+ "me llamo Ana": "me llamo Ana",
+ "el 2026-11-17 a las 21:41 costó 4789.5 USD": "el 2026-11-17 a las 21:41 costó 4789.5 USD",
+ "traduce el texto al inglés": "traduce el texto al inglés",
+ "/v1/archivos/u3f9a0c1d2e3b4a59/entrada/x.png": "/v1/archivos/u3f9a0c1d2e3b4a59/entrada/x.png",
+ "Traceback: File x.py, ValueError: no encontré 'ana@x.mx' ni 5512345678": "Traceback: File x.py, ValueError: no encontré '[correo]' ni [teléfono]"
+}

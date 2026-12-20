@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup-3d [--accept-license] [--python PATH]
+#
+# Installs everything the 3D models need, without any account: the models
+# (6.2 GiB) and PyTorch with its NVIDIA libraries, in their
+# own environment (about 7.5 GB in $XDG_DATA_HOME/velanovus/tresd). The rest of
+# Velanovus does not use it. Every package is checked against its pinned SHA-256.
+# Needs an NVIDIA GPU and Python 3.12-3.14.
+# One of the models, DINOv3 by Meta, has its own license: it asks you to accept
+# it, or pass --accept-license.
+#
+# Exit codes: 0 ok, 1 installation failed, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+python="" accept=0
+while (($#)); do
+  case $1 in
+    -h|--help) help_from_header; exit 0 ;;
+    --accept-license) accept=1; shift ;;
+    --python) python=${2:-}; [[ -n $python ]] || die "--python needs a path" 2; shift 2 ;;
+    *) die "unknown option: $1" 2 ;;
+  esac
+done
+# by default, the Python that setup used for the experts
+[[ -n $python ]] || python=$(readlink -f "$DATA_HOME/worker/bin/python" 2>/dev/null || command -v python3) || die "python3 not found; pass --python PATH" 2
+pyver=$("$python" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])') || die "$python does not run" 2
+case $pyver in 3.12|3.13|3.14) ;; *) die "needs Python 3.12-3.14 (found $pyver); pass --python PATH" 2 ;; esac
+"$python" -I -c 'import venv, ensurepip' 2>/dev/null || die "$python cannot create virtual environments; install it with: sudo apt install python$pyver-venv (or pass another --python)" 2
+
+[[ -x $DATA_HOME/worker/bin/python ]] || die "the experts are not installed. Run ./scripts/setup first." 1
+if [[ $accept == 0 && ! -f $DATA_HOME/models/dinov3/model.safetensors ]]; then
+  echo "3D models use DINOv3 by Meta, which is free but not open source. Its license:"
+  echo "  https://huggingface.co/timm/vit_huge_plus_patch16_dinov3.lvd1689m/blob/main/LICENSE.md"
+  echo "Among other things, it forbids military and weapons uses."
+  [[ -t 0 ]] || die "read it and run this again with --accept-license" 2
+  read -rp "Do you accept it? [y/N] " r
+  [[ $r == [yYsS]* ]] || die "not accepted; nothing was installed" 1
+fi
+
+venv="$DATA_HOME/tresd"
+req="$VN_ROOT/expertos/tresd/requirements.txt"
+want=$(sha256sum "$req" | cut -d' ' -f1)
+if [[ -x $venv/bin/python && $(cat "$venv/.requirements.sha256" 2>/dev/null) == "$want" ]]; then
+  echo "already installed in $venv"
+else
+  mkdir -p "$DATA_HOME"
+  free=$(df -Pk "$DATA_HOME" | awk 'NR==2 { print int($4 / 1048576) }')
+  ((free >= 18)) || die "not enough free disk in $DATA_HOME: needs 18 GiB, $free available" 1
+  echo "installing PyTorch and the 3D packages in $venv (about 3 GB to download) ..."
+  rm -rf "$venv.new"
+  mkdir -p "$venv.new/tmp"
+  "$python" -I -m venv "$venv.new" || die "could not create the venv" 1
+  TMPDIR="$venv.new/tmp" "$venv.new/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input --no-cache-dir \
+    --require-hashes --only-binary :all: --no-deps --extra-index-url https://download.pytorch.org/whl/cu128 -r "$req" ||
+    { rm -rf "$venv.new"; die "pip install failed (network? see above)" 1; }
+  rm -rf "$venv.new/tmp"
+  echo "$want" >"$venv.new/.requirements.sha256"
+  rm -rf "$venv"
+  mv "$venv.new" "$venv"
+fi
+"$venv/bin/python" -I -c 'import torch, sys; sys.exit(not torch.cuda.is_available())' ||
+  echo "warning: PyTorch does not see an NVIDIA GPU; 3D models will not work until it does" >&2
+PYTHONDONTWRITEBYTECODE=1 "$venv/bin/python" "$VN_ROOT/expertos/tresd/motor.py" --prueba || die "the 3D self-check failed" 1
+"$VN_ROOT/scripts/models" get idol dinov3 || exit 1
+echo "3D models are ready."

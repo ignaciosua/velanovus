@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Usage: scripts/doctor [--configured]
+#
+# Checks this machine for Velanovus. With --configured it also validates
+# local.json, runs `llama-server --version` (detects missing .so libraries and
+# SIGILL on CPUs without required instructions), and checks the model file
+# and data directory permissions. Read-only: changes nothing.
+#
+# Exit codes: 0 no failures (warnings allowed), 1 at least one failure, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+configured=0
+case ${1:-} in
+  -h|--help) help_from_header; exit 0 ;;
+  --configured) configured=1 ;;
+  "") ;;
+  *) die "unknown option: $1" 2 ;;
+esac
+
+fails=0
+ok() { printf '[ok]   %s\n' "$1"; }
+warn() { printf '[warn] %s\n' "$1"; }
+bad() { printf '[fail] %s\n' "$1"; fails=$((fails + 1)); }
+gib() { awk -v k="$1" 'BEGIN { printf "%.1f GiB", k / 1048576 }'; }
+
+# --- system ---
+[[ $(uname -s) == Linux ]] && ok "Linux" || bad "unsupported OS $(uname -s) (v0.1.0 supports Linux)"
+[[ $(uname -m) == x86_64 ]] && ok "x86_64" || bad "unsupported architecture $(uname -m) (v0.1.0 supports x86_64)"
+[[ $(id -u) != 0 ]] && ok "running as a regular user" || warn "running as root is not needed nor recommended"
+for t in bash curl; do command -v "$t" >/dev/null && ok "$t found" || bad "$t is required"; done
+for t in git go; do command -v "$t" >/dev/null && ok "$t found (only needed for --build)" || warn "$t not found (only needed for setup --build)"; done
+
+command -v ffmpeg >/dev/null && ok "ffmpeg found" || warn "ffmpeg not found: needed for audio and video (Ubuntu: sudo apt install ffmpeg)"
+browser=""
+for b in "${VELANOVUS_CHROME:-}" google-chrome-stable google-chrome chromium chromium-browser microsoft-edge-stable brave-browser; do
+  [[ -n $b ]] && command -v "$b" >/dev/null && { browser=$b; break; }
+done
+[[ -n $browser ]] && ok "browser for 3D video: $browser" || warn "Chrome or Chromium not found: needed only to save 3D scenes as video"
+
+gpus=(/dev/nvidia[0-9]* /dev/dri/renderD*)
+if [[ -e ${gpus[0]} || -e ${gpus[-1]} ]]; then
+  if [[ $(ldconfig -p 2>/dev/null) == *libvulkan.so.1* ]]; then ok "GPU found, with Vulkan: the recommended builds use it by themselves"
+  else warn "GPU found but not Vulkan: everything runs on the CPU until you install it (Ubuntu: sudo apt install libvulkan1 mesa-vulkan-drivers, or NVIDIA's own driver)"
+  fi
+else
+  ok "no GPU found: everything runs on the CPU"
+fi
+
+mem=$(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo)
+((mem >= 1048576)) && ok "available memory $(gib "$mem")" || warn "available memory $(gib "$mem"): small models only; see docs/models.md"
+grep -qw avx2 /proc/cpuinfo && ok "CPU supports AVX2" || warn "CPU without AVX2: prebuilt llama-server may crash (SIGILL); build llama.cpp for this CPU"
+
+probe=$DATA_HOME
+while [[ ! -d $probe ]]; do probe=$(dirname "$probe"); done
+free=$(df -Pk "$probe" | awk 'NR == 2 { print $4 }')
+((free >= 2097152)) && ok "free disk $(gib "$free") at $probe" || warn "free disk $(gib "$free") at $probe (models need room)"
+
+for v in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy; do
+  [[ -n ${!v:-} ]] && warn "$v is set: Velanovus and these scripts ignore proxies for 127.0.0.1"
+done
+
+# --- ports ---
+listen=127.0.0.1:8090 model_url=http://127.0.0.1:8098 manage=true
+if [[ -x $VN_BIN && -f $CONFIG_PATH ]] && out=$("$VN_BIN" -config "$CONFIG_PATH" -config-values 2>/dev/null); then
+  listen=$(sed -n 's/^listen=//p' <<<"$out")
+  model_url=$(sed -n 's/^model_url=//p' <<<"$out")
+  manage=$(sed -n 's/^manage_model_server=//p' <<<"$out")
+fi
+ours=0
+running_verified && ours=1
+reconf=""
+[[ -f $CONFIG_PATH ]] && reconf=" --reconfigure"
+for role in web model; do
+  if [[ $role == web ]]; then p=$(port_of "$listen") flag="--listen 127.0.0.1:<free port>"
+  else p=$(port_of "$model_url") flag="--model-url http://127.0.0.1:<free port>"
+  fi
+  if ! port_in_use "$p"; then ok "$role port $p free"
+  elif [[ $ours == 1 ]]; then ok "$role port $p in use by the running Velanovus"
+  elif [[ $role == model && $manage == false ]]; then ok "model port $p in use (external model server expected)"
+  else bad "$role port $p is in use by another program; do not stop it, pick another port: ./scripts/setup$reconf $flag"
+  fi
+done
+
+# --- configuration ---
+if [[ $configured == 1 ]]; then
+  if [[ ! -x $VN_BIN ]]; then
+    bad "velanovus not installed at $VN_BIN (run ./scripts/setup)"
+  elif ! msg=$("$VN_BIN" -config "$CONFIG_PATH" -check-config 2>&1); then
+    bad "configuration: ${msg#velanovus: }"
+  else
+    ok "velanovus $("$VN_BIN" -version | awk '{ print $2 }') and $CONFIG_PATH valid"
+    load_config
+    if [[ $CFG_manage_model_server == true ]]; then
+      rc=0
+      vout=$(timeout 20 "$CFG_llama_server" --version 2>&1) || rc=$?
+      if ((rc == 0)); then ok "llama-server runs ($(grep -m1 -i version <<<"$vout" | tr -s ' '))"
+      elif ((rc == 132)); then bad "llama-server crashed with SIGILL: CPU lacks instructions it was built for; use a build for this CPU"
+      elif grep -q 'error while loading shared libraries' <<<"$vout"; then bad "llama-server is missing shared libraries (.so); keep the files from its release archive next to it"
+      elif ((rc == 124)); then bad "llama-server --version timed out"
+      else bad "llama-server --version failed (exit $rc)"
+      fi
+      if ((rc == 0)); then
+        gpu=$(timeout 20 "$CFG_llama_server" --list-devices 2>/dev/null | awk '/^Available devices/ { f = 1 } f && !n && /^ +[A-Za-z]+[0-9]+:/ { sub(/^ */, ""); print; n = 1 }' || true)
+        if [[ -n $gpu ]]; then ok "chat model runs on the GPU: $gpu"
+        elif [[ -e ${gpus[0]} || -e ${gpus[-1]} ]]; then warn "chat model runs on the CPU: this llama-server does not see the GPU; the Vulkan build is several times faster (docs/models.md)"
+        else ok "chat model runs on the CPU"
+        fi
+      fi
+      if [[ -r $CFG_model_path ]]; then ok "model readable ($(du -h "$CFG_model_path" | cut -f1))"
+      else bad "model not readable: $CFG_model_path"
+      fi
+      if [[ -n ${CFG_mmproj:-} ]]; then
+        if [[ -r $CFG_mmproj ]]; then ok "vision projector readable: images go to the model"
+        else bad "vision projector not readable: $CFG_mmproj (fix it or ./scripts/setup --reconfigure --no-mmproj)"
+        fi
+      fi
+    else
+      code=$(CURL_TIMEOUT=3 vcurl -o /dev/null -w '%{http_code}' "$CFG_model_url/health" 2>/dev/null || true)
+      [[ $code == 200 ]] && ok "external model server ready" || warn "external model server at $CFG_model_url not ready (HTTP ${code:-none})"
+    fi
+    if [[ -n ${CFG_worker_python:-} ]]; then
+      if wv=$("$CFG_worker_python" -I -c 'import sys, pypdfium2, docx, openpyxl, pptx, bs4, sympy, cv2, PIL, numpy, soundfile, onnxruntime, tokenizers; print(sys.version.split()[0])' 2>/dev/null); then
+        ok "Python experts ready (Python $wv)"
+      else
+        bad "Python experts at $CFG_worker_python are missing or incomplete; run ./scripts/setup again"
+      fi
+      if [[ $CFG_execute_code == true ]]; then
+        if bwrap --ro-bind / / --unshare-all true 2>/dev/null; then ok "bubblewrap works: code runs isolated"
+        else bad "execute_code needs a working bubblewrap (bwrap); install it or ./scripts/setup --reconfigure --no-execute-code"
+        fi
+      fi
+    fi
+    if [[ -n ${CFG_tts_model:-} ]]; then
+      if [[ -r $CFG_tts_model && -r $CFG_tts_mmproj ]]; then ok "voice model readable: answers can be read aloud"
+      else bad "voice model not readable: $CFG_tts_model, $CFG_tts_mmproj (fix it or ./scripts/setup --reconfigure --no-tts)"
+      fi
+    fi
+    if [[ -n ${CFG_image_engine:-} ]]; then
+      if [[ ! -r $CFG_image_model || ! -r $CFG_image_vae || ! -r $CFG_image_text_model ]]; then bad "image files not readable: $CFG_image_model, $CFG_image_vae, $CFG_image_text_model (fix them or ./scripts/setup --reconfigure --no-images)"
+      elif LD_LIBRARY_PATH=$(dirname "$CFG_image_engine") "$CFG_image_engine" --version >/dev/null 2>&1; then ok "image engine runs: pictures can be drawn"
+      else bad "image engine does not run: $CFG_image_engine (extract the whole zip, chmod +x sd-cli; docs/models.md)"
+      fi
+    fi
+    if [[ -n ${CFG_music_engine:-} ]]; then
+      if LD_LIBRARY_PATH=$(dirname "$CFG_music_engine") "$CFG_music_engine" --version >/dev/null 2>&1; then ok "music engine runs: songs with ACE Music (https://acemusic.ai)"
+      else bad "music engine does not run: $CFG_music_engine (extract the whole archive; docs/models.md)"
+      fi
+    fi
+    if [[ -d $CFG_data_dir ]]; then
+      [[ $(stat -c %a "$CFG_data_dir") == 700 ]] && ok "data_dir private (0700)" || bad "data_dir permissions are $(stat -c %a "$CFG_data_dir"); run: chmod 700 \"$CFG_data_dir\""
+    else
+      ok "data_dir will be created at first start"
+    fi
+  fi
+fi
+
+((fails == 0)) && echo "doctor: no failures" || echo "doctor: $fails failure(s)"
+((fails == 0))

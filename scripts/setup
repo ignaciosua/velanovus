@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup (--binary PATH | --build) [options]
+#
+# Installs the velanovus binary to $XDG_DATA_HOME/velanovus/bin and writes
+# $XDG_CONFIG_HOME/velanovus/local.json. Safe to re-run: identical options keep
+# the existing config and data; different values need --reconfigure.
+#
+#   --binary PATH             install a prebuilt binary (release archive)
+#   --build                   build from this checkout (needs Go)
+#   --lang auto|es|en         default interface language
+#   --model PATH              chat model (.gguf)
+#   --llama-server PATH       llama-server executable
+#   --model-url URL           model server URL (default http://127.0.0.1:8098)
+#   --no-manage-model-server  use an already running llama-server at --model-url
+#   --mmproj PATH             vision projector (.gguf) that matches --model: the model then
+#                             sees attached images (docs/models.md); --no-mmproj removes it
+#   --listen ADDR             web address (default 127.0.0.1:8090)
+#   --data-dir PATH           where conversations are stored
+#   --history | --no-history  keep conversations on disk (default) or only in memory
+#   --context N               tokens each conversation can use (default 12288)
+#   --threads N               CPU threads for llama-server (0 = automatic)
+#   --no-experts              do not install the Python experts (chat only)
+#   --execute-code            let the chat run Python code in a sandbox without network (needs bubblewrap);
+#                             --no-execute-code turns it off (default)
+#   --internet                let the weather, exchange rate and news experts download public data;
+#                             --no-internet turns it off (default). docs/privacy.md says what is sent
+#   --search-url URL          your SearXNG server, for web searches (needs --internet)
+#   --finnhub-key-file PATH   file with your own finnhub.io key, for stock prices (needs --internet)
+#   --tts-model PATH          Kokoro voice model (.gguf) to read answers aloud, together with
+#   --tts-mmproj PATH         its voices file (docs/models.md); --no-tts removes both
+#   --image-engine PATH       sd-cli from stable-diffusion.cpp, to draw and edit pictures, together with
+#   --image-model PATH        the image model,
+#   --image-vae PATH          its decoder (VAE)
+#   --image-text-model PATH   and its text model (docs/models.md); --no-images removes all four
+#   --music-engine PATH       audiocpp_cli from audio.cpp, to compose songs with ACE Music (https://acemusic.ai),
+#                             together with "scripts/models get musica" (docs/models.md); --no-music removes it
+#   --image-size N            side of a square picture in pixels, 256-1536 (default 0: 1024 on a GPU, 512 on the CPU)
+#   --python PATH             Python 3.12-3.14 used to create the experts' venv (default python3)
+#   --config PATH             config file location
+#   --reconfigure             allow changing an existing config
+#   --non-interactive         never prompt; fail with exit code 2 if something is missing
+#   -h, --help                show this help
+#
+# Exit codes: 0 ok, 1 failure, 2 invalid usage or configuration.
+
+# scripts/install does all of this for you, guided.
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+binary="" build=0 reconfigure=0 interactive=1 manage="" worker="" python=python3
+declare -A opt=()
+
+need_arg() { [[ $# -ge 2 && -n $2 ]] || die "$1 needs a value" 2; }
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --binary) need_arg "$@"; binary=$2; shift ;;
+    --build) build=1 ;;
+    --lang) need_arg "$@"; opt[language]=$2; shift ;;
+    --model) need_arg "$@"; opt[model_path]=$2; shift ;;
+    --llama-server) need_arg "$@"; opt[llama_server]=$2; shift ;;
+    --mmproj) need_arg "$@"; opt[mmproj]=$2; shift ;;
+    --no-mmproj) opt[mmproj]="" ;;
+    --tts-model) need_arg "$@"; opt[tts_model]=$2; shift ;;
+    --tts-mmproj) need_arg "$@"; opt[tts_mmproj]=$2; shift ;;
+    --no-tts) opt[tts_model]="" opt[tts_mmproj]="" ;;
+    --image-engine) need_arg "$@"; opt[image_engine]=$2; shift ;;
+    --image-model) need_arg "$@"; opt[image_model]=$2; shift ;;
+    --image-vae) need_arg "$@"; opt[image_vae]=$2; shift ;;
+    --image-text-model) need_arg "$@"; opt[image_text_model]=$2; shift ;;
+    --image-size) need_arg "$@"; opt[image_size]=$2; shift ;;
+    --music-engine) need_arg "$@"; opt[music_engine]=$2; shift ;;
+    --no-music) opt[music_engine]="" ;;
+    --no-images) opt[image_engine]="" opt[image_model]="" opt[image_vae]="" opt[image_text_model]="" ;;
+    --model-url) need_arg "$@"; opt[model_url]=$2; shift ;;
+    --no-manage-model-server) manage=false ;;
+    --listen) need_arg "$@"; opt[listen]=$2; shift ;;
+    --data-dir) need_arg "$@"; opt[data_dir]=$2; shift ;;
+    --history) opt[history]=true ;;
+    --no-history) opt[history]=false ;;
+    --context) need_arg "$@"; opt[context]=$2; shift ;;
+    --threads) need_arg "$@"; opt[threads]=$2; shift ;;
+    --no-experts) worker=0 ;;
+    --execute-code) opt[execute_code]=true ;;
+    --no-execute-code) opt[execute_code]=false ;;
+    --internet) opt[internet]=true ;;
+    --no-internet) opt[internet]=false opt[search_url]="" opt[finnhub_key_file]="" ;;
+    --search-url) need_arg "$@"; opt[search_url]=$2; shift ;;
+    --finnhub-key-file) need_arg "$@"; opt[finnhub_key_file]=$2; shift ;;
+    --python) need_arg "$@"; python=$2; shift ;;
+    --config) need_arg "$@"; CONFIG_PATH=$2; shift ;;
+    --reconfigure) reconfigure=1 ;;
+    --non-interactive) interactive=0 ;;
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+  shift
+done
+[[ -t 0 ]] || interactive=0
+[[ -n $binary && $build == 1 ]] && die "use either --binary or --build, not both" 2
+[[ -n $manage ]] && opt[manage_model_server]=$manage
+case ${opt[language]:-auto} in auto|es|en) ;; *) die "--lang must be auto, es or en" 2 ;; esac
+for p in "$DATA_HOME" "$CONFIG_PATH"; do
+  [[ $p == *[\"\\]* ]] && die "paths must not contain quotes or backslashes: $p" 2
+done
+
+# --- binary ---
+if [[ $build == 1 ]]; then
+  command -v go >/dev/null || die "--build needs Go (https://go.dev/dl/); or use --binary with a release" 2
+  ver=$(git -C "$VN_ROOT" describe --tags --always --dirty 2>/dev/null || cat "$VN_ROOT/VERSION" 2>/dev/null || echo dev)
+  tmpbin=$(mktemp)
+  trap 'rm -f "$tmpbin"' EXIT
+  "$VN_ROOT/scripts/assets" || die "could not download the browser files (network? see above)" 1
+  echo "building velanovus $ver ..."
+  (cd "$VN_ROOT" && CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=mod go build -trimpath -buildvcs=false \
+    -ldflags "-X main.version=$ver" -o "$tmpbin" ./server) || die "build failed" 1
+  binary=$tmpbin
+fi
+if [[ -n $binary ]]; then
+  [[ -f $binary && -x $binary ]] || die "--binary $binary is not an executable file" 2
+  "$binary" -version >/dev/null 2>&1 || die "$binary does not run on this system" 1
+  mkdir -p "$(dirname "$VN_BIN")"
+  install -m 0755 "$binary" "$VN_BIN.new"
+  mv -f "$VN_BIN.new" "$VN_BIN"
+  echo "installed $("$VN_BIN" -version) at $VN_BIN"
+elif [[ ! -x $VN_BIN ]]; then
+  die "velanovus is not installed yet: pass --binary PATH or --build" 2
+fi
+
+# --- interactive questions (only for what is missing) ---
+ask() { # prompt default -> REPLY
+  local a
+  read -r -p "$1 [$2]: " a || true
+  REPLY=${a:-$2}
+}
+first_run=1
+[[ -f $CONFIG_PATH ]] && first_run=0
+if [[ $interactive == 1 ]]; then
+  if [[ -z ${opt[language]:-} && $first_run == 1 ]]; then
+    loc=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+    case $loc in es*) sug=es ;; en*) sug=en ;; *) sug=auto ;; esac
+    while :; do
+      ask "Interface language / Idioma (es, en, auto)" "$sug"
+      case $REPLY in es|en|auto) opt[language]=$REPLY; break ;; esac
+    done
+  fi
+  if [[ $first_run == 1 && ${opt[manage_model_server]:-true} == true ]]; then
+    [[ -n ${opt[model_path]:-} ]] || { ask "Path to the chat model (.gguf)" ""; opt[model_path]=$REPLY; }
+    [[ -n ${opt[llama_server]:-} ]] || { ask "Path to llama-server" "$(command -v llama-server || true)"; opt[llama_server]=$REPLY; }
+  fi
+fi
+if [[ $first_run == 1 && ${opt[manage_model_server]:-true} == true ]]; then
+  [[ -n ${opt[model_path]:-} ]] || die "missing --model PATH (the .gguf chat model)" 2
+  [[ -n ${opt[llama_server]:-} ]] || die "missing --llama-server PATH" 2
+fi
+
+# --- normalize paths ---
+for k in model_path llama_server mmproj tts_model tts_mmproj image_engine image_model image_vae image_text_model music_engine finnhub_key_file; do
+  if [[ -n ${opt[$k]:-} ]]; then
+    [[ -f ${opt[$k]} ]] || die "${k//_/-}: ${opt[$k]} does not exist" 2
+    opt[$k]=$(realpath -e -- "${opt[$k]}")
+  fi
+done
+if [[ -n ${opt[data_dir]:-} ]]; then
+  opt[data_dir]=$(realpath -m -- "${opt[data_dir]}")
+  [[ ${opt[data_dir]}/ == "$VN_ROOT"/* ]] && die "--data-dir must be outside the source checkout" 2
+fi
+
+# --- Python experts: a venv with hash-pinned packages from PyPI, and their code ---
+if [[ $worker == 0 ]]; then
+  opt[worker_python]=""
+elif [[ ! -d $VN_ROOT/expertos ]]; then
+  die "missing $VN_ROOT/expertos" 1
+else
+  venv="$DATA_HOME/worker"
+  req="$VN_ROOT/expertos/requirements.txt"
+  [[ -f $req ]] || die "missing $req" 1
+  command -v "$python" >/dev/null || die "--python: $python not found" 2
+  pyver=$("$python" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])') || die "$python does not run" 2
+  case $pyver in 3.12|3.13|3.14) ;; *) die "the experts need Python 3.12-3.14 (found $pyver); pass --python PATH, or --no-experts for chat only" 2 ;; esac
+  "$python" -I -c 'import venv, ensurepip' 2>/dev/null ||
+    die "$python cannot create virtual environments; install it with: sudo apt install python$pyver-venv (or pass another --python, or --no-experts for chat only)" 2
+  want=$(sha256sum "$req" | cut -d' ' -f1)
+  if [[ ! -x $venv/bin/python || $(cat "$venv/.requirements.sha256" 2>/dev/null) != "$want" ]]; then
+    echo "installing the Python experts in $venv (packages from PyPI, checked against pinned SHA-256) ..."
+    rm -rf "$venv.new"
+    "$python" -I -m venv "$venv.new" || die "could not create the venv" 1
+    "$venv.new/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input \
+      --require-hashes --only-binary :all: --no-deps -r "$req" || { rm -rf "$venv.new"; die "pip install failed (network? see above)" 1; }
+    echo "$want" >"$venv.new/.requirements.sha256"
+    rm -rf "$venv"
+    mv "$venv.new" "$venv"
+  fi
+  "$venv/bin/python" -I -c 'import pypdfium2, docx, openpyxl, pptx, bs4, sympy, cv2, PIL, numpy, soundfile, onnxruntime, tokenizers' || die "the experts' venv is incomplete: remove $venv and run setup again" 1
+  opt[worker_python]="$venv/bin/python"
+  # the code goes next to the venv, so this checkout can be moved or deleted
+  rm -rf "$DATA_HOME/expertos.new"
+  mkdir -p "$DATA_HOME/expertos.new"
+  tar -C "$VN_ROOT/expertos" --exclude=__pycache__ -cf - . | tar -C "$DATA_HOME/expertos.new" -xf -
+  rm -rf "$DATA_HOME/expertos"
+  mv "$DATA_HOME/expertos.new" "$DATA_HOME/expertos"
+  echo "Python experts ready (Python $pyver)"
+fi
+
+# --- write config through the binary (same validation as at runtime) ---
+args=(-config "$CONFIG_PATH" -write-config)
+[[ $reconfigure == 1 ]] && args+=(-reconfigure)
+for k in "${!opt[@]}"; do args+=("-${k//_/-}=${opt[$k]}"); done
+"$VN_BIN" "${args[@]}" || exit 2
+
+echo
+echo "Optional models (search by meaning and more): ./scripts/models list"
+echo "Next: ./scripts/doctor --configured && ./scripts/start"

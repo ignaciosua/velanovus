@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup-ablitera [--engine obliteratus|heretic|both] [--python PATH]
+#
+# Installs the abliteration engines in their own Python environments under
+# $XDG_DATA_HOME/velanovus/ablitera, plus the pinned llama.cpp tools that convert the
+# result to GGUF. The rest of Velanovus does not use them.
+#
+# Needs Python 3.12-3.14 (3.12 or 3.13 for OBLITERATUS: its prebuilt causal-conv1d wheel only
+# exists for those), git for OBLITERATUS, an NVIDIA GPU for reasonable speed and
+# about 18 GiB of free disk per engine (about 7.5 GB installed each) plus room for the
+# model you abliterate. Every Python package is checked against its pinned SHA-256.
+#
+# Both engines are separate programs under the GNU AGPL-3.0 license; Velanovus only
+# downloads and runs them, it does not include them. They are optional.
+#
+#   --engine NAME   obliteratus, heretic or both (default: both)
+#   --python PATH   Python 3.12-3.14 used to create the environments (default python3)
+#   -h, --help      show this help
+#
+# Exit codes: 0 ok, 1 installation failed, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+engine=both python=""
+while (($#)); do
+  case $1 in
+    -h|--help) help_from_header; exit 0 ;;
+    --engine) [[ $# -ge 2 && -n $2 ]] || die "--engine needs a value" 2; engine=$2; shift 2 ;;
+    --python) [[ $# -ge 2 && -n $2 ]] || die "--python needs a path" 2; python=$2; shift 2 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+done
+case $engine in obliteratus|heretic|both) ;; *) die "--engine must be obliteratus, heretic or both" 2 ;; esac
+case $engine in both) engines=(heretic obliteratus) ;; *) engines=("$engine") ;; esac
+
+[[ -n $python ]] || python=$(command -v python3) || die "python3 not found; pass --python PATH" 2
+pyver=$("$python" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])') || die "$python does not run" 2
+case $pyver in 3.12|3.13|3.14) ;; *) die "needs Python 3.12-3.14 (found $pyver); pass --python PATH" 2 ;; esac
+"$python" -I -c 'import venv, ensurepip' 2>/dev/null ||
+  die "$python cannot create virtual environments; install it with: sudo apt install python$pyver-venv (or pass another --python)" 2
+if [[ " ${engines[*]} " == *" obliteratus "* && $pyver != 3.12 && $pyver != 3.13 ]]; then
+  die "OBLITERATUS for Qwen3.5 needs Python 3.12 or 3.13 (found $pyver): its prebuilt causal-conv1d wheel only exists for those. Pass --python PATH to Python 3.12/3.13, or use --engine heretic alone." 2
+fi
+command -v curl >/dev/null || die "curl is required to download llama.cpp and the engine files" 2
+
+ADIR="$DATA_HOME/ablitera"
+REQ_DIR="$VN_ROOT/expertos/ablitera"
+OBL_COMMIT=468782acea1022e21c3fa1a341b80ef014e618fc
+LLAMA_TAG=b13520
+LLAMA_SRC_URL="https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz"
+LLAMA_SRC_SHA=699392d8958609497a533f80c511cb2525cddccc9d1d81e48b7cc4b8edaadb9a
+LLAMA_BIN_URL="https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-vulkan-x64.tar.gz"
+LLAMA_BIN_SHA=c0b95ce6ca50e5f6952ce8faf797bec2951478cd01c815a7df5ca66152cc95f3
+
+req_want() { # engine -> marker string; asks OBL_COMMIT for obliteratus
+  local e=$1 req="$REQ_DIR/requirements-$1.txt"
+  [[ -f $req ]] || die "missing $req" 1
+  if [[ $e == heretic ]]; then
+    local sd="$REQ_DIR/requirements-heretic-sdist.txt"
+    [[ -f $sd ]] || die "missing $sd" 1
+    sha256sum "$req" "$sd" | sha256sum | cut -d' ' -f1
+  else
+    printf '%s %s\n' "$(sha256sum "$req" | cut -d' ' -f1)" "$OBL_COMMIT" | sha256sum | cut -d' ' -f1
+  fi
+}
+missing_venv() { # engine -> 0 if it must be installed
+  local e=$1 want
+  want=$(req_want "$e")
+  [[ ! -x $ADIR/$e/bin/python || ! -x $ADIR/$e/bin/$e || "$(cat "$ADIR/$e/.requirements.sha256" 2>/dev/null)" != "$want" ]]
+}
+need=1 # llama.cpp tools
+for e in "${engines[@]}"; do missing_venv "$e" && need=$((need + 18)); done
+mkdir -p "$ADIR"
+free=$(df -Pk "$ADIR" | awk 'NR==2 { print int($4 / 1048576) }')
+((free >= need)) || die "not enough free disk in $ADIR: needs $need GiB, $free available. Install one engine at a time (--engine heretic or --engine obliteratus) or free space." 1
+
+install_wheels() { # engine req-file(s) -> fills $venv.new
+  local e=$1 req="$REQ_DIR/requirements-$1.txt" sd=""
+  [[ $e == heretic ]] && sd="$REQ_DIR/requirements-heretic-sdist.txt"
+  rm -rf "$ADIR/$e.new"
+  mkdir -p "$ADIR/$e.new/tmp"
+  "$python" -I -m venv "$ADIR/$e.new" || die "could not create the $e venv" 1
+  echo "installing $e packages in $ADIR/$e (about 3 GB to download) ..."
+  if ! TMPDIR="$ADIR/$e.new/tmp" "$ADIR/$e.new/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input --no-cache-dir \
+    --require-hashes --only-binary :all: --no-deps --extra-index-url https://download.pytorch.org/whl/cu128 -r "$req"; then
+    rm -rf "$ADIR/$e.new"; die "pip install failed for $e (network? see above)" 1
+  fi
+  if [[ -n $sd ]]; then
+    if ! TMPDIR="$ADIR/$e.new/tmp" "$ADIR/$e.new/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input --no-cache-dir \
+      --require-hashes --no-deps --no-build-isolation -r "$sd"; then
+      rm -rf "$ADIR/$e.new"; die "pip install failed for $e source packages (network? see above)" 1
+    fi
+  fi
+  rm -rf "$ADIR/$e.new/tmp"
+}
+
+arregla_shebang() { # $1 = carpeta final, $2 = carpeta temporal donde pip escribio los lanzadores
+  local f
+  while IFS= read -r f; do sed -i "1s|$2|$1|" "$f"; done < <(grep -rIl "^#!$2" "$1/bin" 2>/dev/null || true)
+}
+
+install_heretic() {
+  missing_venv heretic || { echo "heretic already installed in $ADIR/heretic"; return; }
+  install_wheels heretic
+  req_want heretic >"$ADIR/heretic.new/.requirements.sha256"
+  rm -rf "$ADIR/heretic"; mv "$ADIR/heretic.new" "$ADIR/heretic"
+  arregla_shebang "$ADIR/heretic" "$ADIR/heretic.new"
+}
+
+install_obliteratus() {
+  command -v git >/dev/null || die "OBLITERATUS needs git to fetch its pinned source" 2
+  local src="$ADIR/obliteratus-src" venv_needed=0 src_needed=0
+  missing_venv obliteratus && venv_needed=1
+  [[ -f $src/.velanovus-commit && "$(cat "$src/.velanovus-commit")" == "$OBL_COMMIT" ]] || src_needed=1
+  if ((venv_needed == 0 && src_needed == 0)); then echo "obliteratus already installed in $ADIR/obliteratus"; return; fi
+  if ((src_needed)); then
+    rm -rf "$src.new"; mkdir -p "$src.new"
+    git -C "$src.new" init -q
+    git -C "$src.new" fetch -q --depth 1 https://github.com/elder-plinius/OBLITERATUS.git "$OBL_COMMIT" ||
+      { rm -rf "$src.new"; die "could not fetch OBLITERATUS at $OBL_COMMIT (network?)" 1; }
+    git -C "$src.new" checkout -q FETCH_HEAD || { rm -rf "$src.new"; die "could not check out OBLITERATUS" 1; }
+    echo "$OBL_COMMIT" >"$src.new/.velanovus-commit"
+    rm -rf "$src"; mv "$src.new" "$src"
+  fi
+  if ((venv_needed)); then
+    install_wheels obliteratus
+    install_causal_conv1d "$pyver"
+    rm -rf "$ADIR/obliteratus"; mv "$ADIR/obliteratus.new" "$ADIR/obliteratus"
+    arregla_shebang "$ADIR/obliteratus" "$ADIR/obliteratus.new"
+  fi
+  "$ADIR/obliteratus/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input --no-cache-dir \
+    --no-deps --no-build-isolation --force-reinstall "$src" ||
+    die "could not install OBLITERATUS from its pinned source" 1
+  req_want obliteratus >"$ADIR/obliteratus/.requirements.sha256"
+}
+
+install_causal_conv1d() { # rueda precompilada de causal-conv1d 1.7.0 (no está en PyPI)
+  local pyver=$1 wheel sha file dir="$ADIR/wheels"
+  case $pyver in
+    3.12) wheel="causal_conv1d-1.7.0+cu12torch2.10cxx11abiTRUE-cp312-cp312-linux_x86_64.whl"; sha=8e81f8c76435ad31aa41edc6c0c9d26de971a293b190183d2816da71547614d7 ;;
+    3.13) wheel="causal_conv1d-1.7.0+cu12torch2.10cxx11abiTRUE-cp313-cp313-linux_x86_64.whl"; sha=ca4b91cb5df8a561cd046902cb9cfa749f4cef04e9c9d9d870762f0dc5b23f0c ;;
+    *) die "OBLITERATUS for Qwen3.5 needs Python 3.12 or 3.13 (found $pyver): causal-conv1d has prebuilt wheels only for them. Pass --python PATH; heretic alone works on 3.14 (--engine heretic)." 2 ;;
+  esac
+  mkdir -p "$dir"
+  file="$dir/$wheel"
+  if [[ ! -f $file ]] || [[ "$(sha256sum "$file" | cut -d' ' -f1)" != "$sha" ]]; then
+    echo "downloading causal-conv1d 1.7.0 ..."
+    curl -fL --retry 2 --connect-timeout 20 -sS -o "$file.part" \
+      "https://github.com/Dao-AILab/causal-conv1d/releases/download/v1.7.0/$wheel" ||
+      { rm -f "$file.part"; die "could not download causal-conv1d" 1; }
+    echo "$sha  $file.part" | sha256sum -c - >/dev/null || { rm -f "$file.part"; die "wrong SHA-256 for causal-conv1d" 1; }
+    mv "$file.part" "$file"
+  fi
+  "$ADIR/obliteratus.new/bin/python" -I -m pip install --quiet --disable-pip-version-check --no-input --no-cache-dir \
+    --no-deps --no-index "$file" || die "could not install causal-conv1d" 1
+}
+
+install_llama() {
+  local tdir="$ADIR/llama.cpp"
+  if [[ -f $tdir/src/convert_hf_to_gguf.py && -x $tdir/bin/llama-quantize ]]; then echo "llama.cpp tools already installed in $tdir"; return; fi
+  echo "installing llama.cpp $LLAMA_TAG conversion tools ..."
+  local tmp="$ADIR/llama.tmp"
+  rm -rf "$tmp"; mkdir -p "$tmp"
+  curl -fL --retry 2 --connect-timeout 20 -sS -o "$tmp/src.tgz" "$LLAMA_SRC_URL" || { rm -rf "$tmp"; die "could not download llama.cpp source" 1; }
+  echo "$LLAMA_SRC_SHA  $tmp/src.tgz" | sha256sum -c - >/dev/null || { rm -rf "$tmp"; die "wrong SHA-256 for llama.cpp source" 1; }
+  tar -xzf "$tmp/src.tgz" -C "$tmp" || { rm -rf "$tmp"; die "could not extract llama.cpp source" 1; }
+  mkdir -p "$tmp/src"
+  cp -a "$tmp/llama.cpp-$LLAMA_TAG/convert_hf_to_gguf.py" "$tmp/llama.cpp-$LLAMA_TAG/conversion" "$tmp/llama.cpp-$LLAMA_TAG/gguf-py" "$tmp/llama.cpp-$LLAMA_TAG/LICENSE" "$tmp/src/"
+  curl -fL --retry 2 --connect-timeout 20 -sS -o "$tmp/bin.tgz" "$LLAMA_BIN_URL" || { rm -rf "$tmp"; die "could not download llama.cpp tools" 1; }
+  echo "$LLAMA_BIN_SHA  $tmp/bin.tgz" | sha256sum -c - >/dev/null || { rm -rf "$tmp"; die "wrong SHA-256 for llama.cpp tools" 1; }
+  tar -xzf "$tmp/bin.tgz" -C "$tmp" || { rm -rf "$tmp"; die "could not extract llama.cpp tools" 1; }
+  rm -rf "$tdir"; mkdir -p "$tdir"
+  mv "$tmp/src" "$tdir/src"; mv "$tmp/llama-$LLAMA_TAG" "$tdir/bin"
+  rm -rf "$tmp"
+}
+
+install_llama
+for e in "${engines[@]}"; do "install_$e"; done
+
+for e in "${engines[@]}"; do
+  "$ADIR/$e/bin/python" -I -c 'import torch, transformers, sys; sys.exit(not torch.cuda.is_available())' ||
+    echo "warning: PyTorch does not see an NVIDIA GPU for $e; the engine will be very slow on the CPU" >&2
+done
+if [[ " ${engines[*]} " == *" heretic "* ]]; then
+  "$ADIR/heretic/bin/python" -I -c 'import heretic' || die "the heretic install is incomplete" 1
+fi
+if [[ " ${engines[*]} " == *" obliteratus "* ]]; then
+  "$ADIR/obliteratus/bin/python" -I -c 'import obliteratus' || die "the obliteratus install is incomplete" 1
+fi
+"$ADIR/llama.cpp/bin/llama-quantize" --help >/dev/null 2>&1 || true
+[[ -x $ADIR/llama.cpp/bin/llama-quantize ]] || die "llama-quantize did not install" 1
+for e in "${engines[@]}"; do
+  interp=$(sed -n '1s/^#!//p' "$ADIR/$e/bin/$e")
+  [[ -x $interp ]] || die "the $e launcher points to a missing Python: $interp" 1
+done
+
+echo
+echo "Abliteration engines ready: ${engines[*]}"
+echo "Next: ./scripts/ablitera --list-models"
+echo "  and: ./scripts/ablitera --engine heretic --model Qwen/Qwen3.5-4B"

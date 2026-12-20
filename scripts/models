@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Usage: scripts/models list | get NAME... | remove NAME...
+#
+# Optional models for the experts. They are downloaded from their official
+# sources (pinned revision and SHA-256), never from Velanovus.
+# "get all" downloads every one; run "list" first to see sizes and licenses.
+#
+# Exit codes: 0 ok, 1 download or check failed, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; esac
+py="$DATA_HOME/worker/bin/python"
+[[ -x $py ]] || die "the experts are not installed. Run ./scripts/setup first." 1
+exec "$py" "$VN_ROOT/expertos/modelos.py" "$@"

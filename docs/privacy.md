@@ -1,0 +1,81 @@
+# Privacy
+
+Velanovus runs on your computer and talks only to your local `llama-server`, unless you turn on `internet`.
+
+## What leaves your computer
+
+Nothing, with the default settings. Velanovus and the model server listen only on `127.0.0.1`, the interface loads no
+remote fonts, scripts or images, and there is no telemetry or update check. The automated
+browser test fails if the page makes any request outside `127.0.0.1`.
+
+Velanovus, llama.cpp, models and catalogs are downloaded only by the commands you run
+(`./scripts/setup`, `./scripts/models get …`).
+
+### If you turn on `internet`
+
+It is off by default (`./scripts/setup --reconfigure --internet` / `--no-internet`). When it is on,
+a question about one of these topics contacts the source directly from your computer, so the source
+sees your IP address and what this table says. Your message, files and history are not sent.
+
+| Topic | Source | What is sent |
+|---|---|---|
+| Weather in Mexico | Servicio Meteorológico Nacional (smn.conagua.gob.mx) | Nothing about you: the table of all towns is downloaded |
+| Weather elsewhere, or "right now" | open-meteo.com | Coordinates of the place, rounded to about 10 km |
+| Exchange rates | banxico.org.mx, ecb.europa.eu, floatrates.com | Nothing: today's tables are downloaded |
+| News | The RSS feeds of 13 media outlets | Nothing: the whole feeds are downloaded; your topic is searched locally |
+| Web search (only with `search_url`) | Your SearXNG server, the search engines it uses, and up to 6 result pages | The search words, and a visit to each page |
+| Stocks (only with `finnhub_key_file`) | finnhub.io | The stock symbol and your key |
+
+Downloads are kept in the `internet` folder of your data folder to avoid repeating them (30 minutes
+to 3 hours; stock symbols, a week). Web searches are remembered in memory only. Experts refuse
+addresses of your own computer or network, except the search server you configured.
+
+## What is stored, and where
+
+Everything is under `~/.local/share/velanovus/data/`, readable only by your user.
+
+| Data | How long |
+|---|---|
+| Conversations, the files you attach and the files Velanovus creates | Until you delete them, or 30 days without using the conversation |
+| Memory: facts about you, noted by the model after a conversation is idle for 5 minutes | **Off until you turn it on** in *Memory*. 30 days |
+| Notes: the title and text you save | Until you delete them |
+| Links you create with *Share* | 30 days, or until you remove them. They open only where this app can be reached |
+| `install.key`, which signs your session | Until you delete the folder |
+
+Outside that folder:
+
+- **Settings:** `~/.config/velanovus/local.json`. Paths and options, no secrets.
+- **Logs:** `~/.local/state/velanovus/`. Starts, stops, timings and error types, never the text of
+  messages. An automated test sends a marked message and checks that it appears only in its
+  conversation file, and nowhere after deleting it. `llama-server.log` is written by `llama-server`.
+- **Browser:** the cookie `cliente`, and your choices of language, theme and the like.
+
+## With the experts
+
+The Python experts run on your computer, on a local port protected by a random key.
+
+- **Files you attach** are read by the experts and the local model. They go nowhere else.
+- **Voice:** dictated audio is deleted once it is transcribed. Audio files you attach are kept with
+  the conversation.
+- **Pictures, songs and videos** are made by local programs. Pictures carry a mark that says they
+  were made by AI.
+- **Faces** are located, never identified.
+
+## Deleting
+
+- **Delete** on a conversation removes it and its files.
+- **Memory** lists every remembered fact; delete one or all of them.
+- **Your data → Delete all my data** removes conversations, files, notes, memory and links of your
+  browser session, and revokes its API key. **Download my data** gives you a copy first.
+- **Memory-only mode** (`--no-history`) keeps all of the above in a folder in memory that is removed
+  when Velanovus stops.
+- `./scripts/uninstall` keeps your data and prints the commands to delete it.
+
+Deleting removes the files; like any normal file deletion, it does not overwrite the
+disk blocks. Copies you made yourself (exports, backups) are not affected and are yours
+to delete. Use full-disk encryption if that matters for you.
+
+## Sessions
+
+Each browser profile gets its own session and only sees its own conversations. Anyone
+with access to your user account on this computer can read the files above.

@@ -1,0 +1,165 @@
+# Velanovus
+
+**English** · [Español](README.es.md)
+
+Velanovus is a private chat app that runs entirely on your own computer. You talk to a
+local language model from your browser; nothing is sent to the internet, there are no
+accounts and no telemetry. Its interface is available in English and Spanish.
+
+It is a small Go program that serves the web interface on `127.0.0.1` and talks to
+[llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`, which runs a
+GGUF model that you choose.
+
+## What v0.1.0 does
+
+Works after the install below:
+
+- Chat with streaming answers, notes, search, export and deletion. English and Spanish.
+- Attach PDF, Word, Excel, PowerPoint, text and code; create Word, PDF, Excel and PowerPoint files.
+- Exact experts: calculator, units, dates, QR codes, file formats, compress and unpack.
+- Games, simulations and web pages that run inside the chat. A 27B model is recommended for these.
+- A local API compatible with OpenAI ([docs/api.md](docs/api.md)).
+
+Optional; each one appears when you install what it needs ([docs/models.md](docs/models.md)):
+
+- Voice: dictation, transcription, reading aloud, subtitles and dubbing.
+- Photos: read text, describe, find, cut out and enlarge. Draw and edit pictures.
+- Stick figure videos. Songs and music videos, with music by [ACE Music](https://acemusic.ai).
+- 3D models from a photo, with [Idol](https://huggingface.co/speridlabs/idol) (NVIDIA GPU).
+- Translation, search in your documents, places and Wikipedia, all offline.
+- Memory between chats, off until you turn it on.
+- Weather, exchange rates, news and web search. Off by default: they use the internet.
+- Advanced: remove a model's refusals (abliteration), and install PentAGI for authorized security tests.
+
+Limits: Linux x86_64 only, with or without a GPU. It listens only on `127.0.0.1`, so it is not for
+other devices. [docs/compatibility.md](docs/compatibility.md) says what has been tested.
+
+## Requirements
+
+- Linux x86_64, a regular (non-root) user, `bash` and `curl`.
+- Memory and disk: 5 GiB of RAM and 4 GiB of free disk for the chat alone; about 18 GiB of disk for the
+  recommended set with the largest model.
+- To build from source: Git. The assistant downloads Go if you do not have it, and removes it afterwards.
+- Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`).
+- `ffmpeg` for audio and video. A GPU is optional.
+
+## 1. Get Velanovus
+
+**Option A, release binary (recommended).** From the
+[Releases page](https://github.com/ignaciosua/velanovus/releases) download
+`velanovus-<version>-linux-amd64.tar.gz` and `SHA256SUMS`, then:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf velanovus-<version>-linux-amd64.tar.gz
+cd velanovus-<version>-linux-amd64
+```
+
+**Option B, from source.**
+
+```bash
+git clone https://github.com/ignaciosua/velanovus.git
+cd velanovus
+```
+
+## 2. Install it
+
+From the Velanovus folder:
+
+```bash
+./scripts/install
+```
+
+It looks at your computer, recommends a chat model, asks what you want (voice, photos, pictures,
+music, 3D…) with the size of each thing, shows the licenses you must accept, downloads everything
+from its official source checking it, and starts Velanovus. If it is interrupted, run the same
+command again and it continues. Run it later to add things, or with `--remove` to take them away.
+
+- It never uses `sudo`. If a program is missing, it tells you the command to install it.
+- If another program uses the usual port, it picks a free one and tells you the address.
+- Without questions, for servers and AI agents: `./scripts/install --yes --preset recomendado --accept futo`.
+- To use your own model: `./scripts/install --model /path/model.gguf`. To do each step by hand:
+  [docs/models.md](docs/models.md).
+- `start` runs Velanovus in the background and prints its address; closing the terminal
+  does not stop it.
+- `smoke` sends one Spanish and one English test message, checks the streamed answers,
+  and deletes those test conversations. It must end with `smoke ok`.
+
+Every script has `--help`.
+
+## 3. Use it
+
+Open **http://127.0.0.1:8090** (the address `start` printed). Then:
+
+- The interface appears in your browser's language (or the one fixed with `--lang es|en`);
+  switch with the `ES / EN` selector.
+- Write a message and press Enter. *Stop* ends an answer at once.
+- Conversations are listed on the left. They are kept across restarts and deleted after
+  30 days without use. With `--no-history` nothing is kept.
+- *Your data* lets you download everything or delete it.
+
+No browser, or scripting it? The same actions are available as a local HTTP API with `curl`:
+see [docs/api.md](docs/api.md).
+
+## 4. Change settings or move your data
+
+```bash
+./scripts/stop
+./scripts/setup --reconfigure --lang es      # any setup option, e.g. --listen, --model, --no-history, --internet
+./scripts/doctor --configured && ./scripts/start && ./scripts/smoke
+```
+
+Settings live in `~/.config/velanovus/local.json` and conversations in
+`~/.local/share/velanovus/data/`. When changing the model, check its SHA-256, license,
+context size and memory needs. To move your data, stop Velanovus and copy the whole data
+folder, **including `install.key`**, with `cp -a`. Details:
+[docs/configuration.md](docs/configuration.md).
+
+## 5. Update or roll back
+
+```bash
+./scripts/stop
+~/.local/share/velanovus/bin/velanovus -version                  # note the current version (Option B: the git commit)
+cp -a ~/.local/share/velanovus/data ~/velanovus-data-backup       # back up your data
+cp -a ~/.config/velanovus/local.json ~/velanovus-local.json.bak  # and your settings
+# get the new version (Option A: verify SHA256SUMS and extract; Option B: git pull), then:
+./scripts/setup --binary ./bin/velanovus      # Option A; Option B: ./scripts/setup --build
+./scripts/doctor --configured && ./scripts/start && ./scripts/smoke
+```
+
+`setup` without `--reconfigure` keeps your existing settings. Option B shows the git commit
+as version, or `dev` if the folder has no git metadata.
+
+If any step fails, stop, reinstall the previous binary with `./scripts/setup --binary`
+(or `--build` on the previous commit), and restore the data folder and `local.json` from
+the backups.
+
+## 6. Uninstall
+
+```bash
+./scripts/uninstall
+```
+
+This stops Velanovus and removes the program and its logs. It **keeps** your conversations
+and settings, and prints the exact commands to delete them and the model too. Also delete,
+if you no longer need them: `~/llama.cpp` (llama-server and its archive) and any backups you
+made in step 5.
+
+## When something fails
+
+Run `./scripts/doctor --configured` and `./scripts/status`, then see
+[docs/troubleshooting.md](docs/troubleshooting.md). Logs are in `~/.local/state/velanovus/`
+and never contain your messages.
+
+## More
+
+- [docs/configuration.md](docs/configuration.md): every setting.
+- [docs/models.md](docs/models.md): model recipe, measurements, offline install.
+- [docs/privacy.md](docs/privacy.md): what is stored, where, and how deletion works.
+- [docs/api.md](docs/api.md): local HTTP API.
+- [AGENTS.md](AGENTS.md): unattended install and full verification, for AI agents.
+- [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

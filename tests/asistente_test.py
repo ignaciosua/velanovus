@@ -1,0 +1,70 @@
+"""The installation assistant, with a simulated computer: no network, nothing is installed."""
+import io, os, sys, tempfile
+from contextlib import redirect_stderr, redirect_stdout
+
+T = tempfile.TemporaryDirectory(); os.environ.update(XDG_DATA_HOME=T.name + "/da tos", XDG_CONFIG_HOME=T.name + "/cfg", LANG="es_MX.UTF-8")
+for v in ("LC_ALL", "LC_MESSAGES", "VELANOVUS_MODELS", "VELANOVUS_BIN", "VELANOVUS_CONFIG"): os.environ.pop(v, None)
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "expertos"))
+import asistente as A, modelos as M
+
+hechos, bajados, cfg, falla = [], set(), {}, set()
+def baja(a):
+    if a[0] == "remove": bajados.difference_update(a[1:]); hechos.append(" ".join(a)); return 0
+    for n in a[1:]:
+        hechos.append("get " + n)
+        if n in falla: return 1
+        bajados.add(n)
+    return 0
+def corre(*c):
+    n = os.path.basename(c[0])
+    if n == "models": return baja(c[1:])
+    hechos.append(" ".join((n, *c[1:])))
+    if n == "setup":
+        for k, v in zip(c, c[1:]):
+            if k in ("--model", "--mmproj", "--listen"): cfg[{"--model": "model_path"}.get(k, k[2:])] = v
+        cfg.update({k: v for f, k, v in (("--no-mmproj", "mmproj", ""), ("--internet", "internet", "true")) if f in c})
+    if n == "setup-3d": bajados.update(("idol", "dinov3"))
+    return 0
+M.main = baja; M.instalado = lambda n: n in bajados; A.corre = corre; A.config = lambda: dict(cfg); A.prepara_go = lambda: False
+A.vram = lambda: 16; A.ram = lambda: 32; A.libre = lambda d: disco[0]; A.ocupado = lambda p: p in (8090, 8298); A.shutil.which = lambda p: None if p in sin else "/usr/bin/" + p
+disco, sin = [500], set()
+def prueba(*a, teclas=None):
+    hechos.clear(); e = io.StringIO()
+    class Tty(io.StringIO):
+        def isatty(self): return teclas is not None
+    sys.stdin = Tty("".join(x + "\n" for x in teclas or []))
+    with redirect_stdout(e), redirect_stderr(e):
+        try: r = A.main(list(a))
+        except A.Error as x: r = 1; print(x)
+    return r, e.getvalue()
+def limpia(): bajados.clear(); cfg.clear(); falla.clear(); sin.clear(); disco[0] = 500
+
+assert [A.recomienda(*x) for x in ((16, 32), (8, 16), (0, 16), (0, 4), (12, 8))] == ["27b", "9b", "4b", "2b", "9b"]
+for o, x in A.OPCIONES.items(): assert all(m in M.LISTA for m in x[2]) and (x[5] is None or x[5] in A.PERMISOS), o
+assert not any(A.AVANZADO & set(v) for v in A.ATAJOS.values())
+todos = {m for o in A.OPCIONES for m in A.de(o, "4b")}; assert {n for n, m in M.LISTA.items() if "tipo" not in m} <= todos, "a model is in no option"
+
+assert prueba()[0] == 2 and not hechos                                        # no terminal and no --yes
+r, t = prueba("--yes", "--preset", "recomendado"); assert r == 2 and "--accept futo" in t and not hechos
+r, t = prueba("--yes", "--preset", "recomendado", "--accept", "futo", "--dry-run"); assert r == 0 and "chat_27b" in t and not hechos
+disco[0] = 5; r, t = prueba("--yes"); assert r == 1 and "no alcanza el disco" in t and not hechos; limpia()
+sin.add("ffmpeg"); r, t = prueba("--yes", "--with", "voz", "--accept", "futo"); assert r == 1 and "sudo apt install ffmpeg" in t and not hechos; limpia()
+
+r, t = prueba("--yes", "--preset", "recomendado", "--accept", "futo"); assert r == 0, t
+s = next(h for h in hechos if h.startswith("setup ")); assert "chat_27b" in s and "--mmproj" in s and "--image-engine" in s and "--listen 127.0.0.1:8190" in s and "--reconfigure" not in s, s
+assert hechos.index("get chat_27b") < hechos.index(s) < hechos.index("get ocr") and hechos[-1].startswith("smoke") and "8190" in t
+r, t = prueba("--yes"); assert r == 0 and not any(h.startswith("get") for h in hechos) and any("--reconfigure" in h for h in hechos)   # again: nothing to download
+r, t = prueba("--yes", "--with", "3d", "--accept", "dinov3"); assert r == 0 and "setup-3d --accept-license" in hechos and not any(h.startswith("get") for h in hechos), hechos
+r, t = prueba("--yes", "--chat", "4b"); assert "get chat_4b" in hechos and "get vision_4b" in hechos                                    # each model has its own vision file
+r, t = prueba("--remove", "fotos"); x = next(h for h in hechos if h.startswith("remove")); assert r == 0 and " ocr" in x and "filtro_imagen" not in x, hechos; limpia()
+
+falla.add("ocr"); r, t = prueba("--yes", "--with", "fotos"); assert r == 1 and "ocr" in t and any(h.startswith("start") for h in hechos)   # an extra fails: the chat works anyway
+falla.clear(); r, t = prueba("--yes", "--with", "fotos"); assert r == 0 and [h for h in hechos if h.startswith("get")] == ["get ocr"]; limpia()
+falla.add("chat_27b"); assert prueba("--yes")[0] == 1 and not any(h.startswith("setup") for h in hechos); limpia()
+
+n = str(list(A.OPCIONES).index("musica") + 1)
+r, t = prueba(teclas=["", "4b", "e", n, "", "n", "s"]); assert r == 0 and "get chat_4b" in hechos and "get musica" not in hechos, t       # says no to the license
+limpia(); r, t = prueba(teclas=["en", "", "e", "", "n"]); assert r == 1 and "Nothing was changed" in t and not hechos, t
+limpia(); r, t = prueba(teclas=["", ""]); assert r == 1 and not hechos, t                                                                  # input closed halfway
+T.cleanup(); print("ok assistant")

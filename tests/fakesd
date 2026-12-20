@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Stands in for stable-diffusion.cpp's sd-cli: prints its progress bar and writes a
+# small orange PNG. A prompt with SLOWPIC waits (to test stopping); FAILPIC fails.
+set -eu
+out="" prompt=""
+[[ -n ${FAKESD_ARGS:-} ]] && printf '%s\n' "$@" >"$FAKESD_ARGS"
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --version) echo "stable-diffusion.cpp version fake"; exit 0 ;;
+    -o) out=$2; shift ;;
+    --prompt-file) prompt=$(cat "$2"); shift ;;
+  esac
+  shift
+done
+[[ $prompt == *FAILPIC* ]] && { echo "[E] fake failure" >&2; exit 1; }
+for i in 1 2 3 4; do
+  printf '\r  |=====>      | %s/4 -  0.05s/it' "$i"
+  [[ $prompt == *SLOWPIC* ]] && exec sleep 60
+  sleep 0.05
+done
+echo
+base64 -d >"$out" <<<"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGO4EKBAEmIY1TCqYfhqAADPxkAQt1FaCwAAAABJRU5ErkJggg=="

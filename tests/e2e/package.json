@@ -1,0 +1,11 @@
+{
+  "name": "velanovus-e2e",
+  "private": true,
+  "description": "Browser tests for Velanovus (isolated: the app itself does not need Node)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

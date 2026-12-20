@@ -1,0 +1,708 @@
+{
+  "e5": {
+    "para": "vectores: search by meaning (experts, notes, memory, catalogs)",
+    "origen": "https://huggingface.co/intfloat/multilingual-e5-small",
+    "licencia": "MIT",
+    "base": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/",
+    "archivos": {
+      "model.onnx": [470268510, "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665"],
+      "tokenizer.json": [17082730, "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"]
+    }
+  },
+  "sprites": {
+    "para": "pixel art for 2D games (24,000 sprites)",
+    "origen": "https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m",
+    "licencia": "CC0-1.0",
+    "base": "https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m/resolve/bf78f8c8cbafa6d07718111a94d41e2dd79ddaa7/",
+    "archivos": {
+      "pixel-art-16x16-1.4m.zip": [259319416, "6c9771d1f0db422d7f360f3104bef1fc3cfebf87b6caba2dc7b1a6c1bcb7f24b"]
+    },
+    "necesita": [
+      "e5"
+    ],
+    "salida": [
+      "sprites.json",
+      "vectores.f32",
+      "temas.json",
+      "temas.f32"
+    ]
+  },
+  "sonidos": {
+    "para": "sound effects for games (2,900 sounds, rendered on this computer)",
+    "origen": "https://github.com/LuminaBench/lumina-sfx",
+    "licencia": "MIT code; sounds free in games and apps, not as a sound pack or training data",
+    "git": [
+      "https://github.com/LuminaBench/lumina-sfx",
+      "81939e56b880532b2cb094954a50c5aa7a2ea302"
+    ],
+    "mib": 80,
+    "archivos": {},
+    "necesita": [
+      "e5",
+      "!git",
+      "!node",
+      "!ffmpeg"
+    ],
+    "salida": [
+      "mp3",
+      "vectores.f32",
+      "sonidos.json"
+    ]
+  },
+  "modelos3d": {
+    "para": "3D models for games (catalog only; each model is downloaded when a game uses it)",
+    "origen": "https://polyfork.dev",
+    "licencia": "CC-BY-4.0",
+    "mib": 10,
+    "archivos": {},
+    "necesita": [
+      "e5"
+    ],
+    "salida": [
+      "catalogo.json",
+      "vectores.f32"
+    ]
+  },
+  "futo_es": {
+    "para": "Spanish speech to text: dictation, transcription, voice mode",
+    "origen": "https://huggingface.co/futo-org/asr4all-m-es",
+    "licencia": "FUTO Model Weights License 1.0: commercial use allowed; surveillance, profiling and similar uses forbidden",
+    "base": "https://huggingface.co/futo-org/asr4all-m-es/resolve/0290ab55b803e8a37423a775888da10045ce933e/onnx/",
+    "archivos": {
+      "asr4all.onnx.data": [214173664, "f66ae9f08f07a986713c5fff13ae36e84cb6d4ea040521f25c7d814d122ff61e"],
+      "metadata.json": [90266, "0496d52fdccebf7d3f574bcb907b1c2dabb2496024ec1bd872516824114ed117"],
+      "stream_c64r16.onnx": [485549, "48442204718d4fd7c588a53b3342cb8517b4c87d8124b22471168fd14e927078"],
+      "stream_c256r32.onnx": [486802, "bd003f863fa10a9671d1449fc5636d3e7af5b89b002ca542500acbc010d57f74"],
+      "pcec_c64.onnx": [140361, "5dd3dc699585a77655dd3eca052fdfe27da96bde29e70fb5a27a6696f3299f09"],
+      "pcec_c64_flush.onnx": [136171, "52b1eb6f992577bca4b37e8a23b65a95e131310995b8057c76c7a89335b6c00d"]
+    }
+  },
+  "futo_en": {
+    "para": "English speech to text: dictation, transcription, voice mode",
+    "origen": "https://huggingface.co/futo-org/asr4all-m",
+    "licencia": "FUTO Model Weights License 1.0: commercial use allowed; surveillance, profiling and similar uses forbidden",
+    "base": "https://huggingface.co/futo-org/asr4all-m/resolve/7d6e9145109a5bece4f05831d046e93d27e38a99/onnx/",
+    "archivos": {
+      "asr4all.onnx.data": [214322720, "f915ab3cb21b0012b8c65214d8920b349ae8ddaa133511407b605dd8d6ae54a6"],
+      "metadata.json": [91006, "e32f62550eaf2de70fadf7bd043ee96e1e34a9c3cb74ca968e5d5f258538edc5"],
+      "stream_c64r16.onnx": [485549, "ff1d6c4431a7f62b02089d3fc35fefffc5edd5022974e4a891ed61ec363d927c"],
+      "stream_c256r32.onnx": [486802, "046621e19dbf0a482b3a8ea17c8adfe760e6829de4b36fadb002300c1c4b3a05"],
+      "pcec_c64.onnx": [140361, "5550c150a8935127c191d0ee3d65607c32fbd41b34ba10b9ad71d9189f56a35b"],
+      "pcec_c64_flush.onnx": [136171, "85089b3f00e874766f56646aaba7d47f73f3529d2321e59313fc7fcef241356e"]
+    }
+  },
+  "kokoro": {
+    "para": "Spanish and English voices: read answers aloud, voice mode, dubbing",
+    "origen": "https://huggingface.co/ggml-org/Kokoro-82M-GGUF",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/ggml-org/Kokoro-82M-GGUF/resolve/ed4a98eab16351c7d803ff011e88267a5b036666/",
+    "archivos": {
+      "Kokoro-82M-F32.gguf": [61774240, "be19298184f1a2577eb20e4689f1e2b315cbf474c39e113f192991fef3c85c6e"],
+      "mmproj-Kokoro-82M-F16.gguf": [208456512, "071d20f53b7c5d64b08a24bff5dfb77c2ea0df843a7c6c2356998a735ec6929d"]
+    }
+  },
+  "vad": {
+    "para": "voice activity: which parts of a recording have speech",
+    "origen": "https://github.com/snakers4/silero-vad",
+    "licencia": "MIT",
+    "base": "https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/",
+    "archivos": {
+      "silero_vad.onnx": [2204103, "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"]
+    }
+  },
+  "sonidos_ast": {
+    "para": "sound recognition: 527 kinds (speech, music, dog, siren, rain...)",
+    "origen": "https://huggingface.co/onnx-community/ast-finetuned-audioset-10-10-0.4593-ONNX",
+    "licencia": "BSD-3-Clause (MIT/ast-finetuned-audioset-10-10-0.4593)",
+    "base": "https://huggingface.co/onnx-community/ast-finetuned-audioset-10-10-0.4593-ONNX/resolve/2fe67046c486b8b8bc90a7b469239b2dec822f72/",
+    "urls": {
+      "model_fp16.onnx": "https://huggingface.co/onnx-community/ast-finetuned-audioset-10-10-0.4593-ONNX/resolve/2fe67046c486b8b8bc90a7b469239b2dec822f72/onnx/model_fp16.onnx"
+    },
+    "archivos": {
+      "config.json": [26860, "d4d347e95b00f4b1a0ea7eaf32bbbb2c246539ce1e64da89ffc0700c4a61ac8a"],
+      "model_fp16.onnx": [173471361, "910808cad2642170d7606326e0615c02a86fdce047767b8cd7106f11c5e9c6b9"]
+    }
+  },
+  "idioma": {
+    "para": "spoken language identification (107 languages)",
+    "origen": "https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa/resolve/0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9/",
+    "archivos": {
+      "embedding_model.ckpt": [84474355, "ab750d5c06d713477045fa798fab5d33e959dbc0dfe4de510a9a47844c79a19a"],
+      "classifier.ckpt": [762555, "a50d9024ff58d317031c9787d4c6c614d454a87a8ef32f9d36338cd3ff57adbc"],
+      "label_encoder.txt": [2204, "9f566d83c4f19168be4a0bf86c0c7dac7d3264a95105bcbf33a7c32b83ccc17f"]
+    }
+  },
+  "hablantes": {
+    "para": "who speaks and when in a recording with several people",
+    "origen": "https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb/resolve/0f99f2d0ebe89ac095bcc5903c4dd8f72b367286/",
+    "archivos": {
+      "embedding_model.ckpt": [83316686, "0575cb64845e6b9a10db9bcb74d5ac32b326b8dc90352671d345e2ee3d0126a2"]
+    },
+    "necesita": [
+      "vad"
+    ]
+  },
+  "limpia_voz": {
+    "para": "remove background noise from voice recordings (DeepFilterNet3)",
+    "origen": "https://github.com/Rikorose/DeepFilterNet",
+    "licencia": "MIT or Apache-2.0",
+    "base": "https://raw.githubusercontent.com/Rikorose/DeepFilterNet/978576aa8400552a4ce9730838c635aa30db5e61/models/",
+    "archivos": {
+      "DeepFilterNet3_onnx.tar.gz": [7983136, "c94d91f70911001c946e0fabb4aa9adc37045f45a03b56008cb0c8244cb63616"]
+    },
+    "salida": [
+      "enc.onnx",
+      "erb_dec.onnx",
+      "df_dec.onnx"
+    ]
+  },
+  "separa_musica": {
+    "para": "separate the voice, drums, bass and other instruments of a song (HTDemucs)",
+    "origen": "https://huggingface.co/StemSplitio/htdemucs-onnx",
+    "licencia": "MIT (facebookresearch/demucs)",
+    "base": "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/",
+    "archivos": {
+      "htdemucs.onnx": [316446953, "68d0bf16428ef66e692cdff8a9ccf28f1ef3f69440d57e58605a4cc55fcc5e74"]
+    }
+  },
+  "filtro_imagen": {
+    "para": "required to draw: keeps explicit pictures out",
+    "origen": "https://huggingface.co/onnx-community/nsfw_image_detection-ONNX",
+    "licencia": "Apache-2.0 (Falconsai/nsfw_image_detection)",
+    "base": "https://huggingface.co/onnx-community/nsfw_image_detection-ONNX/resolve/1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5/",
+    "urls": {
+      "model_int8.onnx": "https://huggingface.co/onnx-community/nsfw_image_detection-ONNX/resolve/1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5/onnx/model_int8.onnx"
+    },
+    "archivos": {
+      "model_int8.onnx": [87333629, "bdc941491cd09ae75c5f40b038a5cd64482fa4e2b5297747323c5cda31303920"]
+    }
+  },
+  "sin_fondo": {
+    "para": "remove the background of a photo (BiRefNet lite)",
+    "origen": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX",
+    "licencia": "MIT (ZhengPeng7/BiRefNet_lite)",
+    "base": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/",
+    "urls": {
+      "model.onnx": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx"
+    },
+    "archivos": {
+      "model.onnx": [224005088, "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333"]
+    }
+  },
+  "escala": {
+    "para": "enlarge small or blurry pictures 4 times (Real-ESRGAN)",
+    "origen": "https://github.com/xinntao/Real-ESRGAN",
+    "licencia": "BSD-3-Clause",
+    "base": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/",
+    "archivos": {
+      "RealESRGAN_x4plus.pth": [67040989, "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1"]
+    },
+    "salida": [
+      "escala.onnx"
+    ]
+  },
+  "ocr": {
+    "para": "read the text of photos, screenshots and scanned pages (PP-OCRv6)",
+    "origen": "https://github.com/RapidAI/RapidOCR",
+    "licencia": "Apache-2.0 (PaddleOCR)",
+    "base": "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/",
+    "archivos": {
+      "rapidocr-3.10.1-py3-none-any.whl": [27292350, "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d"]
+    },
+    "salida": [
+      "det.onnx",
+      "rec.onnx"
+    ]
+  },
+  "objetos": {
+    "para": "find 80 kinds of common objects in photos and videos (D-FINE)",
+    "origen": "https://huggingface.co/onnx-community/dfine_s_coco-ONNX",
+    "licencia": "Apache-2.0 (ustc-community/dfine-small-coco)",
+    "base": "https://huggingface.co/onnx-community/dfine_s_coco-ONNX/resolve/a3cf03147a9b86c78475139115c8ac142577352d/",
+    "urls": {
+      "model.onnx": "https://huggingface.co/onnx-community/dfine_s_coco-ONNX/resolve/a3cf03147a9b86c78475139115c8ac142577352d/onnx/model.onnx"
+    },
+    "archivos": {
+      "model.onnx": [41535197, "cd8a49a945feda6d28c6304ae8ae85c2759ba1d78a5a83a22c5ce8db82ef7238"]
+    }
+  },
+  "segmenta": {
+    "para": "the exact outline of each object (SAM 2.1 tiny)",
+    "origen": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX",
+    "licencia": "Apache-2.0 (facebook/sam2.1-hiera-tiny)",
+    "base": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/",
+    "urls": {
+      "vision_encoder.onnx": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx",
+      "vision_encoder.onnx_data": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx_data",
+      "prompt_encoder_mask_decoder.onnx": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx",
+      "prompt_encoder_mask_decoder.onnx_data": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx_data"
+    },
+    "archivos": {
+      "vision_encoder.onnx": [354238, "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"],
+      "vision_encoder.onnx_data": [134084864, "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"],
+      "prompt_encoder_mask_decoder.onnx": [213114, "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"],
+      "prompt_encoder_mask_decoder.onnx_data": [20958208, "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"]
+    },
+    "necesita": [
+      "objetos"
+    ]
+  },
+  "profundidad": {
+    "para": "how near or far each part of a photo is (Depth Anything V2 small)",
+    "origen": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+    "licencia": "Apache-2.0 (depth-anything/Depth-Anything-V2-Small)",
+    "base": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/",
+    "urls": {
+      "model.onnx": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"
+    },
+    "archivos": {
+      "model.onnx": [99060839, "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"]
+    }
+  },
+  "rostros": {
+    "para": "find faces, without identifying anyone (YuNet)",
+    "origen": "https://huggingface.co/opencv/face_detection_yunet",
+    "licencia": "MIT",
+    "base": "https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/",
+    "archivos": {
+      "face_detection_yunet_2023mar.onnx": [232589, "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"]
+    }
+  },
+  "busca_imagen": {
+    "para": "find photos by what they show (SigLIP 2)",
+    "origen": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX",
+    "licencia": "Apache-2.0 (google/siglip2-base-patch16-224)",
+    "base": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/",
+    "urls": {
+      "vision_model.onnx": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model.onnx",
+      "text_model_fp16.onnx": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/text_model_fp16.onnx"
+    },
+    "archivos": {
+      "vision_model.onnx": [371807752, "c0573e3f4140c3a7c4e9cc5912bd6b26a033b46a6a8e8af26cbea262b163bcad"],
+      "text_model_fp16.onnx": [564862230, "711da56ada0a4aa11c7dd3320df741081a3cae4f0ae1b5e5c6d5b294738d0eb0"],
+      "tokenizer.json": [34363039, "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"]
+    }
+  },
+  "describe": {
+    "para": "say in words what a photo shows (Florence-2 base)",
+    "origen": "https://huggingface.co/onnx-community/Florence-2-base",
+    "licencia": "MIT (microsoft/Florence-2-base)",
+    "base": "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/",
+    "urls": {
+      "vision_encoder.onnx": "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/onnx/vision_encoder.onnx",
+      "encoder_model.onnx": "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/onnx/encoder_model.onnx",
+      "decoder_model_merged.onnx": "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/onnx/decoder_model_merged.onnx",
+      "embed_tokens_int8.onnx": "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/onnx/embed_tokens_int8.onnx"
+    },
+    "archivos": {
+      "vision_encoder.onnx": [366591558, "2c7464fce495ea43b415b48afe7dbe84a9ebbe0cfe3c31fdd81c6dd66b39ff75"],
+      "encoder_model.onnx": [173380723, "b155b5a0e56a4244c62060751bb1b70dfe481015d0dbfa6d19b1912d9e58da0d"],
+      "decoder_model_merged.onnx": [388421910, "6d6e1266d7f94f5d4ec9cc07d9c1f7b3e47049c9b0de7bbe82a91e62dfd152af"],
+      "embed_tokens_int8.onnx": [39390496, "8818c58a214e53bf7e22c48bb4674c2fa3112b9539c3ce4075a2eac797b1ef74"],
+      "tokenizer.json": [2297961, "d69dcdb2323e124ac4f800cb9863ddccea0d7bb11e16125e8df3bd60f2f8aeac"]
+    }
+  },
+  "monitos": {
+    "para": "video_monitos: font, music and sounds for the stick figure videos",
+    "origen": "https://github.com/kaomei/stickman-video-director",
+    "licencia": "font OFL-1.1; music and nature ambience CC BY 4.0 (Kevin MacLeod, Antoine Goumain); other sounds CC0-1.0",
+    "base": "https://raw.githubusercontent.com/kaomei/stickman-video-director/ce5dc9791ab2d139cf0c1084d76a65dd8c6ddd4a/skills/directing-stickman-videos/assets/b-audio-library/",
+    "urls": {
+      "audio/antoine-nature/Nature Sounds Pack/Ambient/AmbientNatureOutside.wav": "https://raw.githubusercontent.com/kaomei/stickman-video-director/ce5dc9791ab2d139cf0c1084d76a65dd8c6ddd4a/skills/directing-stickman-videos/assets/b-audio-library/audio/antoine-nature/Nature%20Sounds%20Pack/Ambient/AmbientNatureOutside.wav",
+      "Poppins-Bold.ttf": "https://raw.githubusercontent.com/kaomei/stickman-video-director/ce5dc9791ab2d139cf0c1084d76a65dd8c6ddd4a/skills/directing-stickman-videos/assets/fonts/Poppins-Bold.ttf",
+      "OFL-Poppins.txt": "https://raw.githubusercontent.com/kaomei/stickman-video-director/ce5dc9791ab2d139cf0c1084d76a65dd8c6ddd4a/skills/directing-stickman-videos/assets/fonts/OFL-Poppins.txt"
+    },
+    "archivos": {
+      "audio/antoine-nature/Nature Sounds Pack/Ambient/AmbientNatureOutside.wav": [1764736, "947c9971d1d833e0dd36ac16e56248d82c440807695d4367d2caf92949192091"],
+      "audio/antum-fire/fire-1.wav": [253232, "26702de8a195bcbafeae72034861d875a1b7917168a25106f4e1957ecdddf7e5"],
+      "audio/artisticdude-swishes/swish-1.wav": [34138, "9a15c881345c1ce1c39cc31f52f081c8c4dc81fa41111e0079400f39d3ba0e45"],
+      "audio/isaiah-birds/birds-isaiah658_0.ogg": [544669, "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f"],
+      "audio/kenney-impact/footstep_concrete_000.ogg": [5808, "d7267e183067757c92c169de2a379abea592cfca6b39bb2e8feea15221ad79fe"],
+      "audio/kenney-impact/footstep_concrete_001.ogg": [6308, "507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d"],
+      "audio/kenney-impact/footstep_concrete_002.ogg": [6255, "b21fa546d74941196b25da8a20b7010abd8c05c4fcf93545d1f344e66a664e13"],
+      "audio/kenney-impact/footstep_concrete_003.ogg": [5805, "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b"],
+      "audio/kenney-impact/footstep_concrete_004.ogg": [5912, "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e"],
+      "audio/kenney-impact/footstep_grass_000.ogg": [8290, "9d49497777405d78d7cf7f2888e28277f3a23192300cfd1d79d54876b20f479f"],
+      "audio/kenney-impact/footstep_grass_001.ogg": [8313, "fb28781bd22b2eefdc14077f1adf5c94d7fe9c3a130194633b55f3e0d39d9f04"],
+      "audio/kenney-impact/footstep_grass_002.ogg": [8278, "73a520139f5be716a403bfe9c80e0e94d1e61d8e9de04a354b336392164b53dc"],
+      "audio/kenney-impact/footstep_grass_003.ogg": [8129, "0546e1d8ab2def714425701a18bd34c5ee2794b12e858e5b595aabcf38a34137"],
+      "audio/kenney-impact/footstep_grass_004.ogg": [7800, "086fd4ab3546a507ea5f5c759a9a10e535c95ade13705c238bc0eeffd7d4e8ba"],
+      "audio/kenney-impact/footstep_wood_000.ogg": [5949, "5f1c252942a220d658121bd9417448cd19649ded9fff2ff15f6e50899373ce8e"],
+      "audio/kenney-impact/footstep_wood_001.ogg": [5929, "e4f68e1c9fd55b4dc8ca89ed2bbab6f200171bc54bdc18aa96b80d8e7336f462"],
+      "audio/kenney-impact/footstep_wood_002.ogg": [5895, "9ff095b05cee5eec40b081defe3f0eef7232bb16d4865ce03b9f6dbab875cfdd"],
+      "audio/kenney-impact/footstep_wood_003.ogg": [6207, "2a68a083daa9eda08fed0ea5da5280dfbe0de226196c576be02f95259dd139d9"],
+      "audio/kenney-impact/footstep_wood_004.ogg": [5799, "b33e0854e2b3f6b6492e25c25ef8f90447a332f7c6bb25dd02edced9581d3441"],
+      "audio/kenney-impact/impactPunch_medium_000.ogg": [8800, "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c"],
+      "audio/kenney-impact/impactSoft_heavy_000.ogg": [6570, "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1"],
+      "audio/kenney-impact/impactSoft_medium_000.ogg": [5351, "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3"],
+      "audio/kenney-impact/impactSoft_medium_001.ogg": [5506, "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf"],
+      "audio/kenney-jingles/jingles_HIT02.ogg": [11735, "1ebd52ba108c0e749d2814c54e44bba6c39d111fa30d025fddfac70538e0e241"],
+      "audio/kenney-jingles/jingles_PIZZI00.ogg": [10382, "b442ade3308a2bbda4b8c572c86f9f1071c7bdbcfb1e6f915d35c605b61bd475"],
+      "audio/kenney-jingles/jingles_PIZZI03.ogg": [16981, "88da900ec74a79fb845f2dcf2068383998833a9ee1b87a23f074924781af5700"],
+      "audio/kenney-jingles/jingles_STEEL00.ogg": [15691, "8799eb726d784ae0aa1a9df80648a873ac60015bc00aea12c8e2dd1431a2bd7d"],
+      "audio/kenney-rpg/creak1.ogg": [15761, "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e"],
+      "audio/kresiek-amb-outside/amb_outdoor1_loop.ogg": [289001, "5af2486b996457462cebb0f50beeb7014a9ca973b00605171c05b11671124fc6"],
+      "audio/looneybits-car-door/door_closing.wav": [126088, "0f5a47631d8705c583999998f75f4384d555fef3089a4ad61e0484800089576c"],
+      "audio/looneybits-engine-start/generic_car_startengine.wav": [291074, "fa9c199daf6b06a53267f32d764fb19522fc364304ad009bf8b6e392adbe5654"],
+      "audio/music/bgm-ambler.mp3": [1855906, "e9a8b6cb4cae77a862fd85b4b56a51fa9d5157e8623ead5344bb241a1314999c"],
+      "audio/music/bgm-bossabossa.mp3": [5355450, "a89ec158f9113531e7cbd98955cdd1a557e88e19713a3ef8a5084e2f9f039a12"],
+      "audio/music/bgm-carefree.mp3": [6566713, "8433b770a630d9b1594fd484442c677907ece899a4d149954cd2e74fd733e311"],
+      "audio/music/bgm-cipher.mp3": [9252699, "d3d0614535a61d748e2fd8d5117fc4d781022a7624794802a2462d8af3fdd522"],
+      "audio/music/bgm-classic-horror-1.mp3": [3736043, "4c24dd0c10537e2b4365f36a0a0b663fb3ae1e3b0dab9d5c4193ac06ddedc7fd"],
+      "audio/music/bgm-darkest-child.mp3": [9551329, "7591bd67ba227c2a3ffd97a6751c66e0b56d543ba91a6a2699a765191c880518"],
+      "audio/music/bgm-decisions.mp3": [3544412, "2f6632cd35fc689ef2af72c7ddeec1cb86de289638e551368d92202e00a2e0c4"],
+      "audio/music/bgm-easy-lemon.mp3": [5057420, "2486b8ecfe4575f9ab31613a2c03c2ee45e6e5280301d05b4dd7237c9e1c2531"],
+      "audio/music/bgm-five-armies.mp3": [6235982, "f56746c90756db04675a80ebd29e22253177a6fcc16f56602da62af9eae8d733"],
+      "audio/music/bgm-fluffing-a-duck.mp3": [2696840, "cb23b1833c35e391de10d998d6a40cfc760565ce31d23014c86025523ca8239b"],
+      "audio/music/bgm-heartbreaking.mp3": [3947252, "b888fa087b580959d5bd49e61340b44dc0b9f85cd3b4c2d35042d47edea77ae8"],
+      "audio/music/bgm-impact-moderato.mp3": [3031166, "a85d378af027d75014be4a95b43007b19e03b06693c4b4ad72594cf392f4bc1c"],
+      "audio/music/bgm-investigations.mp3": [3745876, "699f7a3cd227dfe5c1e88099b45af57202bfe9d56f86b8b43e4252b65dd96768"],
+      "audio/music/bgm-jaunty-gumption.mp3": [4738790, "844b9d89e1a48d51f04ce495db1ba743ee6c36856d0e39d43db393609bcb7aac"],
+      "audio/music/bgm-marty-gots-a-plan.mp3": [5380559, "948e7a1253da8af51dc30b71b3c1c08deebaaf5454547367a23736d3df6a2667"],
+      "audio/music/bgm-meatball-parade.mp3": [6557551, "05a8f9a7a5c3e4f7913f199ebdaf8b4231ed17c002575a717213c947d46df605"],
+      "audio/music/bgm-merry-go.mp3": [4821076, "c592ca0a9e2312280ea54070831a216c58ab7242890c0742eb95be5365b6e307"],
+      "audio/music/bgm-monkeys-spinning-monkeys.mp3": [5005207, "a5bb345c23849ad0786aa0bc5157a9f2d4039660fe00282e55754d475f36dc14"],
+      "audio/music/bgm-morning.mp3": [3068475, "25a18be2e8b47ee75c336d9e27ac709bf71f0409806d696ab49ea2bddc113d80"],
+      "audio/music/bgm-quirky-dog.mp3": [4755299, "ed221535043229a020f0d64e9b12952b298fc2ad8d7ca41c77911d916cdc94be"],
+      "audio/music/bgm-scheming-weasel-faster.mp3": [3664410, "f2f20d0737560a2dec0d82119810757326b1eec7eae211f2d3e056e9754834a9"],
+      "audio/music/bgm-sneaky-adventure.mp3": [2940260, "8514529e33cc05ee25a1ccddbe83cea8afea91e8b8e1261eaa4b85438bf6475e"],
+      "audio/music/bgm-sneaky-snitch.mp3": [5466943, "db1710333d68a215277f77e4e17e1a64bf4ed38f87c70f8d0f56b16b6aa4f884"],
+      "audio/music/bgm-teller-of-the-tales.mp3": [6798250, "320b37a09fc37ec5962c975563541bee9bcbf1208b0181789248780286f4c1d4"],
+      "audio/music/bgm-temple-of-the-manes.mp3": [6336457, "21774c909751472f4fb6621e4cb5d0ac29ae535c4768392d13d2917f7107bcbf"],
+      "audio/music/bgm-volatile-reaction.mp3": [5293585, "ced1148df201a6c69062a96b7ef49c49924572ca5023c2ac5a2d6c5828ecb218"],
+      "audio/rubberduck-water-40/loop_water_01.ogg": [176039, "11ebdc63e0178f4de48167570e51a60a9ce968451ce60ff49a3c1faceabf1e0b"],
+      "audio/rubberduck-water-40/loop_water_02.ogg": [269372, "2a39d9c6d3069e94f15b092f15bcfac7de54ca1bdc7c0b9a02b151bda6f3a29d"],
+      "audio/rubberduck-water-40/splash_03.ogg": [32013, "ae2cff9a47934ece590dda45ff18acf89c5c98cb5497ce71c50b3a315b225a94"],
+      "audio/rubberduck-water-40/splash_08.ogg": [36747, "fd4c9c8fbfe4ac7348644918a73b1d004b037bac3ef24a1303549b705624828a"],
+      "audio/starninjas-crowd/crowd_shouting_0.ogg": [335526, "a2c23a64c127c77717cbe4abb21f138bac9d9aa6cb3cc89d62bab5d0d96dd7ca"],
+      "audio/the-shop/TheShopCollection_convenience_store_drinks_fridge_drone.wav": [9245316, "222545244c0eed4bb924a3616d1103156d942776681634698f7fa3b11fe99b9d"],
+      "audio/the-shop/TheShopCollection_convenience_store_drinks_fridge_drone_2.wav": [10457406, "982a570343a772a9b82fd5a98df4edd3ea48785b23aebac2631617f1113a7709"],
+      "audio/yaroslav-car-pass/car1.wav": [2850368, "85d1ca20f95244c558b57e2be465c8efcf2f7425bb54049e9eddcbec7f1739af"],
+      "CREDITS.md": [53268, "8c8ee24034a8c5522ba97f084ce1e09d827dc57cb0d8be442a3b4f43142ebffa"],
+      "Poppins-Bold.ttf": [155996, "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c"],
+      "OFL-Poppins.txt": [4385, "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573"]
+    }
+  },
+  "traduce": {
+    "para": "traduce: Spanish-English translation",
+    "origen": "https://huggingface.co/Helsinki-NLP/opus-mt-es-en",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/Xenova/opus-mt-es-en/resolve/eadfd7c658a9d8929ac3b8e996b68a68e2c7d480/",
+    "urls": {
+      "es-en/encoder.onnx": "https://huggingface.co/Xenova/opus-mt-es-en/resolve/eadfd7c658a9d8929ac3b8e996b68a68e2c7d480/onnx/encoder_model_quantized.onnx",
+      "es-en/decoder.onnx": "https://huggingface.co/Xenova/opus-mt-es-en/resolve/eadfd7c658a9d8929ac3b8e996b68a68e2c7d480/onnx/decoder_model_merged_quantized.onnx",
+      "es-en/tokenizer.json": "https://huggingface.co/Xenova/opus-mt-es-en/resolve/eadfd7c658a9d8929ac3b8e996b68a68e2c7d480/tokenizer.json",
+      "en-es/encoder.onnx": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/encoder_model_quantized.onnx",
+      "en-es/decoder.onnx": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/onnx/decoder_model_merged_quantized.onnx",
+      "en-es/tokenizer.json": "https://huggingface.co/Xenova/opus-mt-en-es/resolve/4b002a4c7edd54a7ced58877258b87f7efd3f892/tokenizer.json"
+    },
+    "archivos": {
+      "es-en/encoder.onnx": [52899742, "c01e70f8455efc350831aa2af7ed187b16829241f0018ba07d1ba643a391bc18"],
+      "es-en/decoder.onnx": [60212804, "4cd91ab30240d295ce907b5100826031838c672005e57e524d711122d75605fa"],
+      "es-en/tokenizer.json": [6262682, "285eb29e7155ee48851a77960797813f86a125f70d2c1a124f613f1fbd2b19c3"],
+      "en-es/encoder.onnx": [52899742, "03434edd1147e6c49e22066e9dc5888235e99cc35a6711d1c4ea5b06455d5da9"],
+      "en-es/decoder.onnx": [60212804, "58ee5ddd6e22d1693d8722b90c1486afb93700a4376cf28fd74175052ad530ae"],
+      "en-es/tokenizer.json": [6262682, "285eb29e7155ee48851a77960797813f86a125f70d2c1a124f613f1fbd2b19c3"]
+    }
+  },
+  "reordena": {
+    "para": "reordena: better order for search results (documents, notes)",
+    "origen": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/",
+    "urls": {
+      "model.onnx": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/onnx/model.onnx"
+    },
+    "archivos": {
+      "model.onnx": [470883696, "3e9a03ed1e966f7c5288dd4230e3d6a9bf5e3a170a06f1f4241c5bca12c6487c"],
+      "tokenizer.json": [17082660, "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"]
+    }
+  },
+  "extrae": {
+    "para": "extrae: names, places, dates and any label from a text",
+    "origen": "https://huggingface.co/knowledgator/gliner-x-small",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/knowledgator/gliner-x-small/resolve/d51a0984d11084a55f9df3899d9dbf7704f580f5/",
+    "urls": {
+      "model.onnx": "https://huggingface.co/knowledgator/gliner-x-small/resolve/d51a0984d11084a55f9df3899d9dbf7704f580f5/onnx/model.onnx"
+    },
+    "archivos": {
+      "model.onnx": [688773285, "6b349feedf138431e22be9bc26221511e2774503517c8713c0531bee499d4164"],
+      "tokenizer.json": [16335050, "619d3790cf59a0e50afdf04239db19093568fbd8d806963e35d54a8fb71d099c"]
+    }
+  },
+  "lugares": {
+    "para": "lugares: where a place is, distances and nearby towns (Mexico, United States and the world's cities); clima needs it",
+    "origen": "https://www.geonames.org/",
+    "licencia": "CC BY 4.0; country names: Unicode-3.0",
+    "base": "https://download.geonames.org/export/dump/",
+    "urls": {
+      "postal_MX.zip": "https://download.geonames.org/export/zip/MX.zip",
+      "territories.json": "https://raw.githubusercontent.com/unicode-org/cldr-json/46.0.0/cldr-json/cldr-localenames-full/main/es/territories.json"
+    },
+    "archivos": {
+      "MX.zip": [15122728, ""],
+      "US.zip": [71114305, ""],
+      "cities5000.zip": [5739384, ""],
+      "postal_MX.zip": [2012563, ""],
+      "countryInfo.txt": [31678, ""],
+      "admin1CodesASCII.txt": [148000, ""],
+      "admin2Codes.txt": [2373202, ""],
+      "territories.json": [9978, "d46862b87ccf650441fb061cdfb27eec0b7c04a1d52551fedb1543e267b57a79"]
+    },
+    "salida": [
+      "lugares.sqlite"
+    ]
+  },
+  "wikipedia_es": {
+    "para": "answers questions of fact with the introductions of Wikipedia in Spanish, offline",
+    "origen": "https://download.kiwix.org/zim/wikipedia/",
+    "licencia": "CC BY-SA 4.0",
+    "mib": 3924,
+    "kiwix": "wikipedia_es_all_mini",
+    "catalogo": "wikipedia",
+    "archivos": {},
+    "salida": [
+      "wiki.db"
+    ]
+  },
+  "wikipedia_en": {
+    "para": "the same in English",
+    "origen": "https://download.kiwix.org/zim/wikipedia/",
+    "licencia": "CC BY-SA 4.0",
+    "mib": 13720,
+    "kiwix": "wikipedia_en_all_mini",
+    "catalogo": "wikipedia",
+    "archivos": {},
+    "salida": [
+      "wiki.db"
+    ]
+  },
+  "musica": {
+    "para": "cancion: original songs with ACE Music (https://acemusic.ai)",
+    "origen": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash",
+    "licencia": "ACE Music v1 Flash Community License",
+    "base": "https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF/resolve/61ee69f3f79198fad2618a53cb94059f6c5697f7/",
+    "archivos": {
+      "ace-music-v1-flash-q8_0.gguf": [6772988896, "3b4269826d5229b4a7dfa0dabc31fed0a88217a99372372e7e0062f343fba2c6"]
+    }
+  },
+  "idol": {
+    "para": "modelo_3d, genera_3d: 3D models from a photo or a name (install with ./scripts/setup-3d)",
+    "origen": "https://huggingface.co/speridlabs/idol",
+    "licencia": "Apache-2.0; color encoder of FLUX.2 klein 4B, Apache-2.0",
+    "base": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/",
+    "archivos": {
+      "codigo/LICENSE": [11358, "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"],
+      "codigo/idol/__init__.py": [101, "609efc7390b29f2eb504e70dd274bf07e03e92d2e6a7adaff054b9abd7778e27"],
+      "codigo/idol/camera.py": [826, "5576043593454e492403b821d1e355433e71f515a2d4406a51c53c30fc097935"],
+      "codigo/idol/conditioning.py": [5031, "924fc62a32c2a9038a7e2b1b00c6cea5d2f713b83a0da6545ac9ef461414f2d3"],
+      "codigo/idol/device.py": [496, "353e48eb5634932819f10a75ae1538708c944fcf5610093e2970ff346070ba82"],
+      "codigo/idol/gaussian.py": [3516, "f181ae2eaf5e44fee3055bd032d57b5545ad2e38e4d2315ae3c21a2fb4f85217"],
+      "codigo/idol/pipeline.py": [9077, "cdd09d20ab90261517f3dbf8aece9c09de15bb354ce8196311a6ca5977b683dd"],
+      "codigo/idol/preprocess.py": [2043, "b6ef41020760b1d1ffbee2f82a2eb22752797d8c474f7b3eaa25f2a6413a1ffe"],
+      "codigo/idol/sampler.py": [1498, "532987b5599be678361c2fcf566335bb3e1b0171696f985818d10b7460bfc8b0"],
+      "codigo/idol/models/__init__.py": [148, "228d5d073a601cbd20e188bcee45135ee3313eafc2537549d0b33d5325436b4a"],
+      "codigo/idol/models/birefnet.py": [20772, "7c8e5e1021978225740bc9e0a94beef2fba1545a2ffc739235fab6aadc244068"],
+      "codigo/idol/models/decoder.py": [9913, "ffaf304f0924360782f902a126efac72084ff907b23db8721b4937f0c3175bbd"],
+      "codigo/idol/models/dit.py": [5782, "fbe725cc478b0acd245d9404ac8d9df327ebfbf79fe51c954d94b005c5bd6af4"],
+      "codigo/idol/models/layers.py": [15644, "2dbf24107396194636c9a2e89e7acee1bcf91b14dba1b4cde0318cb85b3f482f"],
+      "pesos/config.json": [1335, "ddd89dcc6dcf4a5ac8d951b8c59afa1eceafe377615c5912c59f4e1f5ae35b32"],
+      "pesos/birefnet.safetensors": [444466856, "44bbc97b041f879975d0d6d538b8e66a25eb04d1f49aab40697544cdd97eaa8e"],
+      "pesos/decoder.safetensors": [203171696, "9da4d7676bfcadb1c3fdfbff796e6257dadf82d26ec05be7717c79b2b13a1c4e"],
+      "pesos/decoder_gs.safetensors": [949083036, "3087eb8ee5763206a53e4078acf2a1bf382dab5147d407ec13a2cf39c04cc544"],
+      "pesos/denoiser.safetensors": [1482258308, "ded2cacf671bf3978ebc62729087abdbd318ef4752e6805b4c9fc8ffa51fe716"],
+      "vae/config.json": [821, "0d6dfb69ae95a5e2ac9836284bbb63d8b38ce67b25ba2dff380752b2a10ab948"],
+      "vae/diffusion_pytorch_model.safetensors": [168120878, "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04"]
+    },
+    "urls": {
+      "codigo/LICENSE": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/LICENSE",
+      "codigo/idol/__init__.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/__init__.py",
+      "codigo/idol/camera.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/camera.py",
+      "codigo/idol/conditioning.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/conditioning.py",
+      "codigo/idol/device.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/device.py",
+      "codigo/idol/gaussian.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/gaussian.py",
+      "codigo/idol/pipeline.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/pipeline.py",
+      "codigo/idol/preprocess.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/preprocess.py",
+      "codigo/idol/sampler.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/sampler.py",
+      "codigo/idol/models/__init__.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/models/__init__.py",
+      "codigo/idol/models/birefnet.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/models/birefnet.py",
+      "codigo/idol/models/decoder.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/models/decoder.py",
+      "codigo/idol/models/dit.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/models/dit.py",
+      "codigo/idol/models/layers.py": "https://raw.githubusercontent.com/speridlabs/idol-sdk/568a9621df49ef470eff92a4d971ed350fdc8d83/idol/models/layers.py",
+      "pesos/config.json": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/config.json",
+      "pesos/birefnet.safetensors": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/birefnet.safetensors",
+      "pesos/decoder.safetensors": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/decoder.safetensors",
+      "pesos/decoder_gs.safetensors": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/decoder_gs.safetensors",
+      "pesos/denoiser.safetensors": "https://huggingface.co/speridlabs/idol/resolve/2731c2291fc65a797c5cb627a5e5526fc1490902/denoiser.safetensors",
+      "vae/config.json": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/config.json",
+      "vae/diffusion_pytorch_model.safetensors": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/diffusion_pytorch_model.safetensors"
+    }
+  },
+  "dinov3": {
+    "para": "image encoder used by idol",
+    "origen": "https://huggingface.co/timm/vit_huge_plus_patch16_dinov3.lvd1689m",
+    "licencia": "DINOv3 License (Meta; not open source)",
+    "base": "https://huggingface.co/timm/vit_huge_plus_patch16_dinov3.lvd1689m/resolve/dd0addc09788111fa893d24799a44744ba022eee/",
+    "archivos": {
+      "LICENSE.md": [7503, "25d122eb8f5b880fd23c736fb6ea8018ee45c12237e00b8a86d14c653904999e"],
+      "model.safetensors": [3362084520, "0d54131c846c91a78ec7641482f32e45b27cb4895f83653c038f305f18c7e61c"]
+    }
+  },
+  "chat_2b": {
+    "tipo": "chat",
+    "para": "chat model, for very little memory",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-2B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-2B-gguf/resolve/a6032a5089ac27e96be3a80c7b42d1ad0bd89887/",
+    "archivos": {
+      "Ternary-Bonsai-2-2B-Q2_0.gguf": [546689504, "c2893fa6f951daee8b7263d5f49b455e57989ef56417a22125b03566dc560650"]
+    }
+  },
+  "vision_2b": {
+    "tipo": "chat",
+    "para": "lets the 2B chat model see images",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-2B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-2B-gguf/resolve/a6032a5089ac27e96be3a80c7b42d1ad0bd89887/",
+    "archivos": {
+      "Ternary-Bonsai-2-2B-mmproj-Q8_0.gguf": [364664352, "ac9934e8d7966d0d62442c202ec8fdad99a045dea79366c1a4a246a46f5c0533"]
+    }
+  },
+  "chat_4b": {
+    "tipo": "chat",
+    "para": "chat model, without GPU or with a small one",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/50ebba61be85e5be07e8083db468ace0fc1bac43/",
+    "archivos": {
+      "Ternary-Bonsai-2-4B-Q2_0.gguf": [1212103520, "64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4"]
+    }
+  },
+  "vision_4b": {
+    "tipo": "chat",
+    "para": "lets the 4B chat model see images",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/50ebba61be85e5be07e8083db468ace0fc1bac43/",
+    "archivos": {
+      "Ternary-Bonsai-2-4B-mmproj-Q8_0.gguf": [366894624, "db939d5f9b7014137810205e91d05e5f54afd72b0b3af9d33bd7d82f7906a55d"]
+    }
+  },
+  "chat_9b": {
+    "tipo": "chat",
+    "para": "chat model, for a GPU with 4 to 8 GB",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/82265ccc78ddaac4700286a35e9badcc32376dd9/",
+    "archivos": {
+      "Ternary-Bonsai-2-9B-Q2_0.gguf": [2556640128, "1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d"]
+    }
+  },
+  "vision_9b": {
+    "tipo": "chat",
+    "para": "lets the 9B chat model see images",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/82265ccc78ddaac4700286a35e9badcc32376dd9/",
+    "archivos": {
+      "Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf": [624229664, "e0cb6f6988cea323ef798cd77d019bbb819af75582f034eaab0e7232314953db"]
+    }
+  },
+  "chat_27b": {
+    "tipo": "chat",
+    "para": "chat model, for a GPU with 12 GB or more",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/28a7093cc25bc151cc2b284c5570f12ce343fdcf/",
+    "archivos": {
+      "Ternary-Bonsai-2.5-27B-Q2_0.gguf": [7673194848, "84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa"]
+    }
+  },
+  "vision_27b": {
+    "tipo": "chat",
+    "para": "lets the 27B chat model see images",
+    "origen": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/28a7093cc25bc151cc2b284c5570f12ce343fdcf/",
+    "archivos": {
+      "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf": [629246976, "6807ede61d570bb86ba34b756a0fa109edc33668604de867c6ea6d8f1d631903"]
+    }
+  },
+  "llama": {
+    "tipo": "motor",
+    "para": "runs the chat model (llama-server of llama.cpp, Vulkan build: GPU or CPU)",
+    "origen": "https://github.com/ggml-org/llama.cpp",
+    "licencia": "MIT",
+    "base": "https://github.com/ggml-org/llama.cpp/releases/download/b13520/",
+    "archivos": {
+      "llama-b13520-bin-ubuntu-vulkan-x64.tar.gz": [29362028, "c0b95ce6ca50e5f6952ce8faf797bec2951478cd01c815a7df5ca66152cc95f3"]
+    },
+    "extrae": "b13520",
+    "salida": [
+      "b13520/llama-server"
+    ]
+  },
+  "sdcpp": {
+    "tipo": "motor",
+    "para": "draws the pictures (sd-cli of stable-diffusion.cpp, Vulkan build: GPU or CPU)",
+    "origen": "https://github.com/leejet/stable-diffusion.cpp",
+    "licencia": "MIT",
+    "base": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1266-da36a8e/",
+    "archivos": {
+      "sd-master-da36a8e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip": [46130437, "b6e36b95c8806613eac304244002d67334df2096a066d770b9606b135a1ea216"]
+    },
+    "extrae": "da36a8e",
+    "salida": [
+      "da36a8e/sd-cli"
+    ]
+  },
+  "audiocpp": {
+    "tipo": "motor",
+    "para": "composes the songs (audiocpp_cli of audio.cpp, Vulkan build: GPU or CPU)",
+    "origen": "https://github.com/0xShug0/audio.cpp",
+    "licencia": "Apache-2.0",
+    "base": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8-mr3-acemusic/",
+    "archivos": {
+      "audio-v0.9.8-mr3-acemusic-bin-ubuntu-x64-vulkan-portable.tar.gz": [93586423, "fb6d918539859dd72f61f8b1db73ba10cf171e75524cefb8a17863a35a75bf4d"]
+    },
+    "extrae": "v0.9.8-mr3",
+    "salida": [
+      "v0.9.8-mr3/audiocpp_cli"
+    ]
+  },
+  "go": {
+    "tipo": "motor",
+    "para": "builds Velanovus from its source; scripts/install removes it afterwards",
+    "origen": "https://go.dev/dl/",
+    "licencia": "BSD-3-Clause",
+    "base": "https://go.dev/dl/",
+    "archivos": {
+      "go1.26.12.linux-amd64.tar.gz": [67114759, "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f"]
+    },
+    "extrae": "go1.26.12",
+    "salida": [
+      "go1.26.12/bin/go"
+    ]
+  },
+  "imagen": {
+    "tipo": "chat",
+    "para": "draws and edits pictures: Bonsai Image 4B, its decoder and the model that reads the description",
+    "origen": "https://huggingface.co/Green-Sky/bonsai-image-ternary-4B-GGUF",
+    "licencia": "Apache-2.0",
+    "urls": {
+      "bonsai_image_4b-mod_q8_0-q2_0.gguf": "https://huggingface.co/Green-Sky/bonsai-image-ternary-4B-GGUF/resolve/b601cdc738033bd55275343570aad4380392c2d6/bonsai_image_4b-mod_q8_0-q2_0.gguf",
+      "flux2-klein-vae.safetensors": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/diffusion_pytorch_model.safetensors",
+      "Qwen3-4B-Q4_K_M.gguf": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+    },
+    "archivos": {
+      "bonsai_image_4b-mod_q8_0-q2_0.gguf": [1319069120, "e507f22f3250f32135913c88570ac3596ad92aec1a0c1a5a36dc36351d7a3d9a"],
+      "flux2-klein-vae.safetensors": [168120878, "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04"],
+      "Qwen3-4B-Q4_K_M.gguf": [2497280256, "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"]
+    }
+  }
+}

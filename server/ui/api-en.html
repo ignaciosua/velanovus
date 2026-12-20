@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velanovus API: local, OpenAI-compatible</title>
+<meta name="description" content="Local OpenAI-compatible API: text, images, audio, documents and video in a single endpoint.">
+<script>{ const t = localStorage.tema; if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; }</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+.resumen-priv { border:1px solid currentColor; border-radius:10px; padding:2px 14px; margin:16px 0; }
+  :root { color-scheme:light; --bg:#fff; --panel:#f7f9f9; --tx:#0f1419; --mu:#536471; --bd:#e6ecf0; --ac:#0f1419; --pe:#8a5a00; }
+  :root[data-tema=oscuro] { color-scheme:dark; --bg:#000; --panel:#16181c; --tx:#e7e9ea; --mu:#8b98a5; --bd:#2f3336; --ac:#eff3f4; --pe:#f0b03c; }
+  @media (prefers-color-scheme: dark) { :root:not([data-tema=claro]) { color-scheme:dark; --bg:#000; --panel:#16181c; --tx:#e7e9ea; --mu:#8b98a5; --bd:#2f3336; --ac:#eff3f4; --pe:#f0b03c; } }
+  body { margin:0; background:var(--bg); color:var(--tx); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:780px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { font-size:26px; margin:8px 0 4px; } h2 { font-size:19px; margin:28px 0 6px; } h3 { font-size:16px; margin:16px 0 4px; } a { color:var(--ac); }
+  .mu { color:var(--mu); font-size:14px; } .pendiente { color:var(--pe); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } th, td { border:1px solid var(--bd); padding:5px 8px; text-align:left; vertical-align:top; } th { background:var(--panel); }
+  .marca { display:inline-block; width:150px; height:13px; background:currentColor; -webkit-mask:url(/logo-letras.svg) no-repeat left center/contain; mask:url(/logo-letras.svg) no-repeat left center/contain; margin:6px 0 2px; }
+  pre { background:var(--panel); border:1px solid var(--bd); border-radius:8px; padding:10px 12px; overflow-x:auto; font:13px/1.5 ui-monospace, monospace; }
+  code { font-family:ui-monospace, monospace; font-size:0.92em; }
+</style>
+</head>
+<body>
+<main>
+<a href="/" aria-label="Velanovus, back to home" style="color:inherit"><span class="marca"></span></a>
+<p class="mu"><a href="/">← Back to Velanovus</a> · <a href="/api.html" lang="es" hreflang="es">Español</a></p>
+<h1>Velanovus API</h1>
+<p>One endpoint for everything Velanovus does: chat, code, image generation and editing, speech transcription, documents and video, translation, weather, exchange rates and more. It uses the <b>OpenAI</b> format (<code>chat/completions</code>), so it works with the OpenAI SDK and with almost any program that accepts an "OpenAI-compatible server".</p>
+
+<h2>1. Your key</h2>
+<p>Go to <a href="/">Velanovus</a>, open the menu, «Your data», «API for developers» and «Create key». No account needed. The key starts with <code>vn-</code>. In the same place you can replace it or revoke it.</p>
+
+<h2>2. First request</h2>
+<pre tabindex="0">curl http://127.0.0.1:8090/api/v1/chat/completions \
+  -H "Authorization: Bearer $VELANOVUS_KEY" -H "Content-Type: application/json" \
+  -d '{"model": "velanovus", "messages": [{"role": "user", "content": "What will the weather be like tomorrow in Austin?"}]}'</pre>
+<p>With the OpenAI SDK for Python:</p>
+<pre tabindex="0">from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:8090/api/v1", api_key="vn-...")
+r = client.chat.completions.create(model="velanovus", messages=[{"role": "user", "content": "Hello"}])
+print(r.choices[0].message.content)</pre>
+<p>From JavaScript (also in the browser; the API allows CORS):</p>
+<pre tabindex="0">const r = await fetch("http://127.0.0.1:8090/api/v1/chat/completions", {
+  method: "POST", headers: { "Authorization": "Bearer vn-...", "Content-Type": "application/json" },
+  body: JSON.stringify({ model: "velanovus", messages: [{ role: "user", content: "Hello" }] }) });
+console.log((await r.json()).choices[0].message.content);</pre>
+<p>Velanovus answers in the language you write in. Error messages come in English when the request sends <code>Accept-Language: en</code> (browsers do it on their own); otherwise they come in Spanish.</p>
+
+<h2>3. Models</h2>
+<table>
+<tr><th><code>model</code></th><th>What it does</th></tr>
+<tr><td><code>velanovus</code></td><td>The default: answers fast and uses the experts when needed.</td></tr>
+<tr><td><code>velanovus-razona</code></td><td>Thinks before answering (slower). Same as the «Reason» button.</td></tr>
+</table>
+<p>Any other name is treated as <code>velanovus</code>. <code>GET /api/v1/models</code> returns the list.</p>
+
+<h2>4. Input files</h2>
+<p>They go inside the message, in base64 (<code>data:&lt;type&gt;;base64,...</code>). Internet links are not accepted: the API downloads nothing.</p>
+<pre tabindex="0">{"role": "user", "content": [
+  {"type": "text", "text": "Remove the background"},
+  {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0..."}}
+]}</pre>
+<table>
+<tr><th>Type</th><th>Part</th></tr>
+<tr><td>Image</td><td><code>{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,..."}}</code></td></tr>
+<tr><td>Audio</td><td><code>{"type": "input_audio", "input_audio": {"data": "&lt;base64&gt;", "format": "wav"}}</code></td></tr>
+<tr><td>Document, video or other</td><td><code>{"type": "file", "file": {"filename": "contract.pdf", "file_data": "data:application/pdf;base64,..."}}</code></td></tr>
+</table>
+<p>Up to 48 MB per request. The limits per type are the same as on the website.</p>
+
+<h2>5. Generated files</h2>
+<p>If the request creates images, audio, video or documents (Word, PDF, Excel, PowerPoint), the response carries their links at the end of the text and also in a separate field:</p>
+<pre tabindex="0">"velanovus": {"archivos": [{"nombre": "lighthouse.png", "tipo": "imagen", "url": "http://127.0.0.1:8090/api/v1/archivos/..."}], "resultado": {...}}</pre>
+<p>The links work without a key and last <b>30 days</b>: download what you want to keep. <code>resultado</code> carries the experts' data as is (for example, the forecast by day). The field names (<code>archivos</code>, <code>nombre</code>, <code>tipo</code>, <code>resultado</code>) are the same in every language.</p>
+
+<h2>6. Conversations and stream</h2>
+<ul>
+<li>Each request is independent: to continue a conversation, send the previous messages in <code>messages</code>, as with OpenAI. The API learns nothing about you between requests.</li>
+<li><b>Your data:</b> what you send through the API is stored and protected the same as on the website (30 days, on this computer). «Download my data» and «Delete all my data now» include it.</li>
+<li>The <code>system</code> message is taken as the user's instructions; Velanovus's personality does not change.</li>
+<li><code>"stream": true</code> sends the text as it is written (<code>chat.completion.chunk</code> and <code>data: [DONE]</code>). If Velanovus rewrites an answer (for example, code that got cut off), the full version arrives at the end after a <code>---</code> line.</li>
+<li><code>max_tokens</code> or <code>max_completion_tokens</code> limit the length.</li>
+</ul>
+
+<h2>7. Quotas and errors</h2>
+<p>Per key: <b>1,000 requests a day</b>, <b>6 per minute</b> and <b>one at a time</b>. The website has priority: if the chat is full, the API asks you to wait a few seconds.</p>
+<table>
+<tr><th>Code</th><th>What happened</th></tr>
+<tr><td>401</td><td>Invalid or revoked key.</td></tr>
+<tr><td>400 / 413</td><td>The request is malformed, or a file or message is too large. The message says what is missing.</td></tr>
+<tr><td>429</td><td>Quota exceeded or busy. Wait what <code>Retry-After</code> says (in seconds).</td></tr>
+<tr><td>502</td><td>No answer (the server restarted or an expert failed). Try again.</td></tr>
+</table>
+<p>Errors have the OpenAI shape: <code>{"error": {"message": "...", "type": "...", "code": "..."}}</code>.</p>
+
+<h2>8. What the API does not give</h2>
+<ul>
+<li><b>News and stock prices:</b> website only; their sources do not allow serving them through an API.</li>
+<li><b>Games with sprites, 3D models and sound effects:</b> those libraries only exist inside the page. Through the API, pages and games come as standalone HTML, drawn with code.</li>
+<li><b>Your own tools</b> (<code>tools</code>, <code>functions</code>): not used. Velanovus uses its own experts.</li>
+</ul>
+<p>It runs on your computer with your models: speed depends on it. Follow the license of the models you install.</p>
+</main>
+</body>
+</html>

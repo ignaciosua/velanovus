@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Usage: scripts/install [options]
+#
+# Guided installation, in Spanish or English: looks at this computer, recommends a
+# chat model, asks what you want, downloads everything from its official source
+# (pinned and checked), and starts Velanovus. Run it again to add things or to
+# continue an interrupted download. It never uses sudo.
+#
+#   --yes              do not ask; install what the options say (for scripts and AI agents)
+#   --preset NAME      esencial (chat only), recomendado or completo
+#   --with A,B         add these: vision voz fotos documentos imagenes juegos monitos musica 3d
+#                      wikipedia_es wikipedia_en internet codigo abliteracion obliteratus pentagi
+#   --remove A,B       remove these (what other features use is kept)
+#   --chat SIZE        chat model: 2b, 4b, 9b or 27b (default: the best for this computer)
+#   --model PATH       use your own .gguf chat model instead
+#   --llama-server PATH  and your own llama-server with it (default: the official one)
+#   --accept A,B       accept these terms: futo (voz), ace (musica), dinov3 (3d), pentagi
+#   --lang auto|es|en  language of the assistant and of the interface
+#   --dry-run          show what would be installed and stop
+#   --no-start         do not start Velanovus at the end
+#   -h, --help         show this help
+#
+# Example: ./scripts/install --yes --preset recomendado --accept futo
+#
+# Needs Linux x86_64 and Python 3.12-3.14. Exit codes: 0 ok, 1 failure, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+for a in "$@"; do case $a in -h|--help) help_from_header; exit 0 ;; esac; done
+[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || die "Velanovus needs Linux x86_64 (this is $(uname -s) $(uname -m))" 1
+[[ $(id -u) != 0 ]] || die "run it as your normal user, not as root" 1
+command -v curl >/dev/null || die "curl is required: sudo apt install curl" 1
+
+for py in python3 python3.13 python3.12 python3.14; do
+  p=$(command -v "$py") || continue
+  "$p" -I -c 'import sys, venv, ensurepip; sys.exit(not (3, 12) <= sys.version_info[:2] <= (3, 14))' 2>/dev/null &&
+    PYTHONDONTWRITEBYTECODE=1 exec "$p" "$VN_ROOT/expertos/asistente.py" "$@"
+done
+die "needs Python 3.12-3.14 with venv. On Ubuntu 24.04 or newer: sudo apt install python3 python3-venv" 1
