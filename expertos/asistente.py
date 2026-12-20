@@ -59,7 +59,7 @@ def vram():   # GiB de la GPU con más memoria; 0 sin GPU o sin Vulkan
         v += [float(x) / 1024 for x in salida("nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits").split() if x.replace(".", "").isdigit()]
     for f in glob.glob("/sys/class/drm/card*/device/mem_info_vram_total"):
         with open(f) as g: v.append(int(g.read()) / GIB)
-    try: vulkan = "libvulkan.so.1" in salida("ldconfig", "-p")
+    try: vulkan = "libvulkan.so.1" in salida(shutil.which("ldconfig") or "/sbin/ldconfig", "-p")   # /sbin puede faltar en el PATH
     except OSError: vulkan = False
     return max(v) if vulkan else 0.0
 def ram():
@@ -180,6 +180,10 @@ def instala(chat, opciones, c, args):
     if "abliteracion" in nuevas and script("setup-ablitera", "--engine", "heretic", "--python", sys.executable): fallas.append("abliteracion")
     if "obliteratus" in nuevas and script("setup-ablitera", "--engine", "obliteratus", "--python", py_obliteratus()): fallas.append("obliteratus")
     if "pentagi" in nuevas and script("setup-pentagi"): fallas.append("pentagi")
+    if chat == "2b":   # el 2B casi nunca llama a los expertos: la prueba final no los exige
+        print(_("Aviso: con el modelo 2B los expertos (cálculos exactos, documentos, fotos…) fallan a menudo. Con 5 GiB de RAM o más usa --chat 4b.",
+                "Note: with the 2B model the experts (exact calculations, documents, photos…) often fail. With 5 GiB of RAM or more use --chat 4b."))
+        os.environ["VELANOVUS_SMOKE_EXPERTS"] = "0"
     if not args.no_start and (script("doctor", "--configured") or script("start") or script("smoke")): raise Error(_("se instaló, pero no arrancó bien (ver arriba)", "installed, but it did not start well (see above)"))
     return fallas
 

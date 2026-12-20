@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.1
+
+Fixes found by a clean install of v0.1.0. / Arreglos encontrados al instalar la v0.1.0 desde cero.
+
+- `scripts/install` found no usable GPU when `/sbin` is not in `PATH` (it looked for `ldconfig`
+  only there); it now also checks `/sbin/ldconfig`. / El asistente no veía la GPU si `/sbin` no
+  está en el `PATH`; ahora también busca `/sbin/ldconfig`.
+- With the 2B chat model, `scripts/install` ended with "installed, but it did not start well"
+  because the 2B rarely calls the experts and `smoke` demanded an exact calculation. It now warns
+  that the experts often fail with 2B and skips that check (`VELANOVUS_SMOKE_EXPERTS=0`). / Con el
+  modelo 2B el asistente terminaba con error porque el 2B casi nunca llama a los expertos; ahora
+  avisa y no exige ese cálculo.
+
 ## v0.1.0
 
 First public release. / Primera versión pública.

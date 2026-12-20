@@ -5,6 +5,7 @@
 # in Spanish and one in English, one exact calculation when the experts are installed,
 # then deletes both conversations and confirms they are gone. Uses synthetic
 # messages and a temporary cookie jar; prints no cookies, keys or full answers.
+# VELANOVUS_SMOKE_EXPERTS=0 skips the calculation (the 2B chat model rarely calls tools).
 #
 # Exit codes: 0 all checks passed, 1 a check failed, 2 invalid configuration.
 
@@ -45,7 +46,9 @@ pass "chat es"
 chat en "Write a short sentence about rain."
 grep -q '^event: token' "$out" || fail "chat en: empty answer"
 pass "chat en"
-if [[ $body == *'"expertos":true'* ]]; then
+if [[ ${VELANOVUS_SMOKE_EXPERTS:-1} == 0 ]]; then
+  echo "[skip] experts (VELANOVUS_SMOKE_EXPERTS=0)"
+elif [[ $body == *'"expertos":true'* ]]; then
   chat es "¿Cuánto es el 15% de 840?"
   grep -q '"respuesta":\[126\]' "$out" || fail "experts: 15% of 840 was not calculated"
   pass "experts (15% of 840 = 126)"

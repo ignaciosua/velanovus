@@ -8,7 +8,7 @@ says what was also tried with the real models.
 |---|---|---|
 | Linux x86_64, regular user, CPU | Available | Install, start, stop and uninstall tested in a fresh home folder |
 | GPU | Available | Vulkan: the same downloads for NVIDIA, AMD and Intel, with the CPU as fallback. Tested on one NVIDIA RTX 4060 Ti; AMD and Intel not tested |
-| Chat with a local GGUF model | Available | Bonsai 2 4B, 9B and 27B |
+| Chat with a local GGUF model | Available | Bonsai 2 4B, 9B and 27B. The 2B chats, but rarely calls the experts (exact calculations, documents, photos): use it only with less than 5 GiB of RAM |
 | English and Spanish interface | Available | Some experts answer better in Spanish |
 | Conversations, notes, search, export, deletion | Available | |
 | History in memory only | Optional | `--no-history` |
