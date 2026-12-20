@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.0
+
+- One-command install: `curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash`
+  downloads the newest release, checks its SHA256SUMS, installs it for your user and opens the
+  assistant. / Instalación con un comando: baja la versión más nueva, la comprueba, la instala para
+  tu usuario y abre el asistente.
+- A `velanovus` command: `setup`, `start`, `stop`, `status`, `open`, `doctor`, `smoke`, `models`,
+  `update` and `uninstall`. / Un comando `velanovus` con esas órdenes.
+- The assistant uses arrow-key menus in a terminal (space to toggle, `e`/`r`/`c` for the presets)
+  and shows the disk needed as you choose; without a terminal it asks line by line as before.
+  / El asistente usa menús con flechas y muestra el disco que hace falta mientras eliges.
+- The assistant opens with the Velanovus logo drawn in the terminal (plain text if the terminal is
+  small or not UTF-8). / El asistente abre con el logo de Velanovus dibujado en la terminal.
+- Downloads show a bar with GiB and speed. / Las descargas muestran una barra con GiB y velocidad.
+
 ## v0.1.1
 
 Fixes found by a clean install of v0.1.0. / Arreglos encontrados al instalar la v0.1.0 desde cero.

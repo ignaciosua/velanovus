@@ -43,6 +43,23 @@ other devices. [docs/compatibility.md](docs/compatibility.md) says what has been
 - Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`).
 - `ffmpeg` for audio and video. A GPU is optional.
 
+## Quick install: one command
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash
+```
+
+It downloads the newest release, checks it against its `SHA256SUMS`, installs it for your user in
+`~/.local/share/velanovus/app` with a `velanovus` command in `~/.local/bin`, and opens the guided
+assistant (section 2) with arrow-key menus. No `sudo`. Options for the assistant go after
+`bash -s --`, for example `... | bash -s -- --yes --preset recomendado --accept futo`; with
+`--no-onboard` it only installs the program. If you prefer to read it first: download
+[scripts/get.sh](scripts/get.sh), read it, then run `bash get.sh`.
+
+Afterwards: `velanovus status`, `velanovus stop`, `velanovus start`, `velanovus open`,
+`velanovus setup` (add or remove things), `velanovus update` (newest release, keeps your settings
+and models) and `velanovus help`. The manual way follows.
+
 ## 1. Get Velanovus
 
 **Option A, release binary (recommended).** From the
@@ -116,6 +133,9 @@ folder, **including `install.key`**, with `cp -a`. Details:
 [docs/configuration.md](docs/configuration.md).
 
 ## 5. Update or roll back
+
+If you installed with the one command: `velanovus update` (back up first as below; the previous
+version stays in `~/.local/share/velanovus/app`). Otherwise:
 
 ```bash
 ./scripts/stop

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Usage: velanovus COMMAND [options]
+#
+#   setup      choose what to install, add or remove things (the guided assistant)
+#   start      start Velanovus          stop     stop it
+#   status     is it running, and where  open     open it in the browser
+#   doctor     check this computer       smoke    quick test of a running install
+#   models     list, download or remove optional models
+#   update     download the newest release (checked) and keep your settings and models
+#   uninstall  remove the program; keeps your conversations and models
+#   help       this help;  COMMAND --help  the help of each command
+#
+# Exit codes: those of each command; 2 for an unknown command.
+
+self=$(readlink -f "${BASH_SOURCE[0]}")
+s=$(dirname "$self")
+cmd=${1:-help}
+shift || true
+case $cmd in
+  setup|onboard|install) exec "$s/install" "$@" ;;
+  update) exec "$s/get.sh" --update "$@" ;;
+  open)
+    url=$("$s/status" 2>/dev/null | sed -n 's|.*\(http://[^ ]*\).*|\1|p' | head -1)
+    [[ -n $url ]] || { echo "Velanovus is not running: velanovus start" >&2; exit 1; }
+    echo "$url"
+    command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 &
+    exit 0 ;;
+  start|stop|status|doctor|smoke|models|uninstall) exec "$s/$cmd" "$@" ;;
+  help|-h|--help) sed -n '2,/^$/{s/^# \{0,1\}//p}' "$self" ;;
+  *) echo "unknown command: $cmd (see: velanovus help)" >&2; exit 2 ;;
+esac

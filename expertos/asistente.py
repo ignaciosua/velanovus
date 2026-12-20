@@ -10,6 +10,8 @@ DATOS = os.path.dirname(modelos.DIR)
 GIB = 2 ** 30
 ES = [True]
 def _(es, en): return es if ES[0] else en
+def orden(x):   # cómo se llama cada comando: el lanzador si se instaló con get.sh, si no el script
+    return f"velanovus {x}" if RAIZ.startswith(f"{DATOS}/app/") else f"./scripts/{'install' if x == 'setup' else x}"
 
 # clave: nombre es, nombre en, modelos, extra GiB (paquetes y espacio de trabajo), programas, licencia
 OPCIONES = {
@@ -107,15 +109,61 @@ def pregunta(t, defecto=""):
     except EOFError: raise Error(_("se cerró la entrada; no se cambió nada más", "input closed; nothing else was changed")) from None
 def si(t): return pregunta(t + _(" [s/N]: ", " [y/N]: ")).lower()[:1] in ("s", "y")
 
+def teclado():   # ¿una terminal de verdad? Sin ella (tuberías, pruebas) se pregunta por líneas
+    try: return os.isatty(sys.stdin.fileno()) and os.environ.get("TERM", "dumb") != "dumb"
+    except (AttributeError, OSError, ValueError): return False
+def color(t, k): return f"\033[{k}m{t}\033[0m" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else t
+
+def portada():   # el logo (expertos/banner.txt, hecho de los SVG de la interfaz); texto simple si la terminal no da
+    w, h = shutil.get_terminal_size()
+    try: b = open(f"{AQUI}/banner.txt", encoding="utf-8").read().rstrip("\n").split("\n")
+    except OSError: b = []
+    if not b or w < 76 or "utf" not in (sys.stdout.encoding or "").lower(): b = ["V E L A N O V U S"]
+    elif h < 30: b = b[-3:]   # solo las letras
+    try: ver = open(f"{RAIZ}/VERSION").read().strip()
+    except OSError: ver = "dev"
+    print("\n" + "\n".join(color(x, "1") for x in b) + "\n" + color(f"{ver} · " + _("tu chat privado, en tu computadora", "your private chat, on your own computer"), "2") + "\n")
+
+def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos=None):
+    """Menú con flechas. filas: [(clave, texto, nota)]. Sin marcadas elige una y devuelve su clave; con marcadas, devuelve las marcadas."""
+    import termios, tty
+    fd = sys.stdin.fileno(); viejo = termios.tcgetattr(fd); n = 0; multi = marcadas is not None; m = set(marcadas or ())
+    ayuda = _("↑↓ mover · espacio marcar · Enter seguir", "↑↓ move · space toggle · Enter continue") if multi else _("↑↓ mover · Enter elegir", "↑↓ move · Enter choose")
+    try:
+        tty.setcbreak(fd); sys.stdout.write("\033[?25l")
+        while True:
+            w = shutil.get_terminal_size().columns - 1; lineas = [color(titulo, "1")]
+            for k, (clave, texto, nota) in enumerate(filas):
+                t = f" {'›' if k == i else ' '} {('[x] ' if clave in m else '[ ] ') if multi else ''}{texto}  {nota}"[:w]
+                lineas.append(color(t, "1;36") if k == i else color(t, "32") if clave in m else t)
+            lineas += [color(x[:w], "2") for x in [*(pie(m).splitlines() if pie else []), ayuda + (atajos[""] if atajos else "")]]
+            sys.stdout.write((f"\033[{n}F" if n else "") + "\033[J" + "\n".join(lineas) + "\n"); sys.stdout.flush(); n = len(lineas)
+            k = os.read(fd, 16).decode(errors="ignore")
+            if not k: raise Error(_("se cerró la entrada; no se cambió nada más", "input closed; nothing else was changed"))
+            if k in ("\033[A", "\033OA", "k"): i = (i - 1) % len(filas)
+            elif k in ("\033[B", "\033OB", "j"): i = (i + 1) % len(filas)
+            elif k == " " and multi and filas[i][0] not in fijas: m ^= {filas[i][0]}
+            elif k in ("\n", "\r"): return [f[0] for f in filas if f[0] in m] if multi else filas[i][0]
+            elif atajos and k.lower() in atajos: m = atajos[k.lower()]() | set(fijas)
+    finally: termios.tcsetattr(fd, termios.TCSADRAIN, viejo); sys.stdout.write("\033[?25h"); sys.stdout.flush()
+
+def nota(o, ya, chat):
+    peso = sum(pesa(m) for m in de(o, chat)) + OPCIONES[o][3]; falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]
+    return (_("ya instalado", "installed") if o in ya else f"{peso:.1f} GiB" if peso >= .05 else "") + (_("  (falta: ", "  (missing: ") + ", ".join(falta) + ")" if falta and o not in ya else "")
+def cabe(chat, marcadas, ya):
+    nec = espacio(chat, marcadas, not ya); return _(f"Espacio necesario: hasta {nec:.0f} GiB de {libre(DATOS):.0f} libres.", f"Space needed: up to {nec:.0f} GiB of {libre(DATOS):.0f} free.")
+
 def menu(marcadas, ya, chat):
     claves = list(OPCIONES)
+    if teclado():
+        atajos = {k: (lambda a=a: set(ATAJOS[a])) for k, a in (("e", "esencial"), ("r", "recomendado"), ("c", "completo"))}
+        atajos[""] = _(" · e/r/c esencial, recomendado, completo", " · e/r/c essential, recommended, complete")
+        print(); return elige(_("¿Qué más quieres? (lo instalado se quita con --remove)", "What else do you want? (remove installed things with --remove)"),
+                              [(o, OPCIONES[o][0 if ES[0] else 1], nota(o, ya, chat)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos)
     while True:
         print()
-        for i, o in enumerate(claves, 1):
-            peso = sum(pesa(m) for m in de(o, chat)) + OPCIONES[o][3]; falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]
-            nota = _("ya instalado", "installed") if o in ya else f"{peso:.1f} GiB" if peso >= .05 else ""
-            print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota}" + (_("  (falta: ", "  (missing: ") + ", ".join(falta) + ")" if falta and o not in ya else ""))
-        nec = espacio(chat, marcadas, not ya); print(_(f"\nEspacio necesario: hasta {nec:.0f} GiB de {libre(DATOS):.0f} libres.", f"\nSpace needed: up to {nec:.0f} GiB of {libre(DATOS):.0f} free."))
+        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat)}")
+        print("\n" + cabe(chat, marcadas, ya))
         r = pregunta(_("Números para marcar o quitar; e = esencial, r = recomendado, c = completo; Enter = seguir: ", "Numbers to toggle; e = essential, r = recommended, c = complete; Enter = continue: ")).lower()
         if not r: return [o for o in claves if o in marcadas]
         for x in r.replace(",", " ").split():
@@ -218,18 +266,24 @@ def main(argv):
     os.environ["VELANOVUS_INSTALL"] = "1"; args = argumentos(argv); habla = args.yes is False and sys.stdin.isatty()
     ES[0] = args.lang == "es" or args.lang != "en" and (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("es")
     if not habla and not args.yes and not args.remove: print("error: without a terminal, pass --yes and what you want (see --help)", file=sys.stderr); return 2
+    if habla: portada()
     c = config()
     if args.remove:
         if not c: raise Error(_("Velanovus no está instalado", "Velanovus is not installed"))
         return quita(args.remove, c)
-    if habla and not args.lang and not c: ES[0] = pregunta(f"Idioma / Language (es, en) [{'es' if ES[0] else 'en'}]: ", "es" if ES[0] else "en").lower().startswith("es")
+    if habla and not args.lang and not c and teclado(): ES[0] = elige("Idioma / Language", [("es", "Español", ""), ("en", "English", "")], 0 if ES[0] else 1) == "es"
+    elif habla and not args.lang and not c: ES[0] = pregunta(f"Idioma / Language (es, en) [{'es' if ES[0] else 'en'}]: ", "es" if ES[0] else "en").lower().startswith("es")
 
     v, r = vram(), ram(); rec = recomienda(v, r)
     print(_(f"\nEsta computadora: {r:.0f} GiB de memoria, ", f"\nThis computer: {r:.0f} GiB of memory, ") + (_(f"GPU con {v:.0f} GiB", f"GPU with {v:.0f} GiB") if v else _("sin GPU utilizable (todo irá en el procesador)", "no usable GPU (everything will run on the processor)")) + _(f", {libre(DATOS):.0f} GiB de disco libres.", f", {libre(DATOS):.0f} GiB of free disk."))
     actual = next((k for k in CHATS if c.get("model_path") == archivo(f"chat_{k}")), None)
     chat = args.model and os.path.abspath(args.model) or args.chat or (actual or "" if c else rec)   # "" = el modelo propio que ya está configurado
     if args.model and not os.path.isfile(chat): print(f"error: --model: {chat} does not exist", file=sys.stderr); return 2
-    if habla and not args.model and not args.chat:
+    if habla and not args.model and not args.chat and teclado():
+        filas = [(k, f"{k:4} {pesa('chat_' + k):4.1f} GiB", (_("recomendado aquí ", "recommended here ") if k == rec else "") + (_("el que tienes", "the one you have") if k == actual else "")) for k in CHATS]
+        if c and not actual: filas.insert(0, ("", _("el modelo propio que ya tienes", "your own model, already set up"), ""))
+        print(); chat = elige(_("Modelo de chat (más grande = mejor, pero pide más memoria)", "Chat model (bigger = better, but needs more memory)"), filas, [f[0] for f in filas].index(chat))
+    elif habla and not args.model and not args.chat:
         print(_("\nModelo de chat:", "\nChat model:"))
         for k in CHATS: print(f"   {k:4} {pesa('chat_' + k):4.1f} GiB" + (_("   recomendado aquí", "   recommended here") if k == rec else "") + (_("   el que tienes", "   the one you have") if k == actual else ""))
         d = _("el que ya tienes", "the one you already have") if c else rec
@@ -263,9 +317,11 @@ def main(argv):
     if args.dry_run: return 0
     if habla and not si(_(f"Se descargará de esas fuentes oficiales (hasta {espacio(chat, opciones, not c):.0f} GiB). ¿Empiezo?", f"It will be downloaded from those official sources (up to {espacio(chat, opciones, not c):.0f} GiB). Start?")): print(_("No se cambió nada.", "Nothing was changed.")); return 1
     fallas = instala(chat, opciones, c, args)
-    if fallas: print(_(f"\nFuncionó, menos esto: {', '.join(fallas)}. Vuelve a correr ./scripts/install para reintentar.", f"\nIt works, except for: {', '.join(fallas)}. Run ./scripts/install again to retry."), file=sys.stderr); return 1
-    if args.no_start: print(_("\nListo. Arráncalo con ./scripts/start", "\nDone. Start it with ./scripts/start"))
-    else: print(_(f"\nListo. Ábrelo en http://{config().get('listen', '127.0.0.1:8090')}", f"\nDone. Open it at http://{config().get('listen', '127.0.0.1:8090')}"))
+    if fallas: print(_(f"\nFuncionó, menos esto: {', '.join(fallas)}. Vuelve a correr {orden('setup')} para reintentar.", f"\nIt works, except for: {', '.join(fallas)}. Run {orden('setup')} again to retry."), file=sys.stderr); return 1
+    if args.no_start: print(color(_(f"\nListo. Arráncalo con {orden('start')}", f"\nDone. Start it with {orden('start')}"), "1;32"))
+    else: print(color(_(f"\nListo. Ábrelo en http://{config().get('listen', '127.0.0.1:8090')}", f"\nDone. Open it at http://{config().get('listen', '127.0.0.1:8090')}"), "1;32"))
+    print(_(f"Después: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} para añadir o quitar cosas", f"Later: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} to add or remove things")
+          + (_(" · velanovus update para la versión nueva", " · velanovus update for the newest version") if orden("x").startswith("velanovus") else ""))
     return 0
 
 if __name__ == "__main__":

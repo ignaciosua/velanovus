@@ -43,6 +43,23 @@ dispositivos. [docs/compatibility.md](docs/compatibility.md) (en inglés) dice q
 - Python 3.12–3.14 con `venv` (en Ubuntu 24.04 o posterior: `sudo apt install python3-venv`).
 - `ffmpeg` para audio y video. La GPU es opcional.
 
+## Instalación rápida: un comando
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash
+```
+
+Descarga la versión más nueva, la comprueba contra su `SHA256SUMS`, la instala para tu usuario en
+`~/.local/share/velanovus/app` con un comando `velanovus` en `~/.local/bin`, y abre el asistente
+guiado (sección 2) con menús de flechas. Sin `sudo`. Las opciones del asistente van después de
+`bash -s --`, por ejemplo `... | bash -s -- --yes --preset recomendado --accept futo`; con
+`--no-onboard` solo instala el programa. Si prefieres leerlo antes: descarga
+[scripts/get.sh](scripts/get.sh), léelo y luego corre `bash get.sh`.
+
+Después: `velanovus status`, `velanovus stop`, `velanovus start`, `velanovus open`,
+`velanovus setup` (agregar o quitar cosas), `velanovus update` (la versión más nueva, conserva tu
+configuración y modelos) y `velanovus help`. Sigue la forma manual.
+
 ## 1. Consigue Velanovus
 
 **Opción A, binario publicado (recomendada).** En la
@@ -116,6 +133,9 @@ completa, **incluido `install.key`**, con `cp -a`. Detalles en
 [docs/configuration.md](docs/configuration.md).
 
 ## 5. Actualiza o vuelve a la versión anterior
+
+Si instalaste con el comando único: `velanovus update` (respalda antes como abajo; la versión
+anterior se queda en `~/.local/share/velanovus/app`). Si no:
 
 ```bash
 ./scripts/stop

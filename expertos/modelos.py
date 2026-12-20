@@ -26,11 +26,14 @@ def baja(url, destino, tam, sha):
     if ya < tam:
         r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "velanovus", **({"Range": f"bytes={ya}-"} if ya else {})}), timeout=60)
         if ya and r.status != 206: ya, h = 0, hashlib.sha256()   # el servidor no continúa descargas: desde el principio
+        t0, ya0 = time.time(), ya
         with open(parte, "ab" if ya else "wb") as f:
             while b := r.read(1 << 20):
                 f.write(b); h.update(b); ya += len(b)
                 if ya > tam: break
-                if sys.stderr.isatty(): print(f"\r  {os.path.basename(destino)} {ya / tam:6.1%}", end="", file=sys.stderr)
+                if sys.stderr.isatty():
+                    n = 24 * ya // tam; v = (ya - ya0) / max(time.time() - t0, 1e-3)
+                    print(f"\r  {os.path.basename(destino)[:30]:30} [{'#' * n:.<24}] {ya / tam:4.0%}  {ya / 2**30:.2f}/{tam / 2**30:.2f} GiB  {v / 2**20:5.1f} MiB/s ", end="", file=sys.stderr)
         if sys.stderr.isatty(): print(file=sys.stderr)
     if ya < tam: raise OSError(f"{os.path.basename(destino)}: the download stopped early; run the command again to continue")
     if ya != tam or h.hexdigest() != sha:

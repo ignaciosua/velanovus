@@ -45,7 +45,7 @@ mkdir -p "$work/$bin/bin" "$work/$bin/licenses"
   -ldflags "-s -w -X main.version=$VERSION" -o "$work/$bin/bin/velanovus" ./server)
 for f in README.md README.es.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.md SECURITY.md config docs expertos; do cp -R "$work/$src/$f" "$work/$bin/"; done
 mkdir -p "$work/$bin/scripts"
-for s in install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
+for s in get.sh velanovus install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
 cp "$(go env GOROOT)/LICENSE" "$work/$bin/licenses/GO-LICENSE"
 echo "$VERSION" >"$work/$bin/VERSION"
 find "$work/$bin" -exec touch -h -d "@$mtime" {} +

@@ -29,6 +29,7 @@ says what was also tried with the real models.
 | API compatible with OpenAI | Available | On your computer only, with a key you create |
 | Make 3D models from a photo or a name | Optional | NVIDIA GPU only. Tried with the real model: from a photo in the chat, 108 s on the RTX 4060 Ti with the 27B chat model loaded, up to 1.8 GiB more of GPU memory. From a name: 145 s. Five new models for a game: 8.5 minutes; regional objects can come out generic |
 | Guided installation (`scripts/install`) | Available | Tried in a fresh home folder with spaces: 4B with vision, 27B (download interrupted and resumed), adding and removing photos, switching models, pictures and music with the real engines |
+| One-command install (`get.sh`) and the `velanovus` command | Available | Tried from scratch with the v0.2.0 package in a home folder with spaces, `env -i` and `PATH` without `/sbin`: arrow-key menus, 4B chat, started and passed `smoke` in 2 min 52 s; `status`, `open`, `update`, `doctor`, `stop` and `uninstall` |
 | Remove a model's refusals (abliteration) | Optional, advanced | NVIDIA GPU. Tried with the scripts on Qwen3.5 0.8B: Heretic (30 trials, 789 s) and OBLITERATUS (147 s); both results answer correctly as Velanovus's chat model. Not yet installed through `scripts/install`; Qwen3.5 4B not tried with `--max-kl` |
 | PentAGI installer | Optional, advanced, **not tested** | Checked against its pinned source (v2.3.0), image digests and license, but never installed or started: no Docker on the test machine |
 | Windows, macOS, ARM, containers | Pending | Not tried |
