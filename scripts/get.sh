@@ -36,9 +36,22 @@ main() {
   say() { if [[ -t 1 ]]; then printf '\033[1m==>\033[0m %s\n' "$*"; else printf '==> %s\n' "$*"; fi; }
   die() { printf 'error: %s\n' "$1" >&2; exit "${2:-1}"; }
 
-  [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || die "$(t "Velanovus necesita Linux x86_64 (esto es" "Velanovus needs Linux x86_64 (this is") $(uname -s) $(uname -m))"
+  case $(uname -s)/$(uname -m) in
+    Linux/x86_64) ;;
+    Darwin/*) die "$(t "Velanovus todavía no funciona en macOS: por ahora solo en Linux x86_64." "Velanovus does not run on macOS yet: for now only on Linux x86_64.")" ;;
+    MINGW*|MSYS*|CYGWIN*) die "$(t "Velanovus todavía no funciona en Windows: por ahora solo en Linux x86_64." "Velanovus does not run on Windows yet: for now only on Linux x86_64.")" ;;
+    *) die "$(t "Velanovus necesita Linux x86_64 (esto es" "Velanovus needs Linux x86_64 (this is") $(uname -s) $(uname -m))" ;;
+  esac
   [[ $(id -u) != 0 ]] || die "$(t "córrelo como tu usuario normal, no como root (nunca necesita sudo)" "run it as your normal user, not as root (it never needs sudo)")"
-  for x in curl tar sha256sum; do command -v $x >/dev/null || die "$(t "falta $x: sudo apt install $x" "$x is required: sudo apt install $x")"; done
+  local falta=() pm
+  for x in curl tar sha256sum; do command -v $x >/dev/null || falta+=("$x"); done
+  if ((${#falta[@]})); then   # the install command of this distribution
+    pm="sudo apt install"; command -v dnf >/dev/null && pm="sudo dnf install"; command -v pacman >/dev/null && pm="sudo pacman -S"; command -v zypper >/dev/null && pm="sudo zypper install"
+    falta=("${falta[@]/sha256sum/coreutils}")
+    die "$(t "falta ${falta[*]}. Instálalo y vuelve a correr el comando:" "${falta[*]} is required. Install it and run the command again:")
+  $pm ${falta[*]}
+  curl -fsSL https://velanovus.com/install | bash"
+  fi
 
   local data
   data=${XDG_DATA_HOME:-}; [[ $data == /* ]] || data=$HOME/.local/share

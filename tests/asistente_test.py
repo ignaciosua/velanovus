@@ -49,7 +49,8 @@ assert prueba()[0] == 2 and not hechos                                        # 
 r, t = prueba("--yes", "--preset", "recomendado"); assert r == 2 and "--accept futo" in t and not hechos
 r, t = prueba("--yes", "--preset", "recomendado", "--accept", "futo", "--dry-run"); assert r == 0 and "chat_27b" in t and not hechos
 disco[0] = 5; r, t = prueba("--yes"); assert r == 1 and "no alcanza el disco" in t and not hechos; limpia()
-sin.add("ffmpeg"); r, t = prueba("--yes", "--with", "voz", "--accept", "futo"); assert r == 1 and "sudo apt install ffmpeg" in t and not hechos; limpia()
+sin.update(("ffmpeg", "zypper", "pacman", "dnf")); r, t = prueba("--yes", "--with", "voz", "--accept", "futo"); assert r == 1 and "sudo apt install ffmpeg" in t and not hechos; limpia()
+sin.update(("ffmpeg", "zypper", "pacman")); r, t = prueba("--yes", "--with", "voz", "--accept", "futo"); assert r == 1 and "sudo dnf install ffmpeg" in t; limpia()   # Fedora
 
 r, t = prueba("--yes", "--preset", "recomendado", "--accept", "futo"); assert r == 0, t
 s = next(h for h in hechos if h.startswith("setup ")); assert "chat_27b" in s and "--mmproj" in s and "--image-engine" in s and "--listen 127.0.0.1:8190" in s and "--reconfigure" not in s, s

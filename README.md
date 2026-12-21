@@ -45,9 +45,11 @@ other devices. [docs/compatibility.md](docs/compatibility.md) says what has been
 
 ## Quick install: one command
 
-```bash
-curl -fsSL https://velanovus.com/install | bash
-```
+| System | Open | Run |
+|---|---|---|
+| Linux x86_64 | a terminal | `curl -fsSL https://velanovus.com/install \| bash` |
+| Linux without `curl` | a terminal | `wget -qO- https://velanovus.com/install \| bash` (it tells you the command to add `curl`) |
+| Windows, macOS | | not supported yet |
 
 It downloads the newest release, checks it against its `SHA256SUMS`, installs it for your user in
 `~/.local/share/velanovus/app` with a `velanovus` command in `~/.local/bin`, and opens the guided

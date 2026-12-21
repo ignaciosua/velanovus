@@ -45,9 +45,11 @@ dispositivos. [docs/compatibility.md](docs/compatibility.md) (en inglés) dice q
 
 ## Instalación rápida: un comando
 
-```bash
-curl -fsSL https://velanovus.com/install | bash
-```
+| Sistema | Abre | Corre |
+|---|---|---|
+| Linux x86_64 | una terminal | `curl -fsSL https://velanovus.com/install \| bash` |
+| Linux sin `curl` | una terminal | `wget -qO- https://velanovus.com/install \| bash` (te dice el comando para agregar `curl`) |
+| Windows, macOS | | todavía no funcionan |
 
 Descarga la versión más nueva, la comprueba contra su `SHA256SUMS`, la instala para tu usuario en
 `~/.local/share/velanovus/app` con un comando `velanovus` en `~/.local/bin`, y abre el asistente

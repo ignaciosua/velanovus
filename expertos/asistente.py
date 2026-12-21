@@ -300,7 +300,7 @@ def main(argv):
     nuevas = [o for o in opciones if o not in ya]
     if falta := sorted({p for o in nuevas for p in OPCIONES[o][4] if not shutil.which(p)}):
         paq = {"bwrap": "bubblewrap", "node": "nodejs"}; apt = [paq.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
-        raise Error(_("primero falta: ", "install first: ") + ", ".join(falta) + (f"\n  sudo apt install {' '.join(apt)}" if apt else "") + ("\n  NVIDIA: https://ubuntu.com/server/docs/nvidia-drivers-installation" if "nvidia-smi" in falta else "") + ("\n  Docker: https://docs.docker.com/engine/install/" if "docker" in falta else ""))
+        raise Error(_("primero falta: ", "install first: ") + ", ".join(falta) + (f"\n  {next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')} {' '.join(apt)}" if apt else "") + ("\n  NVIDIA: https://ubuntu.com/server/docs/nvidia-drivers-installation" if "nvidia-smi" in falta else "") + ("\n  Docker: https://docs.docker.com/engine/install/" if "docker" in falta else ""))
     nec, hay = espacio(chat, opciones, not c), libre(DATOS)
     if nec > hay: raise Error(_(f"no alcanza el disco: hacen falta hasta {nec:.0f} GiB en {DATOS} y hay {hay:.0f}. Elige menos cosas.", f"not enough disk: up to {nec:.0f} GiB are needed in {DATOS} and there are {hay:.0f}. Choose fewer things."))
     acepta = {x.strip() for x in args.accept.split(",")}

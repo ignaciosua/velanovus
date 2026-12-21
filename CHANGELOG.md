@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.2
+
+Clearer one-command install. / Instalación con un comando más clara.
+
+- The assistant gives the install command of the distribution (apt, dnf, pacman or zypper) when a
+  program is missing. / El asistente da el comando de la distribución cuando falta un programa.
+- `get.sh` says clearly that macOS and Windows are not supported yet, and if `curl`,
+  `tar` or `sha256sum` are missing it gives the install command of the distribution (apt, dnf,
+  pacman or zypper). It can be started with `wget` too. / Dice que macOS y Windows todavía no funcionan, y
+  si falta `curl` da el comando de la distribución; también se puede empezar con `wget`.
+
 ## v0.2.1
 
 Easier one-command install, now `curl -fsSL https://velanovus.com/install | bash` (it redirects to
