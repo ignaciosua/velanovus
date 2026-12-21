@@ -11,7 +11,7 @@ GIB = 2 ** 30
 ES = [True]
 def _(es, en): return es if ES[0] else en
 def orden(x):   # cómo se llama cada comando: el lanzador si se instaló con get.sh, si no el script
-    return f"velanovus {x}" if RAIZ.startswith(f"{DATOS}/app/") else f"./scripts/{'install' if x == 'setup' else x}"
+    return f"{'velanovus' if shutil.which('velanovus') else '~/.local/bin/velanovus'} {x}" if RAIZ.startswith(f"{DATOS}/app/") else f"./scripts/{'install' if x == 'setup' else x}"
 
 # clave: nombre es, nombre en, modelos, extra GiB (paquetes y espacio de trabajo), programas, licencia
 OPCIONES = {
@@ -319,9 +319,11 @@ def main(argv):
     fallas = instala(chat, opciones, c, args)
     if fallas: print(_(f"\nFuncionó, menos esto: {', '.join(fallas)}. Vuelve a correr {orden('setup')} para reintentar.", f"\nIt works, except for: {', '.join(fallas)}. Run {orden('setup')} again to retry."), file=sys.stderr); return 1
     if args.no_start: print(color(_(f"\nListo. Arráncalo con {orden('start')}", f"\nDone. Start it with {orden('start')}"), "1;32"))
-    else: print(color(_(f"\nListo. Ábrelo en http://{config().get('listen', '127.0.0.1:8090')}", f"\nDone. Open it at http://{config().get('listen', '127.0.0.1:8090')}"), "1;32"))
+    else:
+        url = f"http://{config().get('listen', '127.0.0.1:8090')}"; print(color(_(f"\nListo. Ábrelo en {url}", f"\nDone. Open it at {url}"), "1;32"))
+        if teclado() and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"): subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(_(f"Después: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} para añadir o quitar cosas", f"Later: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} to add or remove things")
-          + (_(" · velanovus update para la versión nueva", " · velanovus update for the newest version") if orden("x").startswith("velanovus") else ""))
+          + (_(f" · {orden('update')} para la versión nueva", f" · {orden('update')} for the newest version") if RAIZ.startswith(f"{DATOS}/app/") else ""))
     return 0
 
 if __name__ == "__main__":

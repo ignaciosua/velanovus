@@ -40,21 +40,23 @@ other devices. [docs/compatibility.md](docs/compatibility.md) says what has been
 - Memory and disk: 5 GiB of RAM and 4 GiB of free disk for the chat alone; about 18 GiB of disk for the
   recommended set with the largest model.
 - To build from source: Git. The assistant downloads Go if you do not have it, and removes it afterwards.
-- Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`).
+- Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`). The one-command install brings its own if there is none.
 - `ffmpeg` for audio and video. A GPU is optional.
 
 ## Quick install: one command
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash
+curl -fsSL https://velanovus.com/install | bash
 ```
 
 It downloads the newest release, checks it against its `SHA256SUMS`, installs it for your user in
 `~/.local/share/velanovus/app` with a `velanovus` command in `~/.local/bin`, and opens the guided
-assistant (section 2) with arrow-key menus. No `sudo`. Options for the assistant go after
+assistant (section 2) with arrow-key menus; at the end it opens your browser. No `sudo`. If there is no
+usable Python it downloads one only for Velanovus, and it adds `~/.local/bin` to `PATH` in `~/.bashrc`
+(`--no-modify-path` to skip). Options for the assistant go after
 `bash -s --`, for example `... | bash -s -- --yes --preset recomendado --accept futo`; with
-`--no-onboard` it only installs the program. If you prefer to read it first: download
-[scripts/get.sh](scripts/get.sh), read it, then run `bash get.sh`.
+`--no-onboard` it only installs the program. `velanovus.com/install` only redirects to [scripts/get.sh](scripts/get.sh) in this repository. If you
+prefer to read it first: download it, read it, then run `bash get.sh`.
 
 Afterwards: `velanovus status`, `velanovus stop`, `velanovus start`, `velanovus open`,
 `velanovus setup` (add or remove things), `velanovus update` (newest release, keeps your settings

@@ -30,9 +30,9 @@ for a in "$@"; do case $a in -h|--help) help_from_header; exit 0 ;; esac; done
 [[ $(id -u) != 0 ]] || die "run it as your normal user, not as root" 1
 command -v curl >/dev/null || die "curl is required: sudo apt install curl" 1
 
-for py in python3 python3.13 python3.12 python3.14; do
+for py in "$DATA_HOME/python/bin/python3" python3 python3.13 python3.12 python3.14; do   # the first one: the private Python that get.sh downloads when needed
   p=$(command -v "$py") || continue
   "$p" -I -c 'import sys, venv, ensurepip; sys.exit(not (3, 12) <= sys.version_info[:2] <= (3, 14))' 2>/dev/null &&
     PYTHONDONTWRITEBYTECODE=1 exec "$p" "$VN_ROOT/expertos/asistente.py" "$@"
 done
-die "needs Python 3.12-3.14 with venv. On Ubuntu 24.04 or newer: sudo apt install python3 python3-venv" 1
+die "needs Python 3.12-3.14 with venv: on Ubuntu 24.04 or newer, sudo apt install python3-venv; or install with \"curl -fsSL https://velanovus.com/install | bash\", which brings its own Python" 1

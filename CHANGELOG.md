@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.1
+
+Easier one-command install, now `curl -fsSL https://velanovus.com/install | bash` (it redirects to
+`scripts/get.sh` here). / Instalación con un comando más fácil, ahora desde velanovus.com/install.
+
+- If the computer has no Python 3.12–3.14 with `venv`, `get.sh` downloads one only for Velanovus
+  (python-build-standalone, pinned by SHA-256): nothing to install first. / Si no hay un Python que
+  sirva, `get.sh` baja uno solo para Velanovus: no hay que instalar nada antes.
+- `get.sh` adds `~/.local/bin` to `PATH` in `~/.bashrc` (and `~/.zshrc`), once; `--no-modify-path`
+  skips it. Until a new terminal, the assistant shows the commands with their full path.
+  / Agrega `~/.local/bin` al `PATH`; mientras tanto el asistente da los comandos con su ruta completa.
+- The assistant opens the browser at the end, and `get.sh` speaks Spanish or English like the
+  assistant. / El asistente abre el navegador al final, y `get.sh` habla español o inglés.
+
 ## v0.2.0
 
 - One-command install: `curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash`

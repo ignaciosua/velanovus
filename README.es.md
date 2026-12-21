@@ -40,21 +40,23 @@ dispositivos. [docs/compatibility.md](docs/compatibility.md) (en inglés) dice q
 - Memoria y disco: 5 GiB de RAM y 4 GiB libres para solo el chat; unos 18 GiB de disco para el conjunto
   recomendado con el modelo más grande.
 - Para compilar desde el código: Git. Si no tienes Go, el asistente lo descarga y después lo borra.
-- Python 3.12–3.14 con `venv` (en Ubuntu 24.04 o posterior: `sudo apt install python3-venv`).
+- Python 3.12–3.14 con `venv` (en Ubuntu 24.04 o posterior: `sudo apt install python3-venv`). La instalación con un comando trae uno propio si no lo hay.
 - `ffmpeg` para audio y video. La GPU es opcional.
 
 ## Instalación rápida: un comando
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh | bash
+curl -fsSL https://velanovus.com/install | bash
 ```
 
 Descarga la versión más nueva, la comprueba contra su `SHA256SUMS`, la instala para tu usuario en
 `~/.local/share/velanovus/app` con un comando `velanovus` en `~/.local/bin`, y abre el asistente
-guiado (sección 2) con menús de flechas. Sin `sudo`. Las opciones del asistente van después de
+guiado (sección 2) con menús de flechas; al final abre tu navegador. Sin `sudo`. Si no hay un Python
+que sirva, baja uno solo para Velanovus, y agrega `~/.local/bin` al `PATH` en `~/.bashrc`
+(`--no-modify-path` para no hacerlo). Las opciones del asistente van después de
 `bash -s --`, por ejemplo `... | bash -s -- --yes --preset recomendado --accept futo`; con
-`--no-onboard` solo instala el programa. Si prefieres leerlo antes: descarga
-[scripts/get.sh](scripts/get.sh), léelo y luego corre `bash get.sh`.
+`--no-onboard` solo instala el programa. `velanovus.com/install` solo redirige a [scripts/get.sh](scripts/get.sh) de este repositorio. Si
+prefieres leerlo antes: descárgalo, léelo y luego corre `bash get.sh`.
 
 Después: `velanovus status`, `velanovus stop`, `velanovus start`, `velanovus open`,
 `velanovus setup` (agregar o quitar cosas), `velanovus update` (la versión más nueva, conserva tu

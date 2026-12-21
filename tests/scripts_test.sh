@@ -67,6 +67,7 @@ G=(env HOME="$GH" XDG_DATA_HOME= VELANOVUS_RELEASES="file://${R// /%20}" bash "$
 check "get.sh refuses a download that does not match SHA256SUMS" bash -c "rc=0; ${G[*]@Q} --no-onboard >/dev/null 2>&1 || rc=\$?; test \$rc = 1 && test ! -e '$GH/.local/share/velanovus/app/v9.9.9'"
 (cd "$R/v9.9.9" && sha256sum velanovus-v9.9.9-linux-amd64.tar.gz >SHA256SUMS)
 check "get.sh installs the release and the velanovus command" bash -c "${G[*]@Q} --no-onboard && '$GH/.local/bin/velanovus' help | grep -q update"
+check "get.sh adds ~/.local/bin to PATH in .bashrc once" test "$(grep -c '# velanovus: PATH' "$GH/.bashrc")" = 1
 check "get.sh hands its options to the assistant" bash -c "${G[*]@Q} --yes --preset esencial </dev/null | grep -q 'assistant --yes --preset esencial'"
 check "velanovus setup runs the assistant; update with nothing newer stops" bash -c "'$GH/.local/bin/velanovus' setup --dry-run | grep -q 'assistant --dry-run' && HOME='$GH' XDG_DATA_HOME= VELANOVUS_VERSION=v9.9.9 '$GH/.local/bin/velanovus' update | grep -q 'already the newest'"
 check "velanovus rejects an unknown command (exit 2)" fails_with 2 "$S/velanovus" nope
