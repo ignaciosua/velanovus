@@ -44,6 +44,7 @@ type Config struct {
 	Internet          bool   `json:"internet"`
 	SearchURL         string `json:"search_url"`
 	FinnhubKeyFile    string `json:"finnhub_key_file"`
+	UpdateCheck       bool   `json:"update_check"` // twice a day, ask GitHub for the newest release (actualizacion.go)
 }
 
 func defaultConfig() Config {
@@ -57,6 +58,7 @@ func defaultConfig() Config {
 		Parallel:          2,
 		StartupTimeoutSec: 120,
 		History:           true,
+		UpdateCheck:       true,
 	}
 }
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.3.0
+
+Folder agent and desktop app. / Agente en carpetas y app de escritorio.
+
+- *Agent in folders*: works inside one folder per session; reads, creates, edits, moves and
+  deletes files and runs commands. Four modes (plan, ask, edit, auto), every change asks first in
+  ask mode and shows its diff, and every change can be undone (restore points in Velanovus's own
+  git, never in the project's). Commands run in bubblewrap without internet unless approved;
+  always/never rules per folder. / Trabaja en una carpeta por sesión, pregunta con el diff y
+  todo se puede deshacer; los comandos corren en una caja sin internet.
+- Folders are opened from the agent page (folder explorer, or the system picker in the desktop
+  app) or with `velanovus agente FOLDER` in the terminal, and removed from the page.
+  / Las carpetas se abren desde la página o la terminal y se quitan desde la página.
+- `velanovus app`: Velanovus as a native desktop app (Electron v45.8.2, downloaded the first time
+  and checked by SHA-256), also in the applications menu. / Velanovus como app de escritorio.
+- `velanovus open` starts Velanovus if needed; the installable web app says "Velanovus is not
+  running" instead of "no connection" on this computer and reloads by itself.
+- `velanovus doctor` checks git, bubblewrap and the desktop app's AppArmor rule.
+- New-version notice in the desktop app (also a system notification), the browser and
+  `velanovus status`: *Update* when you choose (one-command installs update and restart by
+  themselves), *What's new*, *Later*. Asks GitHub at most twice a day; `update_check: false` turns it
+  off. / Aviso de versión nueva en la app, el navegador y `velanovus status`; actualizas cuando
+  quieras.
+
 ## v0.2.2
 
 Clearer one-command install. / Instalación con un comando más clara.

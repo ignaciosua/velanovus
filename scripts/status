@@ -2,7 +2,8 @@
 # Usage: scripts/status
 #
 # Shows whether Velanovus is running, its URL, version, model state,
-# default language and log location. Never prints secrets.
+# default language and log location, and (for a person at a terminal) whether
+# a newer release is available. Never prints secrets.
 #
 # Exit codes: 0 running and healthy, 1 degraded or stopped, 2 invalid configuration.
 
@@ -31,4 +32,14 @@ printf 'version:  %s\n' "$(field version "$body")"
 printf 'model:    %s\n' "$(sino "$chat")"
 if [[ $expertos == false ]]; then echo "experts:  not installed"; else printf 'experts:  %s\n' "$(sino "$trab")"; fi
 printf 'language: %s\nhistory:  %s\nconfig:   %s\nlogs:     %s\n' "$CFG_language" "$CFG_history" "$CONFIG_PATH" "$STATE_DIR"
+if [[ -t 1 || -n ${VELANOVUS_STATUS_UPDATE:-} ]]; then   # only for a person: scripts that read status do not wait for GitHub
+  jar=$(mktemp)
+  vcurl -o /dev/null -c "$jar" -X POST "$url/v1/sesion" 2>/dev/null || true
+  up=$(CURL_TIMEOUT=15 vcurl -b "$jar" "$url/v1/actualizacion" 2>/dev/null || true)
+  rm -f "$jar"
+  if [[ $up == *'"hay":true'* ]]; then
+    if [[ $up == *'"puede":true'* ]]; then how="velanovus update"; else how="see Update in README.md"; fi
+    printf 'update:   %s available (%s)\n' "$(field nueva "$up")" "$how"
+  fi
+fi
 exit "$rc"

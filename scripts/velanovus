@@ -3,7 +3,9 @@
 #
 #   setup      choose what to install, add or remove things (the guided assistant)
 #   start      start Velanovus          stop     stop it
-#   status     is it running, and where  open     open it in the browser
+#   status     is it running, and where  open     start it if needed and open its window
+#   app        Velanovus as a desktop app (downloads Electron the first time)
+#   agente     the folder agent in this terminal: velanovus agente [FOLDER]
 #   doctor     check this computer       smoke    quick test of a running install
 #   models     list, download or remove optional models
 #   update     download the newest release (checked) and keep your settings and models
@@ -20,12 +22,19 @@ case $cmd in
   setup|onboard|install) exec "$s/install" "$@" ;;
   update) exec "$s/get.sh" --update "$@" ;;
   open)
+    if "$s/status" 2>/dev/null | grep -q '^state: *stopped'; then   # from the applications menu there is no terminal: say it on the desktop
+      command -v notify-send >/dev/null && notify-send -i "$s/../icono.png" Velanovus "Arrancando… / Starting…" 2>/dev/null
+      "$s/start" >/dev/null 2>&1 || { command -v notify-send >/dev/null && notify-send -u critical Velanovus "No arrancó: velanovus doctor / Did not start: velanovus doctor" 2>/dev/null; exit 1; }
+    fi
     url=$("$s/status" 2>/dev/null | sed -n 's|.*\(http://[^ ]*\).*|\1|p' | head -1)
     [[ -n $url ]] || { echo "Velanovus is not running: velanovus start" >&2; exit 1; }
     echo "$url"
+    for b in chromium chromium-browser google-chrome google-chrome-stable microsoft-edge brave-browser; do   # its own window, without tabs or address bar
+      command -v $b >/dev/null && { $b --app="$url" >/dev/null 2>&1 & exit 0; }
+    done
     command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 &
     exit 0 ;;
-  start|stop|status|doctor|smoke|models|uninstall) exec "$s/$cmd" "$@" ;;
+  start|stop|status|doctor|smoke|models|uninstall|agente|app) exec "$s/$cmd" "$@" ;;
   help|-h|--help) sed -n '2,/^$/{s/^# \{0,1\}//p}' "$self" ;;
   *) echo "unknown command: $cmd (see: velanovus help)" >&2; exit 2 ;;
 esac

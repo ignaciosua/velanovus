@@ -28,6 +28,8 @@ if (!process.env.VELANOVUS_E2E_DIR) {
     }),
     { mode: 0o600 },
   );
+  fs.mkdirSync(path.join(dir, "proyecto")); // the agent's folder (agente.json goes next to local.json)
+  fs.writeFileSync(path.join(dir, "agente.json"), JSON.stringify({ carpetas: [{ ruta: path.join(dir, "proyecto"), modo: "preguntar" }] }), { mode: 0o600 });
   process.env.VELANOVUS_E2E_DIR = dir;
 }
 const dir = process.env.VELANOVUS_E2E_DIR;

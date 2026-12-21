@@ -226,8 +226,8 @@ pre.diff .del { text-decoration: line-through; opacity: .55; } pre.diff .add { f
 #b-menu .globo { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--acf); color:var(--acx); font:700 11px/18px system-ui, sans-serif; }
 #menu-top { position:absolute; right:0; top:calc(100% + 6px); z-index:8; min-width:250px; display:flex; flex-direction:column; padding:6px; background:var(--panel); border:1px solid var(--bdc); border-radius:12px; box-shadow:0 8px 28px #0004; }
 #menu-top[hidden] { display:none; }
-#top #menu-top button { display:flex; align-items:center; gap:12px; width:100%; border:0; border-radius:8px; padding:10px 12px; text-align:left; font-size:calc(15px * var(--fz)); color:var(--tx); background:none; white-space:nowrap; }
-#top #menu-top button:hover, #top #menu-top button:focus-visible { background:var(--acs); }
+#top #menu-top button, #top #menu-top a { text-decoration:none; } #top #menu-top button, #top #menu-top a { display:flex; align-items:center; gap:12px; width:100%; border:0; border-radius:8px; padding:10px 12px; text-align:left; font-size:calc(15px * var(--fz)); color:var(--tx); background:none; white-space:nowrap; }
+#top #menu-top button:hover, #top #menu-top button:focus-visible, #top #menu-top a:hover, #top #menu-top a:focus-visible { background:var(--acs); }
 button, select, [role=button], .archivo .bts a { min-height:28px; min-width:28px; }
 #legal a { display:inline-block; padding:5px 0; } .archivo .bts a { display:inline-flex; align-items:center; justify-content:center; }
 summary { padding:4px 0; }

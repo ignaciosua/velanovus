@@ -1,0 +1,8 @@
+{
+  "name": "velanovus",
+  "productName": "Velanovus",
+  "description": "Velanovus desktop window",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "main.js"
+}

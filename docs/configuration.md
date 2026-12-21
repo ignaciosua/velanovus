@@ -32,6 +32,7 @@ The file is data only; it is never executed as a script.
 | `execute_code` | `VELANOVUS_EXECUTE_CODE` / `-execute-code` | bool | `false` | Lets the chat run Python code in a bubblewrap sandbox without network or access to your files. Needs `worker_python` and `bwrap` |
 | `internet` | `VELANOVUS_INTERNET` / `-internet` | bool | `false` | Lets the weather, exchange rate and news experts download public data, and enables the two settings below. [privacy.md](privacy.md) lists what is sent and to whom. Needs `worker_python` |
 | `search_url` | `VELANOVUS_SEARCH_URL` / `-search-url` | string | `""` | Address of your own [SearXNG](https://docs.searxng.org/) server with the `json` format enabled: enables web search. Needs `internet` |
+| `update_check` | `VELANOVUS_UPDATE_CHECK` / `-update-check` | bool | `true` | Twice a day at most, asks GitHub which release is the newest, to tell you in the app, the browser and `velanovus status` that you can update. Nothing is downloaded until you choose *Update*. [privacy.md](privacy.md) |
 | `finnhub_key_file` | `VELANOVUS_FINNHUB_KEY_FILE` / `-finnhub-key-file` | string | `""` | File with your own [finnhub.io](https://finnhub.io/) key: enables US stock prices. Needs `internet` |
 
 Every change requires a restart: `./scripts/stop && ./scripts/start`.
@@ -68,6 +69,9 @@ conversations, and only then remove the old copy.
 | `$XDG_CONFIG_HOME/velanovus/local.json` | Configuration (`0600`) |
 | `$XDG_DATA_HOME/velanovus/bin/velanovus` | Installed binary (`0755`) |
 | `$XDG_DATA_HOME/velanovus/data/` | Conversations, attached files, notes, memory and the key that signs your browser session (`0700`/`0600`) |
+| `$XDG_CONFIG_HOME/velanovus/agente.json` | Folders the agent may use, their mode and command rules (`0600`; see [agent.md](agent.md)) |
+| `$XDG_STATE_HOME/velanovus/agente/puntos/` | The agent's restore points, one git repository per folder |
+| `$XDG_DATA_HOME/velanovus/escritorio/` | Electron for the desktop app, downloaded by `velanovus app` |
 | `$XDG_STATE_HOME/velanovus/` | `run.json` (running process), `api.log`, `llama-server.log` and `worker.log`, each capped at 5 MiB plus one `.1` backup |
 
 Logs never contain message text. `llama-server.log` is written by `llama-server` itself.

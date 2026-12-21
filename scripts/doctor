@@ -28,7 +28,19 @@ gib() { awk -v k="$1" 'BEGIN { printf "%.1f GiB", k / 1048576 }'; }
 [[ $(uname -m) == x86_64 ]] && ok "x86_64" || bad "unsupported architecture $(uname -m) (v0.1.0 supports x86_64)"
 [[ $(id -u) != 0 ]] && ok "running as a regular user" || warn "running as root is not needed nor recommended"
 for t in bash curl; do command -v "$t" >/dev/null && ok "$t found" || bad "$t is required"; done
-for t in git go; do command -v "$t" >/dev/null && ok "$t found (only needed for --build)" || warn "$t not found (only needed for setup --build)"; done
+command -v go >/dev/null && ok "go found (only needed for --build)" || warn "go not found (only needed for setup --build)"
+
+# --- folder agent and desktop app (optional) ---
+command -v git >/dev/null && ok "git found: the folder agent can change files and undo" || warn "git not found: the folder agent can only read (Ubuntu: sudo apt install git)"
+if ! command -v bwrap >/dev/null; then warn "bubblewrap not found: the folder agent does not run commands (Ubuntu: sudo apt install bubblewrap)"
+elif bwrap --ro-bind / / --unshare-all true 2>/dev/null; then ok "bubblewrap works: the folder agent runs commands in a box without internet"
+else warn "bubblewrap is blocked (AppArmor?): the folder agent does not run commands; see docs/troubleshooting.md"
+fi
+if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 && ! -e /etc/apparmor.d/velanovus-app ]]; then
+  warn "the desktop app needs an AppArmor rule once: run velanovus app in a terminal and it prints the two commands"
+else
+  ok "the desktop app can open (velanovus app)"
+fi
 
 command -v ffmpeg >/dev/null && ok "ffmpeg found" || warn "ffmpeg not found: needed for audio and video (Ubuntu: sudo apt install ffmpeg)"
 browser=""

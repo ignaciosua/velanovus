@@ -58,6 +58,7 @@ curl -N -b jar -H 'Content-Type: application/json' \
 | `POST /v1/sesion/codigo`, `POST /v1/sesion/canjea` | A one-use code, valid for 10 minutes, to open the same session in another browser |
 | `GET` / `POST` / `DELETE /v1/llave` | Shows, creates or revokes the key of the compatible API |
 | `GET` / `DELETE /v1/mis-datos` | Downloads or deletes everything in this session |
+| `GET` / `POST /v1/agente`, `POST /v1/agente/responde`, `POST /v1/agente/deshacer`, `GET /v1/agente/explora`, `POST /v1/agente/carpeta` | The folder agent ([agent.md](agent.md)): only from this computer, and only from the Velanovus page or a client that sends no `Origin` (such as `velanovus agente`) |
 
 **Chat stream.** Server-sent events. The main ones:
 

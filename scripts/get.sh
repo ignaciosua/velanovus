@@ -84,6 +84,11 @@ main() {
   ln -sfn "$ver" "$app/current"
   mkdir -p "$bin"
   ln -sfn "$app/current/scripts/velanovus" "$bin/velanovus"
+  # In the applications menu: the desktop app (velanovus app starts Velanovus and downloads Electron the first time).
+  local apps=${XDG_DATA_HOME:-}; [[ $apps == /* ]] || apps=$HOME/.local/share
+  mkdir -p "$apps/applications"
+  printf '[Desktop Entry]\nType=Application\nName=Velanovus\nComment=%s\nExec="%s" app\nStartupWMClass=Velanovus\nIcon=%s\nTerminal=false\nCategories=Utility;\n' \
+    "$(t "Asistente local y privado" "Local, private assistant")" "$bin/velanovus" "$app/current/icono.png" >"$apps/applications/velanovus.desktop"
   for x in "$app"/v*; do   # keep this version and the one before, to go back by hand if needed
     [[ -d $x && ${x##*/} != "$ver" && ${x##*/} != "$old" ]] && rm -rf "${x:?}"
   done

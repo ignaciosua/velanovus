@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Usage: velanovus agente [FOLDER] [--modo planear|preguntar|editar|auto]
+#
+# The folder agent in the terminal (default FOLDER: the current one). Same modes,
+# questions before changing and undo as the agent page; Velanovus must be running.
+# A folder that is not allowed yet is added in ask mode after you say yes.
+#
+# Exit codes: 0 done, 1 error or folder not added, 2 invalid configuration.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; esac
+need_bin
+load_config
+py=$DATA_HOME/python/bin/python3   # the private Python that get.sh downloads when needed
+[[ -x $py ]] || py=$(command -v python3) || die "needs python3" 1
+exec "$py" -I "$VN_ROOT/expertos/agente_cli.py" --url "http://$CFG_listen" "$@"

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velanovus · Agente</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<style>
+  :root { color-scheme:light; --bg:#fff; --tx:#0f1419; --mu:#536471; --bd:#e6ecf0; --ac:#0f1419; --acx:#fff; --acs:#f2f4f5; --ok:#00753d; --warn:#8a5a00; --err:#c4161c; --mas:#e6f4ea; --menos:#fdecea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-tema=claro]) { color-scheme:dark; --bg:#000; --tx:#e7e9ea; --mu:#8b98a5; --bd:#2f3336; --ac:#eff3f4; --acx:#0f1419; --acs:#16181c; --ok:#3ccf7e; --warn:#f0b03c; --err:#ff6b6b; --mas:#0f2e1a; --menos:#3a1212; } }
+  :root[data-tema=oscuro] { color-scheme:dark; --bg:#000; --tx:#e7e9ea; --mu:#8b98a5; --bd:#2f3336; --ac:#eff3f4; --acx:#0f1419; --acs:#16181c; --ok:#3ccf7e; --warn:#f0b03c; --err:#ff6b6b; --mas:#0f2e1a; --menos:#3a1212; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); display:flex; flex-direction:column; height:100vh; }
+  header { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--bd); }
+  header .logo { width:28px; height:24px; background:currentColor; -webkit-mask:url(/logo-emblema.svg) no-repeat center/contain; mask:url(/logo-emblema.svg) no-repeat center/contain; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  header a { color:var(--mu); text-decoration:none; }
+  header a.chat { margin-left:auto; }
+  header .ruta { font-family:ui-monospace, monospace; font-size:14px; background:var(--acs); padding:4px 8px; border-radius:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:40vw; }
+  .elige h2 { font-size:18px; margin:8px 0; }
+  .fila { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .fila .abre { flex:1; text-align:left; font-family:ui-monospace, monospace; }
+  .explora { border:1px solid var(--bd); border-radius:10px; padding:10px; margin:12px 0; }
+  .explora input { font:14px ui-monospace, monospace; color:var(--tx); background:var(--bg); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; flex:1; min-width:0; }
+  .explora .subs { max-height:50vh; overflow:auto; margin:8px 0; }
+  .explora .subs button { display:block; width:100%; text-align:left; border:0; border-radius:6px; padding:5px 8px; }
+  .explora .subs button:hover, .explora .subs button:focus { background:var(--acs); }
+  select, button, textarea { font:inherit; color:var(--tx); background:var(--bg); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button.pri { background:var(--ac); color:var(--acx); border-color:var(--ac); }
+  main { flex:1; overflow:auto; padding:16px; max-width:900px; width:100%; margin:0 auto; }
+  footer { border-top:1px solid var(--bd); padding:10px 16px; display:flex; gap:8px; max-width:900px; width:100%; margin:0 auto; }
+  footer textarea { flex:1; resize:vertical; min-height:44px; max-height:40vh; }
+  .yo { background:var(--acs); border-radius:12px; padding:8px 12px; margin:12px 0 6px auto; max-width:85%; width:fit-content; white-space:pre-wrap; }
+  .bot { margin:8px 0; white-space:pre-wrap; }
+  .paso { border:1px solid var(--bd); border-radius:10px; margin:6px 0; padding:6px 10px; font-size:14px; }
+  .paso summary { cursor:pointer; list-style:none; display:flex; gap:8px; align-items:center; }
+  .paso summary::-webkit-details-marker { display:none; }
+  .paso .que { font-family:ui-monospace, monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .paso .estado { color:var(--mu); font-size:13px; }
+  .paso.error .estado, .paso.negado .estado, .paso.rechazado .estado { color:var(--err); }
+  .paso.hecho .estado { color:var(--ok); }
+  .paso.pregunta { border-color:var(--warn); }
+  pre { margin:8px 0 4px; padding:8px; background:var(--acs); border-radius:8px; overflow:auto; max-height:420px; font:13px/1.4 ui-monospace, monospace; white-space:pre; }
+  pre .mas { background:var(--mas); display:block; } pre .menos { background:var(--menos); display:block; }
+  .botones { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 2px; }
+  .aviso { color:var(--mu); padding:24px 0; }
+  .aviso code { background:var(--acs); padding:1px 5px; border-radius:4px; }
+  .err { color:var(--err); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" role="img" aria-label="Velanovus"></span><h1 data-t="Agente">Agente</h1>
+  <span id="carpeta" class="ruta" hidden></span>
+  <a id="cambiar" href="/agente.html" hidden data-t="Cambiar carpeta">Cambiar carpeta</a>
+  <label id="modo-l" hidden><span data-t="Modo">Modo</span> <select id="modo" aria-label="Modo"></select></label>
+  <button id="nueva" hidden data-t="Nueva conversación">Nueva conversación</button>
+  <a class="chat" href="/" data-t="← Chat">← Chat</a>
+</header>
+<main id="conv" aria-live="polite"></main>
+<footer hidden>
+  <textarea id="texto" rows="2" data-tp="Pídele algo sobre esta carpeta…" placeholder="Pídele algo sobre esta carpeta…"></textarea>
+  <button id="enviar" class="pri" data-t="Enviar">Enviar</button>
+  <button id="detener" hidden data-t="Detener">Detener</button>
+</footer>
+<script src="/agente.js"></script>
+<script src="/aviso-version.js"></script>
+</body>
+</html>

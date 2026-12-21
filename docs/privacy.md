@@ -1,6 +1,15 @@
 # Privacy
 
-Velanovus runs on your computer and talks only to your local `llama-server`, unless you turn on `internet`.
+Velanovus runs on your computer and talks only to your local `llama-server`, unless you turn on `internet`,
+plus one question to GitHub about new versions (below).
+
+### New versions
+
+With `update_check` on (the default), Velanovus asks `https://github.com/ignaciosua/velanovus/releases/latest`
+at most twice a day, only to learn the newest version number. GitHub sees your IP address, as when you
+visit the page; nothing about you, your conversations or your settings is sent. The download happens only
+when you choose *Update* (or run `velanovus update`). Turn it off with `"update_check": false` in
+`local.json` or `VELANOVUS_UPDATE_CHECK=false`. The public web version never asks.
 
 ## What leaves your computer
 

@@ -67,6 +67,7 @@ G=(env HOME="$GH" XDG_DATA_HOME= VELANOVUS_RELEASES="file://${R// /%20}" bash "$
 check "get.sh refuses a download that does not match SHA256SUMS" bash -c "rc=0; ${G[*]@Q} --no-onboard >/dev/null 2>&1 || rc=\$?; test \$rc = 1 && test ! -e '$GH/.local/share/velanovus/app/v9.9.9'"
 (cd "$R/v9.9.9" && sha256sum velanovus-v9.9.9-linux-amd64.tar.gz >SHA256SUMS)
 check "get.sh installs the release and the velanovus command" bash -c "${G[*]@Q} --no-onboard && '$GH/.local/bin/velanovus' help | grep -q update"
+check "get.sh adds Velanovus to the applications menu" grep -qx "Exec=\"$GH/.local/bin/velanovus\" app" "$GH/.local/share/applications/velanovus.desktop"
 check "get.sh adds ~/.local/bin to PATH in .bashrc once" test "$(grep -c '# velanovus: PATH' "$GH/.bashrc")" = 1
 check "get.sh hands its options to the assistant" bash -c "${G[*]@Q} --yes --preset esencial </dev/null | grep -q 'assistant --yes --preset esencial'"
 check "velanovus setup runs the assistant; update with nothing newer stops" bash -c "'$GH/.local/bin/velanovus' setup --dry-run | grep -q 'assistant --dry-run' && HOME='$GH' XDG_DATA_HOME= VELANOVUS_VERSION=v9.9.9 '$GH/.local/bin/velanovus' update | grep -q 'already the newest'"
@@ -87,6 +88,27 @@ check "status running" "$S/status"
 check "velanovus is its own session leader (survives terminal close)" bash -c "test \"\$(ps -o sid= -p $(pid_of) | tr -d ' ')\" = $(pid_of)"
 check "listeners only on 127.0.0.1" bash -c "! ss -ltn | grep -E ':(18190|18198)\b' | grep -v '127.0.0.1:'"
 check "smoke with hostile proxy variables" env HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 "$S/smoke"
+P="$HOME/mi proyecto"; mkdir -p "$P"
+agente_aplica() { # a folder not allowed yet: yes, a message, apply
+  local out; out=$(printf 's\ncrea hola.txt\na\n/salir\n' | "$S/velanovus" agente "$P") &&
+    grep -q '+hola desde el agente' <<<"$out" && grep -q 'Listo: creé hola.txt.' <<<"$out" &&
+    [[ -f $P/hola.txt ]] && grep -q '"preguntar"' "$XDG_CONFIG_HOME/velanovus/agente.json"
+}
+agente_deshace() {
+  local out; rm -f "$P/hola.txt"
+  out=$(printf 'crea hola.txt\na\n/deshacer\n' | "$S/velanovus" agente "$P") && grep -Eq "deshecho|undone" <<<"$out" && [[ ! -e $P/hola.txt ]]
+}
+check "velanovus agente adds the folder, asks with the diff and applies" agente_aplica
+check "velanovus agente /deshacer undoes the change" agente_deshace
+if [[ -n ${VELANOVUS_TEST_ELECTRON_ZIP:-} && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then   # the zip of scripts/app's pinned Electron
+  app_abre() {
+    local out; out=$(VELANOVUS_ELECTRON_URL="file://$VELANOVUS_TEST_ELECTRON_ZIP" VELANOVUS_APP_PRUEBA=1 "$S/velanovus" app 2>&1)
+    grep -q '"carpetas":"function"' <<<"$out" && grep -q '"avisa":"function"' <<<"$out" && grep -q '"node":"undefined"' <<<"$out" && grep -q '"titulo":"Velanovus' <<<"$out"
+  }
+  check "velanovus app installs the checked Electron and opens the local page, with the folder picker and without Node" app_abre
+else
+  echo "[skip] desktop app (needs VELANOVUS_TEST_ELECTRON_ZIP and a display)"
+fi
 check "model server rejects requests without the ephemeral key" bash -c "test \"\$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"x\"}]}' http://127.0.0.1:18198/v1/chat/completions)\" = 401"
 key_check() { # the ephemeral key is in llama-server's environment and in nobody's argv
   local child key

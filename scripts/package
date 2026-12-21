@@ -45,7 +45,9 @@ mkdir -p "$work/$bin/bin" "$work/$bin/licenses"
   -ldflags "-s -w -X main.version=$VERSION" -o "$work/$bin/bin/velanovus" ./server)
 for f in README.md README.es.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.md SECURITY.md config docs expertos; do cp -R "$work/$src/$f" "$work/$bin/"; done
 mkdir -p "$work/$bin/scripts"
-for s in get.sh velanovus install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
+cp "$work/$src/server/ui/icono-512.png" "$work/$bin/icono.png"   # for the applications menu (get.sh)
+cp -R "$work/$src/escritorio" "$work/$bin/"   # the desktop app's code; Electron itself is downloaded by scripts/app
+for s in get.sh velanovus agente app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
 cp "$(go env GOROOT)/LICENSE" "$work/$bin/licenses/GO-LICENSE"
 echo "$VERSION" >"$work/$bin/VERSION"
 find "$work/$bin" -exec touch -h -d "@$mtime" {} +
@@ -60,6 +62,7 @@ pack "$bin"
   echo "Linked:         Go standard library and runtime, BSD-3-Clause (licenses/GO-LICENSE); goldmark, MIT"
   echo "Embedded files: server/ui and server/ejemplos; third-party parts and licenses in THIRD_PARTY_NOTICES.md"
   echo "Not bundled:    llama.cpp (MIT) and any model; scripts/install downloads them from their official sources"
+  echo "Not bundled:    Electron (MIT; scripts/app downloads it, pinned by SHA-256, the first time the desktop app opens)"
   echo "Not bundled (setup installs them from PyPI, pinned by SHA-256 in expertos/requirements.txt):"
   echo "                beautifulsoup4 MIT, cffi MIT-0, et_xmlfile MIT, lxml BSD-3-Clause, mpmath BSD-3-Clause, numpy BSD-3-Clause, onnxruntime MIT, flatbuffers Apache-2.0, packaging Apache-2.0/BSD-2-Clause, protobuf BSD-3-Clause, tokenizers Apache-2.0,"
   echo "                opencv-python-headless Apache-2.0, openpyxl MIT, pillow MIT-CMU, pycparser BSD-3-Clause,"

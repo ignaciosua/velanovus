@@ -138,3 +138,82 @@ test("another website cannot read the API (DNS rebinding)", async ({ request }) 
   const r = await request.get("/v1/conversaciones", { headers: { Host: "evil.example" } });
   expect(r.status()).toBe(421);
 });
+
+test.describe("agent in folders", () => {
+  test.skip(REAL, "the scripted agent needs the fake model");
+  const fs = require("node:fs"), path = require("node:path");
+  const hola = path.join(process.env.VELANOVUS_E2E_DIR, "proyecto", "hola.txt");
+
+  test("asks with the diff, applies, and undoes", async ({ page }) => {
+    fs.rmSync(hola, { force: true });
+    await page.goto("/");
+    await expect(page.locator("#m-agente")).toHaveAttribute("href", "/agente.html");
+    await page.goto("/agente.html");
+    await page.locator(".fila .abre", { hasText: "proyecto" }).click(); // the session is fixed to the folder chosen
+    await expect(page.locator("#carpeta")).toHaveText(/proyecto$/);
+    await expect(page.locator("#modo")).toHaveValue("preguntar");
+    await page.fill("#texto", "crea hola.txt");
+    await page.keyboard.press("Enter");
+    const paso = page.locator(".paso.pregunta");
+    await expect(paso.locator("pre .mas")).toContainText("+hola desde el agente");
+    expect(fs.existsSync(hola)).toBe(false); // nothing changes before approving
+    await paso.getByRole("button", { name: /^(Aplicar|Apply)$/ }).click();
+    await expect(page.locator(".bot").last()).toHaveText("Listo: creé hola.txt.");
+    expect(fs.readFileSync(hola, "utf8")).toBe("hola desde el agente\n");
+    await page.getByRole("button", { name: /^(Deshacer|Undo)$/ }).click();
+    await expect(page.locator("main")).toContainText(/Deshecho|Undone/);
+    expect(fs.existsSync(hola)).toBe(false);
+  });
+
+  test("opens another folder with the explorer and removes it", async ({ page }) => {
+    const dir = process.env.VELANOVUS_E2E_DIR, otra = path.join(dir, "otra");
+    fs.mkdirSync(path.join(otra, "sub"), { recursive: true });
+    page.on("dialog", d => d.accept());
+    await page.goto("/agente.html");
+    await page.getByRole("button", { name: /^(Abrir carpeta…|Open folder…)$/ }).click();
+    await page.locator(".explora input").fill(dir);
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "📁 otra" }).click();
+    await expect(page.locator(".explora .subs")).toContainText("sub");
+    await page.getByRole("button", { name: /^(Usar esta carpeta|Use this folder)$/ }).click();
+    await expect(page.locator("#carpeta")).toHaveText(/otra$/);
+    expect(new URL(page.url()).searchParams.get("carpeta")).toBe(fs.realpathSync(otra));
+    await page.getByRole("link", { name: /^(Cambiar carpeta|Change folder)$/ }).click();
+    await page.locator(".fila", { hasText: "otra" }).getByRole("button", { name: /^(Quitar|Remove)$/ }).click();
+    await expect(page.locator(".fila", { hasText: "otra" })).toHaveCount(0);
+    expect(fs.readFileSync(path.join(dir, "agente.json"), "utf8")).not.toContain("otra");
+    expect(fs.existsSync(path.join(otra, "sub"))).toBe(true); // removing the permission leaves the files
+  });
+
+  test("another page cannot command the agent", async ({ request }) => {
+    expect((await request.post("/v1/sesion")).ok()).toBe(true); // with a valid session, so the origin check is what stops it
+    const r = await request.post("/v1/agente", { headers: { Origin: "http://127.0.0.1:3000" }, data: { carpeta: "/tmp", mensajes: [{ role: "user", content: "x" }] } });
+    expect(r.status()).toBe(403);
+  });
+});
+
+test.describe("update notice", () => {
+  test("shows the new version, updates when asked and reloads; Later hides it", async ({ page }) => {
+    let actualizo = false;
+    await page.route("**/v1/actualizacion", r => {
+      if (r.request().method() === "POST") { actualizo = true; return r.fulfill({ json: { ok: true } }); }
+      return r.fulfill({ json: { actual: "v0.3.0", nueva: "v0.4.0", hay: true, puede: true, notas: "https://github.com/ignaciosua/velanovus/releases/tag/v0.4.0" } });
+    });
+    page.on("dialog", d => d.accept());
+    await page.goto("/");
+    const aviso = () => page.getByRole("status").filter({ hasText: "v0.4.0" });
+    await expect(aviso()).toBeVisible();
+    await expect(aviso().getByRole("link", { name: /^(Novedades|What's new)$/ })).toHaveAttribute("href", /tag\/v0\.4\.0$/);
+    await page.route("**/v1/salud", r => r.fulfill({ json: { chat: true, version: "v0.4.0" } })); // the restarted Velanovus
+    const recarga = page.waitForEvent("load");
+    await aviso().getByRole("button", { name: /^(Actualizar|Update)$/ }).click();
+    await expect(aviso()).toContainText(/Actualizando a v0\.4\.0|Updating to v0\.4\.0/);
+    await recarga;
+    expect(actualizo).toBe(true);
+    await aviso().getByRole("button", { name: /^(Más tarde|Later)$/ }).click();
+    await expect(aviso()).toHaveCount(0);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await expect(aviso()).toHaveCount(0);
+  });
+});

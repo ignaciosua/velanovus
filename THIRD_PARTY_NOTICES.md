@@ -63,6 +63,7 @@ Not part of Velanovus, never redistributed here, and installed only when you run
 - **llama.cpp `b13520`** conversion script and `llama-quantize` (MIT): https://github.com/ggml-org/llama.cpp (`scripts/setup-ablitera`)
 - **flash-linear-attention 0.5.2** (MIT) and **causal-conv1d 1.7.0** (BSD-3-Clause), prebuilt CUDA wheel from https://github.com/Dao-AILab/causal-conv1d (`scripts/setup-ablitera`, for OBLITERATUS on Qwen3.5)
 - **python-build-standalone `20261215`, CPython 3.13.18** (packaging MPL-2.0; Python under the PSF License; pinned by SHA-256): https://github.com/astral-sh/python-build-standalone. Downloaded by `scripts/get.sh` only when the computer has no Python 3.12–3.14 with `venv`; kept in `~/.local/share/velanovus/python` for Velanovus alone.
+- **Electron `v45.8.2`** (MIT; includes Chromium under BSD-3-Clause and the licenses listed in its `LICENSES.chromium.html`; pinned by SHA-256): https://github.com/electron/electron. Downloaded by `scripts/app` the first time the desktop app is opened; kept in `~/.local/share/velanovus/escritorio`.
 - **PentAGI `v2.3.0`** (source MIT, Copyright (c) 2025 PentAGI Development Team; Docker images under the VXControl EULA, https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/EULA.md; includes the VXControl Cloud SDK, AGPL-3.0 with an exception for PentAGI): https://github.com/vxcontrol/pentagi (`scripts/setup-pentagi`)
 
 These tools are governed by their own licenses. The abliterated models you create are governed

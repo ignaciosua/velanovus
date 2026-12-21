@@ -119,6 +119,11 @@ Open **http://127.0.0.1:8090** (the address `start` printed). Then:
   30 days without use. With `--no-history` nothing is kept.
 - *Your data* lets you download everything or delete it.
 
+**Folder agent and desktop app.** *Agent in folders* (in the menu, or `velanovus agente
+~/my-project` in a terminal) works inside one folder: it reads, creates and edits files and runs
+commands, asking first, and every change can be undone. `velanovus app` (also in the
+applications menu) opens Velanovus as a desktop app. See [docs/agent.md](docs/agent.md).
+
 No browser, or scripting it? The same actions are available as a local HTTP API with `curl`:
 see [docs/api.md](docs/api.md).
 
@@ -138,7 +143,11 @@ folder, **including `install.key`**, with `cp -a`. Details:
 
 ## 5. Update or roll back
 
-If you installed with the one command: `velanovus update` (back up first as below; the previous
+When there is a new version, the app and the browser show a notice with *Update*, *What's new* and
+*Later*, and `velanovus status` says so too; nothing is downloaded until you choose (turn the notice off
+with `update_check`, see [docs/privacy.md](docs/privacy.md)).
+
+If you installed with the one command: *Update* in the notice, or `velanovus update` (back up first as below; the previous
 version stays in `~/.local/share/velanovus/app`). Otherwise:
 
 ```bash
@@ -181,6 +190,7 @@ and never contain your messages.
 - [docs/models.md](docs/models.md): model recipe, measurements, offline install.
 - [docs/privacy.md](docs/privacy.md): what is stored, where, and how deletion works.
 - [docs/api.md](docs/api.md): local HTTP API.
+- [docs/agent.md](docs/agent.md): folder agent and desktop app.
 - [AGENTS.md](AGENTS.md): unattended install and full verification, for AI agents.
 - [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 

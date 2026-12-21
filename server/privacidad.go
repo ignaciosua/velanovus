@@ -332,6 +332,8 @@ func seguridad(h http.Handler) http.Handler {
 			c.Set("X-Frame-Options", "SAMEORIGIN")
 		} else if strings.HasPrefix(r.URL.Path, "/c/") {
 			c.Set("Content-Security-Policy", cspCompartido)
+		} else if r.URL.Path == "/agente.html" { // nada en línea ni eval: lo que venga de los archivos nunca se ejecuta
+			c.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		} else if r.URL.Path == "/visor3d.html" {
 			c.Set("Content-Security-Policy", cspVisor)
 			c.Set("X-Frame-Options", "SAMEORIGIN")

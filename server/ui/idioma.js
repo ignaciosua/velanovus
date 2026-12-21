@@ -77,7 +77,7 @@ const EN = {
   "Imagen copiada: pégala donde quieras": "Image copied: paste it anywhere", "Tu navegador no deja copiar imágenes: la descargué": "Your browser doesn't allow copying images: I downloaded it",
   "No se pudo hacer la imagen": "Couldn't make the image", "Velanovus · IA en tu propio equipo": "Velanovus · AI on your own computer", "Crear un enlace público a esta respuesta": "Create a public link to this answer", "Copiar enlace": "Copy link", "Dejar de compartir": "Stop sharing",
   "Enlace copiado": "Link copied", "Ya no se comparte": "No longer shared", "No se pudo compartir": "Could not share",
-  "Más opciones": "More options", "Compartir conversación": "Share conversation", 
+  "Más opciones": "More options", "Compartir conversación": "Share conversation", "Agente en carpetas": "Agent in folders", 
   "Todavía no hay nada que compartir": "There is nothing to share yet",
   "Descargar mis datos": "Download my data",
   "Continuar en otro dispositivo": "Continue on another device", "API para programadores": "API for developers", "Crear llave": "Create key", "Crear otra llave": "Create another key", "Revocar llave": "Revoke key", "Copiar llave": "Copy key", "Llave copiada": "Key copied", "Cómo usarla": "How to use it",

@@ -83,6 +83,11 @@ func arranque(args []string) int {
 	if err != nil {
 		return falla(2, err)
 	}
+	rutaAgente = rutaConfAgente(path)
+	avisaVersiones = cfg.UpdateCheck
+	if _, err := cargaAgente(rutaAgente); err != nil {
+		return falla(2, err)
+	}
 	switch {
 	case *checkOnly:
 		fmt.Println("config ok")

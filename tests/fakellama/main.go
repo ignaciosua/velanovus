@@ -4,6 +4,7 @@
 //	contains "SLOW"    -> streams one token per 200 ms until the client disconnects
 //	contains "LOADING" -> HTTP 503 (model loading)
 //	tools are offered and the message has a "%"  -> a call to usar_expertos
+//	the agent's tools are offered (not streaming) -> a call to write hola.txt; after its result, "Listo: creé hola.txt."
 //	not streaming, asked for a plan of experts   -> a plan with the calculator
 //	anything else      -> reasoning_content (must be hidden) + "Echo: <message>"
 package main
@@ -83,6 +84,16 @@ func chat(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Messages) == 0 {
 		http.Error(w, "bad request", 400)
+		return
+	}
+	if t, _ := json.Marshal(req.Tools); strings.Contains(string(t), `"escribir"`) && !req.Stream { // the agent in folders
+		msg := map[string]any{"role": "assistant", "content": "Listo: creé hola.txt."}
+		if req.Messages[len(req.Messages)-1].Role != "tool" {
+			msg = map[string]any{"role": "assistant", "content": "", "tool_calls": []any{map[string]any{"id": "a1", "type": "function",
+				"function": map[string]string{"name": "escribir", "arguments": `{"ruta":"hola.txt","contenido":"hola desde el agente\n"}`}}}}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": msg}}})
 		return
 	}
 	var last string

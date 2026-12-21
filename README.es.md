@@ -119,6 +119,11 @@ Abre **http://127.0.0.1:8090** (la dirección que mostró `start`). Luego:
   30 días sin uso. Con `--no-history` no se guarda nada.
 - En *Tus datos* puedes descargar todo o borrarlo.
 
+**Agente en carpetas y app de escritorio.** *Agente en carpetas* (en el menú, o `velanovus agente
+~/mi-proyecto` en una terminal) trabaja dentro de una carpeta: lee, crea y edita archivos y ejecuta
+comandos, preguntando antes, y cada cambio se puede deshacer. `velanovus app` (también en el menú
+de aplicaciones) abre Velanovus como app de escritorio. Consulta [docs/agent.md](docs/agent.md).
+
 ¿Sin navegador, o quieres automatizarlo? Las mismas acciones están disponibles como API HTTP
 local con `curl`: consulta [docs/api.md](docs/api.md).
 
@@ -138,7 +143,11 @@ completa, **incluido `install.key`**, con `cp -a`. Detalles en
 
 ## 5. Actualiza o vuelve a la versión anterior
 
-Si instalaste con el comando único: `velanovus update` (respalda antes como abajo; la versión
+Cuando hay una versión nueva, la app y el navegador muestran un aviso con *Actualizar*, *Novedades* y
+*Más tarde*, y `velanovus status` también lo dice; nada se descarga hasta que tú lo eliges (el aviso
+se apaga con `update_check`, consulta [docs/privacy.md](docs/privacy.md)).
+
+Si instalaste con el comando único: *Actualizar* en el aviso, o `velanovus update` (respalda antes como abajo; la versión
 anterior se queda en `~/.local/share/velanovus/app`). Si no:
 
 ```bash
@@ -181,6 +190,7 @@ Ejecuta `./scripts/doctor --configured` y `./scripts/status`, y consulta
 - [docs/models.md](docs/models.md): receta del modelo, mediciones e instalación sin red.
 - [docs/privacy.md](docs/privacy.md): qué se guarda, dónde y cómo se borra.
 - [docs/api.md](docs/api.md): API HTTP local.
+- [docs/agent.md](docs/agent.md): agente en carpetas y app de escritorio.
 - [AGENTS.md](AGENTS.md): instalación desatendida y verificación completa, para agentes de IA.
 - [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 

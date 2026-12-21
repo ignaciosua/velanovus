@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Usage: velanovus app
+#
+# Opens Velanovus as a desktop app (its own window, folder picker of the system).
+# The first time it downloads Electron (MIT, ~110 MB) from its official release,
+# checked against a pinned SHA-256; it starts Velanovus if it is not running.
+# Where Ubuntu restricts user namespaces and the AppArmor rule is missing, it
+# prints the two commands to add it and opens Velanovus in the browser meanwhile.
+#
+# Exit codes: 0 opened, 1 error, 2 invalid configuration.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case ${1:-} in -h|--help) help_from_header; exit 0 ;; "") ;; *) die "unknown option: $1" 2 ;; esac
+
+ver=v45.8.2 sum=fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3
+dir="$DATA_HOME/escritorio/electron-$ver"
+avisa() { # message; in a terminal it is printed, from the applications menu it is a desktop notification
+  printf '%s\n' "$1" >&2
+  [[ -t 2 ]] || { command -v notify-send >/dev/null && notify-send -i "$VN_ROOT/icono.png" Velanovus "$1" 2>/dev/null; } || true
+}
+
+if [[ ! -x $dir/electron ]]; then
+  avisa "Descargando la app de escritorio (Electron $ver, ~110 MB), solo esta vez… / Downloading the desktop app, only this time…"
+  py=$DATA_HOME/python/bin/python3; [[ -x $py ]] || py=$(command -v python3) || die "needs python3" 1
+  mkdir -p "$DATA_HOME/escritorio"
+  tmp=$(mktemp -d "$DATA_HOME/escritorio/.descarga.XXXXXX")
+  trap 'rm -rf -- "$tmp"' EXIT
+  z="$tmp/electron.zip"
+  curl -fL --progress-bar -o "$z" "${VELANOVUS_ELECTRON_URL:-https://github.com/electron/electron/releases/download/$ver/electron-$ver-linux-x64.zip}" || { avisa "falló la descarga de Electron"; exit 1; }
+  echo "$sum  $z" | sha256sum -c --quiet || { avisa "Electron descargado no coincide con su SHA-256: no lo uso"; exit 1; }
+  # zipfile keeps paths inside the folder; the permissions come from the zip
+  "$py" -I -c 'import os, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+for i in z.infolist():
+    p = z.extract(i, sys.argv[2]); m = (i.external_attr >> 16) & 0o777
+    if m and not i.is_dir(): os.chmod(p, m)' "$z" "$tmp/e"
+  chmod 0755 "$tmp/e" && mv "$tmp/e" "$dir"
+  for x in "$DATA_HOME"/escritorio/electron-v*; do [[ $x == "$dir" ]] || rm -rf -- "$x"; done
+fi
+
+if grep -q '^state: *stopped' <<<"$("$VN_ROOT/scripts/status" 2>/dev/null)"; then
+  avisa "Arrancando Velanovus… / Starting Velanovus…"
+  "$VN_ROOT/scripts/start" >/dev/null 2>&1 || { avisa "Velanovus no arrancó: velanovus doctor"; exit 1; }
+fi
+need_bin
+load_config
+url="http://$CFG_listen"
+
+# Ubuntu 23.10+: Chromium's sandbox needs an AppArmor rule for this Electron (like the one Ubuntu ships for Chrome).
+if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 && ! -e /etc/apparmor.d/velanovus-app ]]; then
+  avisa "La app de escritorio necesita un permiso de AppArmor (una vez). Mientras, abro Velanovus en el navegador. Para la app, corre en una terminal: velanovus app"
+  if [[ -t 2 ]]; then
+    printf '\nsudo tee /etc/apparmor.d/velanovus-app >/dev/null <<"EOF"\nabi <abi/4.0>,\ninclude <tunables/global>\nprofile velanovus-app "%s" flags=(unconfined) {\n  userns,\n}\nEOF\nsudo apparmor_parser -r /etc/apparmor.d/velanovus-app\n\n' "$dir/electron" >&2
+  fi
+  exec "$VN_ROOT/scripts/velanovus" open
+fi
+
+[[ ${VELANOVUS_APP_PRUEBA:-} == 1 ]] && exec "$dir/electron" "$VN_ROOT/escritorio" --url="$url"
+"$dir/electron" "$VN_ROOT/escritorio" --url="$url" >/dev/null 2>&1 &
+disown
