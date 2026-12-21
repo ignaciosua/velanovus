@@ -78,7 +78,7 @@ func agenteHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if webAPI != "" { // tus archivos no salen de la computadora: el agente necesita el modo privado
-		jsonResp(w, 409, map[string]string{"error": "el agente de carpetas solo funciona en modo privado: tus archivos no se mandan a Velanovus Web"})
+		jsonResp(w, 409, map[string]string{"error": "el agente en carpetas solo funciona en modo privado: tus archivos no se mandan a Velanovus Web"})
 		return
 	}
 	var q struct {

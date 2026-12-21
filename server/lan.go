@@ -26,7 +26,7 @@ import (
 // Desde el celular en casa (lan_listen, apagado por defecto). Un segundo puerto, con HTTPS de certificado propio, que solo
 // atiende a aparatos emparejados: el celular canjea un código de un solo uso de la computadora y recibe su propia llave
 // (revocable), nunca la sesión de la computadora. Lo que llega por aquí se trata como si llegara de internet (publico):
-// sin agente de carpetas, sin diagnóstico y con los expertos del sitio público.
+// sin agente en carpetas, sin diagnóstico y con los expertos del sitio público.
 
 type claveLAN struct{}
 

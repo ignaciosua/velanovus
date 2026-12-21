@@ -1,6 +1,7 @@
 # HTTP API
 
-Velanovus listens only on `127.0.0.1:<port>` (default `8090`). There are two APIs:
+Velanovus listens on `127.0.0.1:<port>` (default `8090`), and on your home network only if you turn on
+[phone at home](privacy.md#from-your-phone-at-home-only-if-you-turn-it-on). There are two APIs:
 
 1. **The compatible API**, `/api/v1`, for your own programs. It speaks the OpenAI
    `chat/completions` format and needs a key.

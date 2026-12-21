@@ -423,7 +423,7 @@
     }
   },
   "qwen3_emb": {
-    "para": "skills: pick the right agent skills among thousands or millions (docs/agent.md)",
+    "para": "Skill Caster: finds the right agent skills by meaning (docs/skill-caster.md)",
     "origen": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
     "licencia": "Apache-2.0",
     "base": "https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/",

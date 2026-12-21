@@ -18,7 +18,7 @@ import (
 // "---\nname: …\ndescription: …\n---". En el prompt van solo nombre y descripción; el texto entero se carga cuando el modelo la pide.
 // Las de ~/.config/velanovus/skills sirven en todas las carpetas; las de <carpeta>/.agents/skills, solo ahí (y ganan si se llaman igual).
 // Velanovus nunca las crea solo.
-// Con más de maxHabilidades no caben en el prompt: el trabajador elige las que vienen al caso (expertos/habilidades.py), aprende de
+// Skill Caster (docs/skill-caster.md): con más de maxHabilidades no caben en el prompt; el trabajador elige las que vienen al caso (expertos/habilidades.py), aprende de
 // las que se usan y el modelo puede buscar otras. Sin trabajador, las primeras por nombre.
 
 type habilidad struct {

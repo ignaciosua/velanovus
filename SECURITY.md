@@ -4,10 +4,14 @@
 
 Velanovus is a **local application for the people who use one computer**:
 
-- The web server, the model server and the experts listen only on `127.0.0.1`. The last two need a
+- The web server, the model server and the experts listen only on `127.0.0.1`, unless you turn on use
+  from your phone at home (below). The model server and the experts need a
   random key that changes on every start and is never in a command line.
 - Requests with an unknown `Host` are rejected, so a website cannot reach the app through your
   browser (DNS rebinding). The session cookie is `HttpOnly` and `SameSite=Strict`.
+- **Phone at home is off by default** (`velanovus setup --lan`). It adds one HTTPS port for your home
+  network. Only devices paired with a one-time code from the computer get in, each with its own key
+  that you can remove. They cannot use the folder agent, scheduled tasks or diagnostics.
 - The page loads nothing from other sites. There is no telemetry.
 - Model output is untrusted. Text is shown without its HTML. Games and simulations written by the
   model run in a sandboxed frame without network or access to the app, its session or its API.
@@ -23,7 +27,7 @@ Velanovus is a **local application for the people who use one computer**:
   like a password; you can revoke it in *Your data*.
 
 Not covered: other programs running as your own user, which can read your files anyway, and exposing
-Velanovus to a network, which is unsupported.
+Velanovus to a network in any other way than `--lan`, which is unsupported.
 
 ## Reporting a vulnerability
 

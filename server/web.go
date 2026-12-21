@@ -1,8 +1,8 @@
 package main
 
-// Velanovus Web: si esta computadora no alcanza para el modo privado, o la persona lo elige en el configurador,
+// Velanovus Web: si esta computadora no alcanza para el modo privado, o la persona lo elige en el asistente de instalación,
 // el chat va a la API pública de velanovus.com (la misma de api.html, con su llave y sus límites).
-// Solo sale el texto de la conversación: los archivos, el agente de carpetas y los expertos locales no.
+// Solo sale el texto de la conversación: los archivos, el agente en carpetas y los expertos locales no.
 
 import (
 	"bufio"

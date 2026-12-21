@@ -43,6 +43,7 @@ def limpia(): bajados.clear(); cfg.clear(); falla.clear(); sin.clear(); disco[0]
 
 assert [A.recomienda(*x) for x in ((16, 32), (8, 16), (0, 16), (0, 4), (12, 8))] == ["27b", "9b", "4b", "2b", "9b"]
 for o, x in A.OPCIONES.items(): assert all(m in M.LISTA for m in x[2]) and (x[5] is None or x[5] in A.PERMISOS), o
+assert set(A.DETALLE) <= set(A.OPCIONES)
 assert not any(A.AVANZADO & set(v) for v in A.ATAJOS.values())
 todos = {m for o in A.OPCIONES for m in A.de(o, "4b")}; assert {n for n, m in M.LISTA.items() if "tipo" not in m} <= todos, "a model is in no option"
 

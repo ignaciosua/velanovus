@@ -175,7 +175,7 @@ def main(argv=None, leer=input):
         raise SystemExit(t("Velanovus no está corriendo: velanovus start", "Velanovus is not running: velanovus start"))
     info = cli.json("/v1/agente")
     if info.get("web"):
-        raise SystemExit(t("Conectado a Velanovus Web: el agente de carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado: velanovus setup",
+        raise SystemExit(t("Conectado a Velanovus Web: el agente en carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado: velanovus setup",
                            "Connected to Velanovus Web: the folder agent only works in private mode, because your files are not sent to velanovus.com. To go back to private: velanovus setup"))
     k = next((c for c in info.get("carpetas") or [] if os.path.realpath(c["ruta"]) == real), None)
     if not k:

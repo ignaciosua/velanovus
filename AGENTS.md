@@ -99,11 +99,16 @@ forever until stopped, `LOADING` returns 503, `TOOLCALC` (when tools are offered
 ## Developing: where things are
 
 Code, comments and internal names are in Spanish; configuration, scripts and docs are in English.
+Use the official name of each part: [docs/glosario.md](docs/glosario.md) lists them in both languages, with its files.
 
 | Area | Files | Notes |
 |---|---|---|
 | Start, configuration, child processes | `server/arranque.go`, `server/config.go` | A new setting also goes in `scripts/setup`, `docs/configuration.md` and `tests/scripts_test.sh`. Server flags such as `-escucha` are for development only and log message text |
 | Chat | `server/chat.go`, `server/main.go`, `server/prompt.go` | Routes are in `rutas()` in `main.go`. Keep `docs/api.md` in sync |
+| Folder agent | `server/agente*.go`, `server/ui/agente.html`, `expertos/agente_cli.py` (terminal) | [docs/agent.md](docs/agent.md) |
+| Skill Caster | `expertos/habilidades.py`, `server/agente_habilidades.go` | [docs/skill-caster.md](docs/skill-caster.md) |
+| Phone at home | `server/lan.go` | Off by default. What comes from there counts as public (`publico`) |
+| Scheduled tasks | `server/programadas.go` | |
 | Games and simulations | `server/simulacion.go`, `edicion.go`, `sprites.go`, `sonidos.go`, `modelos3d.go` | They run in the browser, in a sandboxed frame |
 | Notes, memory, data | `server/notas.go`, `memoria.go`, `privacidad.go`, `persistencia.go` | Memory starts off. Logs never carry message text: use `deTexto` |
 | Compatible API | `server/api_publica.go` | |
@@ -111,14 +116,14 @@ Code, comments and internal names are in Spanish; configuration, scripts and doc
 | Experts | `expertos/expertos.json` (list), `programas/` (no model), `externos/` (with a model) | `orquesta.py` plans and runs them. What each one needs is in `NECESITA`; without it the expert is not offered |
 | Worker | `expertos/trabajador.py` | HTTP on a local port, with a key |
 | Models and catalogs | `expertos/modelos.json`, `modelos.py`, `catalogos/` | `scripts/models get NAME`. Pin the revision and the SHA-256 |
-| GPU networks | `expertos/redes.py` | One at a time, released after 30 s; CPU as fallback. Use fp32 on the GPU: fp16 gives wrong results without an error |
+| GPU networks | `expertos/redes.py` | One at a time, released after 30 s; CPU as fallback. Use fp32 on the GPU: fp16 often gives wrong results without an error. The exception is `qwen3_emb`, whose fp16 vectors were compared with fp32 |
 
 To add an expert: write the module with its self-check under `__main__`, add it to `expertos.json` and
 `NECESITA`, pin new packages with their SHA-256 in `expertos/requirements.txt`, and document its model in
 `docs/models.md` and `THIRD_PARTY_NOTICES.md`.
 
 Small models make real mistakes with tools (wrong expert, invented paths or offsets). Before
-changing a prompt, description or router rule, measure with a real model: ask the same
+changing a prompt, description or orchestrator rule, measure with a real model: ask the same
 question several times in new conversations and count right expert *and* right result.
 Make experts forgiving (fallbacks with a `note`), never more permissive.
 
@@ -133,7 +138,7 @@ what was measured.
   carry an `error` event with status 200 (see `docs/api.md`).
 - Use only synthetic data in tests, fixtures and reports. Never paste real conversations,
   keys, cookies or personal paths into logs, issues or commits.
-- Do not expose the server beyond `127.0.0.1`, add telemetry or remote resources, or run code the
+- Do not expose the server beyond `127.0.0.1` (the only exception is `--lan`, which the user turns on), add telemetry or remote resources, or run code the
   model wrote outside its sandbox (see `SECURITY.md`).
 - Do not stop processes you did not start; stop your own by PID, never by name or port.
 - Do not use `sudo`, edit system files or install system packages; everything installs

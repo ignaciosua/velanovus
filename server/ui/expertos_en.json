@@ -63,7 +63,7 @@
 "salida": "steps for each integer"
 },
 "comprime": {
-"descripcion": "File compressor: compress audio, images, video, documents, or folders by choosing the best method for each type (Neural DAC, Opus, FLAC, AVIF, AV1, zstd, 7z, zip). Modes: balanced, maximum, or lossless.",
+"descripcion": "File compressor: compress audio, images, video, documents, or folders by choosing the best method for each type (Opus, FLAC, AVIF, WebP, AV1, zip, tar.xz). Modes: balanced, maximum, or lossless.",
 "salida": "per file: compressed path, method, bytes before and after, and why it was chosen",
 "ejemplo": "compress this file"
 },
@@ -77,7 +77,7 @@
 "salida": "continuous texts"
 },
 "descomprime": {
-"descripcion": "Decompressor: opens compressed files (zip, 7z, zst, tar, xz, gz), reconstructs audio DAC (.ncmp) to WAV and converts AVIF/WebP to PNG and Opus to WAV.",
+"descripcion": "Decompressor: opens compressed files (zip, tar, tar.gz, tar.xz, gz, xz, bz2) and converts AVIF/WebP to PNG and Opus to WAV.",
 "salida": "by file: path of the uncompressed and method",
 "ejemplo": "unzip the file"
 },

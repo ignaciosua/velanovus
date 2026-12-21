@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.1
+
+- The way the agent chooses among many skills is now called **Skill Caster** everywhere, with its own
+  guide: [docs/skill-caster.md](docs/skill-caster.md). / Se llama Skill Caster y tiene su propia guía.
+- A glossary with the name of every part, in Spanish and English: [docs/glosario.md](docs/glosario.md).
+  README, security and compatibility pages brought up to date. / Un glosario con el nombre de cada parte.
+- The setup assistant explains what the Skill Caster option is for and who needs it. / El asistente de
+  instalación explica para qué sirve la opción del Skill Caster.
+- `velanovus version` says which version is installed. / `velanovus version` dice qué versión tienes.
+
 ## v0.6.0
 
 - Many skills: with more than 30, the agent picks the ones that match your request and can search for

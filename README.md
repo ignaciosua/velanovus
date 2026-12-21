@@ -10,7 +10,7 @@ It is a small Go program that serves the web interface on `127.0.0.1` and talks 
 [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`, which runs a
 GGUF model that you choose.
 
-## What v0.1.0 does
+## What it does
 
 Works after the install below:
 
@@ -18,6 +18,9 @@ Works after the install below:
 - Attach PDF, Word, Excel, PowerPoint, text and code; create Word, PDF, Excel and PowerPoint files.
 - Exact experts: calculator, units, dates, QR codes, file formats, compress and unpack.
 - Games, simulations and web pages that run inside the chat. A 27B model is recommended for these.
+- A folder agent that reads and edits files and runs commands in a folder of yours, asking first
+  ([docs/agent.md](docs/agent.md)), with [Skill Caster](docs/skill-caster.md) to choose among your skills.
+- Scheduled tasks: «every evening at 9 …».
 - A local API compatible with OpenAI ([docs/api.md](docs/api.md)).
 
 Optional; each one appears when you install what it needs ([docs/models.md](docs/models.md)):
@@ -31,15 +34,15 @@ Optional; each one appears when you install what it needs ([docs/models.md](docs
 - Weather, exchange rates, news and web search. Off by default: they use the internet.
 - Advanced: remove a model's refusals (abliteration), and install PentAGI for authorized security tests.
 
-Limits: Linux x86_64 only, with or without a GPU. It listens only on `127.0.0.1`, so it is not for
-other devices. [docs/compatibility.md](docs/compatibility.md) says what has been tested.
+Limits: Linux x86_64 only, with or without a GPU. It listens only on `127.0.0.1`, unless you turn on
+use from your phone at home (`velanovus setup --lan`). It is not made to be opened to the internet. [docs/compatibility.md](docs/compatibility.md) says what has been tested.
 
 ## Requirements
 
 - Linux x86_64, a regular (non-root) user, `bash` and `curl`.
 - Memory and disk: 5 GiB of RAM and 4 GiB of free disk for the chat alone; about 18 GiB of disk for the
   recommended set with the largest model.
-- To build from source: Git. The assistant downloads Go if you do not have it, and removes it afterwards.
+- To build from source: Git. The setup assistant downloads Go if you do not have it, and removes it afterwards.
 - Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`). The one-command install brings its own if there is none.
 - `ffmpeg` for audio and video. A GPU is optional.
 
@@ -55,7 +58,7 @@ It downloads the newest release, checks it against its `SHA256SUMS`, installs it
 `~/.local/share/velanovus/app` with a `velanovus` command in `~/.local/bin`, and opens the guided
 assistant (section 2) with arrow-key menus; at the end it opens your browser. No `sudo`. If there is no
 usable Python it downloads one only for Velanovus, and it adds `~/.local/bin` to `PATH` in `~/.bashrc`
-(`--no-modify-path` to skip). Options for the assistant go after
+(`--no-modify-path` to skip). Options for the setup assistant go after
 `bash -s --`, for example `... | bash -s -- --yes --preset recomendado --accept futo`; with
 `--no-onboard` it only installs the program. `velanovus.com/install` only redirects to [scripts/get.sh](scripts/get.sh) in this repository. If you
 prefer to read it first: download it, read it, then run `bash get.sh`.
@@ -102,7 +105,8 @@ command again and it continues. Run it later to add things, or with `--remove` t
   start; you can also pick it. With it, your messages are processed on velanovus.com (files, the folder
   agent, notes and history stay here) and a banner says so in every page and in `velanovus status`.
   Without questions: `--web`; back to private: `velanovus setup --private`. [docs/privacy.md](docs/privacy.md)
-- It never uses `sudo`. If a program is missing, it tells you the command to install it.
+- It never uses `sudo`, except for PentAGI if you choose it, and only after showing you the commands and
+  asking. If a program is missing, it tells you the command to install it.
 - If another program uses the usual port, it picks a free one and tells you the address.
 - Without questions, for servers and AI agents: `./scripts/install --yes --preset recomendado --accept futo`.
 - To use your own model: `./scripts/install --model /path/model.gguf`. To do each step by hand:
@@ -129,6 +133,10 @@ Open **http://127.0.0.1:8090** (the address `start` printed). Then:
 `cd ~/my-project && velanovus`, or `velanovus ~/my-project`) works inside one folder: it reads, creates and edits files and runs
 commands, asking first, and every change can be undone. `velanovus app` (also in the
 applications menu) opens Velanovus as a desktop app. See [docs/agent.md](docs/agent.md).
+
+**Skill Caster.** Give the agent your own guides (`SKILL.md`). With more than 30, Skill Caster picks
+the ones that match each request, among thousands or millions, and learns on your computer which
+ones serve you. See [docs/skill-caster.md](docs/skill-caster.md).
 
 No browser, or scripting it? The same actions are available as a local HTTP API with `curl`:
 see [docs/api.md](docs/api.md).
@@ -197,6 +205,8 @@ and never contain your messages.
 - [docs/privacy.md](docs/privacy.md): what is stored, where, and how deletion works.
 - [docs/api.md](docs/api.md): local HTTP API.
 - [docs/agent.md](docs/agent.md): folder agent and desktop app.
+- [docs/glosario.md](docs/glosario.md): glossary, the name of every part in Spanish and English.
+- [docs/skill-caster.md](docs/skill-caster.md): Skill Caster, how the agent chooses among many skills and learns.
 - [AGENTS.md](AGENTS.md): unattended install and full verification, for AI agents.
 - [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 

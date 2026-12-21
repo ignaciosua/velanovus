@@ -216,7 +216,7 @@ Measured on 2026-12-19 on the machine described below, CPU only, mostly with syn
 | `traduce` | Spanish ↔ English translation, also inside other requests (translated subtitles). Other languages use your chat model | 228 MiB | Apache-2.0 |
 | `extrae` | Names, places, organizations, dates, amounts or any label you ask for, from a text or a transcript | 672 MiB | Apache-2.0 |
 | `reordena` | Puts search results in order by how well they answer; together with `e5` it lets you ask your attached documents and get an answer that names the file | 465 MiB | Apache-2.0 |
-| `qwen3_emb` | Picks the right skills for the folder agent when you have many ([details](agent.md#memory-and-skills)) | 1 156 MiB | Apache-2.0 |
+| `qwen3_emb` | **Skill Caster** with more precision: finds the right skills for the folder agent when you have more than 30 ([details](skill-caster.md)) | 1 156 MiB | Apache-2.0 |
 
 - Translation runs on the CPU, sentence by sentence, so long documents are translated whole.
   `extrae` and `reordena` use the GPU if there is one.

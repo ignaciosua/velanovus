@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Guided installation of Velanovus. Run it with ./scripts/install (see its --help)."""
-import argparse, glob, json, os, shlex, shutil, socket, subprocess, sys, urllib.request
+import argparse, glob, json, os, shlex, shutil, socket, subprocess, sys, textwrap, urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
@@ -32,12 +32,17 @@ OPCIONES = {
     "wikipedia_es": ("Wikipedia en español, sin internet", "Wikipedia in Spanish, offline", ["wikipedia_es"], 4.6, [], None),
     "wikipedia_en": ("Wikipedia en inglés, sin internet", "Wikipedia in English, offline", ["wikipedia_en"], 16.1, [], None),
     "internet": ("Clima, tipo de cambio y noticias (contacta esos sitios)", "Weather, exchange rates and news (contacts those sites)", ["e5", "lugares"], 0, [], None),
-    "habilidades": ("Elegir solo entre miles de habilidades del agente (1.2 GB)", "Pick among thousands of agent skills (1.2 GB)", ["qwen3_emb"], 0, [], None),
+    "habilidades": ("Skill Caster más preciso: solo si le escribes muchas guías al agente", "More precise Skill Caster: only if you write many guides for the agent", ["qwen3_emb"], 0, [], None),
     "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], 0, ["bwrap"], None),
     "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], 19, ["curl", "nvidia-smi"], None),
     "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], 19, ["curl", "git", "nvidia-smi"], None),
     "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], 20, ["git"], "pentagi"),
 }
+DETALLE = {"habilidades": (   # las que no se entienden solas: para qué sirven y a quién
+    "Una habilidad es una guía tuya (un archivo SKILL.md) que le explica al agente en carpetas cómo hacer algo. El Skill Caster ya viene incluido y elige la que toca. "
+    "Esto lo hace acertar más si tienes más de 30, aunque pidas con otras palabras o en otro idioma. Si no tienes guías, déjalo sin marcar: puedes agregarlo después.",
+    "A skill is a guide of yours (a SKILL.md file) that tells the folder agent how to do something. Skill Caster is already included and picks the right one. "
+    "This makes it more accurate if you have more than 30, even if you ask with other words or in another language. If you have no guides, leave it unchecked: you can add it later.")}
 AVANZADO = {"abliteracion", "obliteratus", "pentagi"}
 ATAJOS = {"esencial": [], "recomendado": ["vision", "voz", "fotos", "documentos", "imagenes"],
           "completo": [o for o in OPCIONES if o not in AVANZADO | {"wikipedia_en", "internet", "codigo"}]}
@@ -53,7 +58,7 @@ PERMISOS = {   # lo que la persona debe aceptar, con su enlace
 }
 CHATS = {"2b": 1.5, "4b": 3, "9b": 4.5, "27b": 10}   # memoria libre que pide cada uno, GiB
 WEB = os.environ.get("VELANOVUS_WEB", "https://velanovus.com")   # Velanovus Web: solo si la persona lo elige
-AVISO_WEB = ("Con Velanovus Web tus mensajes se procesan en velanovus.com: salen de esta computadora. Los archivos, el agente de carpetas, "
+AVISO_WEB = ("Con Velanovus Web tus mensajes se procesan en velanovus.com: salen de esta computadora. Los archivos, el agente en carpetas, "
              "las notas y el historial se quedan aquí. Límite: 6 mensajes por minuto y 1000 al día. Para volver a privado: velanovus setup.",
              "With Velanovus Web your messages are processed on velanovus.com: they leave this computer. Files, the folder agent, "
              "notes and history stay here. Limit: 6 messages per minute and 1000 a day. To go back to private: velanovus setup.")
@@ -131,7 +136,7 @@ def portada():   # el logo (expertos/banner.txt, hecho de los SVG de la interfaz
     except OSError: ver = "dev"
     print("\n" + "\n".join(color(x, "1") for x in b) + "\n" + color(f"{ver} · " + _("tu chat privado, en tu computadora", "your private chat, on your own computer"), "2") + "\n")
 
-def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos=None):
+def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos=None, detalle=None):
     """Menú con flechas. filas: [(clave, texto, nota)]. Sin marcadas elige una y devuelve su clave; con marcadas, devuelve las marcadas."""
     import termios, tty
     fd = sys.stdin.fileno(); viejo = termios.tcgetattr(fd); n = 0; multi = marcadas is not None; m = set(marcadas or ())
@@ -143,6 +148,7 @@ def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos
             for k, (clave, texto, nota) in enumerate(filas):
                 t = f" {'›' if k == i else ' '} {('[x] ' if clave in m else '[ ] ') if multi else ''}{texto}  {nota}"[:w]
                 lineas.append(color(t, "1;36") if k == i else color(t, "32") if clave in m else t)
+            lineas += textwrap.wrap((detalle or {}).get(filas[i][0], ""), w - 4, initial_indent="    ", subsequent_indent="    ")
             lineas += [color(x[:w], "2") for x in [*(pie(m).splitlines() if pie else []), ayuda + (atajos[""] if atajos else "")]]
             sys.stdout.write((f"\033[{n}F" if n else "") + "\033[J" + "\n".join(lineas) + "\n"); sys.stdout.flush(); n = len(lineas)
             k = os.read(fd, 16).decode(errors="ignore")
@@ -166,10 +172,10 @@ def menu(marcadas, ya, chat):
         atajos = {k: (lambda a=a: set(ATAJOS[a])) for k, a in (("e", "esencial"), ("r", "recomendado"), ("c", "completo"))}
         atajos[""] = _(" · e/r/c esencial, recomendado, completo", " · e/r/c essential, recommended, complete")
         print(); return elige(_("¿Qué más quieres? (lo instalado se quita con --remove)", "What else do you want? (remove installed things with --remove)"),
-                              [(o, OPCIONES[o][0 if ES[0] else 1], nota(o, ya, chat)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos)
+                              [(o, OPCIONES[o][0 if ES[0] else 1], nota(o, ya, chat)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos, detalle={o: _(*d) for o, d in DETALLE.items()})
     while True:
         print()
-        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat)}")
+        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat)}" + (f"\n          {_(*DETALLE[o])}" if o in DETALLE else ""))
         print("\n" + cabe(chat, marcadas, ya))
         r = pregunta(_("Números para marcar o quitar; e = esencial, r = recomendado, c = completo; Enter = seguir: ", "Numbers to toggle; e = essential, r = recommended, c = complete; Enter = continue: ")).lower()
         if not r: return [o for o in claves if o in marcadas]

@@ -12,6 +12,7 @@
 #   models     list, download or remove optional models
 #   update     download the newest release (checked) and keep your settings and models
 #   uninstall  remove the program; keeps your conversations and models
+#   version    which version is installed
 #   help       this help;  COMMAND --help  the help of each command
 #
 # Exit codes: those of each command; 2 for an unknown command.
@@ -38,6 +39,9 @@ case $cmd in
     command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 &
     exit 0 ;;
   start|stop|status|doctor|smoke|models|uninstall|agente|app) exec "$s/$cmd" "$@" ;;
+  version|-V|--version)
+    for b in "$s/../bin/velanovus" "${XDG_DATA_HOME:-$HOME/.local/share}/velanovus/bin/velanovus"; do [[ -x $b ]] && exec "$b" --version; done
+    echo "Velanovus is not installed: velanovus setup" >&2; exit 1 ;;
   help|-h|--help) sed -n '2,/^$/{s/^# \{0,1\}//p}' "$self" ;;
   -c|--continuar|--modo) exec "$s/agente" "$cmd" "$@" ;;   # agent options: velanovus -c resumes the last conversation here
   *) [[ -d $cmd ]] && exec "$s/agente" "$cmd" "$@"   # velanovus FOLDER

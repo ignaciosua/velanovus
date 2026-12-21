@@ -56,6 +56,7 @@ if command -v python3 >/dev/null; then
   check "ablitera picks a Heretic trial that keeps the model" python3 -I -B "$ROOT/expertos/ablitera/motor.py" --prueba
   check "ablitera accepts a Hugging Face model ID" bash -c "rc=0; out=\$('$S/ablitera' --model Qwen/Qwen3.5-4B 2>&1) || rc=\$?; test \$rc = 1 && grep -q 'no está instalado' <<<\"\$out\""
 fi
+check "links of the docs and files of the glossary" python3 -B "$ROOT/tests/docs_test.py"
 check "the installation assistant (simulated computer)" python3 "$ROOT/tests/asistente_test.py"
 # The one-line installer, with a stand-in release served from disk (no network).
 R="$T/release dir" P="$T/release dir/download/v9.9.9/p/velanovus-v9.9.9-linux-amd64"
