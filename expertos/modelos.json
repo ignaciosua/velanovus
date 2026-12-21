@@ -422,6 +422,21 @@
       "tokenizer.json": [17082660, "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"]
     }
   },
+  "qwen3_emb": {
+    "para": "skills: pick the right agent skills among thousands or millions (docs/agent.md)",
+    "origen": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+    "licencia": "Apache-2.0",
+    "base": "https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/",
+    "archivos": {
+      "model_fp16.onnx": [583522, "f376cf065d912675dd559270e19361367ebc28c938b9811dd61d5834c78d0834"],
+      "model_fp16.onnx_data": [1199927296, "06fbfded30166e3a33fe5252d7002ed1c370a4ec1bf45aba778cdf6cf7d31439"],
+      "tokenizer.json": [11423705, "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a"]
+    },
+    "urls": {
+      "model_fp16.onnx": "https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/onnx/model_fp16.onnx",
+      "model_fp16.onnx_data": "https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/onnx/model_fp16.onnx_data"
+    }
+  },
   "extrae": {
     "para": "extrae: names, places, dates and any label from a text",
     "origen": "https://huggingface.co/knowledgator/gliner-x-small",

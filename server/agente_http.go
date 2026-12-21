@@ -177,6 +177,9 @@ func herramientasAgente(e *Espacio, memoria bool) []any {
 	if len(e.habs) > 0 {
 		ts = append(ts, f("habilidad", "Carga el texto completo de una de las habilidades instaladas.", []string{"nombre"}, map[string]string{"nombre": "nombre de la habilidad"}))
 	}
+	if e.habTotal > 0 {
+		ts = append(ts, f("buscar_habilidad", "Busca entre todas las habilidades instaladas las que sirven para algo.", []string{"consulta"}, map[string]string{"consulta": "qué necesitas hacer, en una frase"}))
+	}
 	if memoria {
 		ts = append(ts, f("recordar", "Guarda en la memoria del usuario un dato duradero que él te dijo de sí mismo o de cómo quiere que trabajes (se le pregunta antes).",
 			[]string{"nota"}, map[string]string{"nota": "una línea que empiece con 'El usuario'"}))
@@ -236,8 +239,8 @@ func pideAgente(ctx context.Context, ms []*mensaje, tools []any) (string, []llam
 // turnoAgente: hasta pasosAgente herramientas; lo que pregunta espera la respuesta de la persona.
 // Devuelve la conversación completa (sin el mensaje de sistema) para mandarla en el siguiente turno.
 func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, evento func(string, any)) ([]*mensaje, error) {
-	e.habs = habilidades(e)
-	sis := promptAgente(e) + textoHabilidades(e.habs)
+	e.ponHabilidades(ultimoPedido(hist))
+	sis := promptAgente(e) + textoHabilidades(e.habs, e.habTotal)
 	if m := textoMemoria(cli); m != "" { // el encabezado del chat dice "úsalo para contestar"; el agente tiene que aplicarlo al trabajar
 		sis += "\n\n" + strings.Replace(m, encabezadoMemoria, "Lo que sabes del usuario y cómo quiere que trabajes. Aplícalo en lo que hagas (archivos, código, respuestas), como las reglas del proyecto:", 1)
 	}
@@ -544,5 +547,6 @@ func deshacerAgenteHTTP(w http.ResponseWriter, r *http.Request) {
 		jsonResp(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
+	deshizoHabilidad(e.Raiz)
 	jsonResp(w, 200, map[string]string{"rehacer": antes})
 }

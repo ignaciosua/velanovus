@@ -183,6 +183,12 @@ func borraMisDatos(w http.ResponseWriter, r *http.Request) {
 		jsonResp(w, 500, map[string]string{"error": "no se pudo borrar todo; intenta de nuevo"})
 		return
 	}
+	if !publico(r) { // el agente es solo de esta computadora: desde fuera no se tocan sus pedidos
+		if err := olvidaHabilidades(); err != nil {
+			jsonResp(w, 500, map[string]string{"error": "no se pudo borrar todo; intenta de nuevo"})
+			return
+		}
+	}
 	jsonResp(w, 200, map[string]bool{"ok": true})
 }
 

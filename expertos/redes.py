@@ -14,7 +14,7 @@ def sesion(ruta, gpu=False, hilos=None):
 
 _vivas = []   # redes en la GPU
 class Red:   # red(entrada=arreglo, ...) -> lista de salidas
-    def __init__(s, ruta, gpu=False, hilos=None): s.ruta, s.gpu, s.hilos, s._s, s._t = ruta, gpu, hilos, None, None
+    def __init__(s, ruta, gpu=False, hilos=None, salidas=None): s.ruta, s.gpu, s.hilos, s.salidas, s._s, s._t = ruta, gpu, hilos, salidas, None, None   # salidas: solo esas (las demás gastan memoria)
     @property
     def s(s):
         with _candado:
@@ -33,14 +33,14 @@ class Red:   # red(entrada=arreglo, ...) -> lista de salidas
             s._s = None
             if s in _vivas: _vivas.remove(s)
     def __call__(s, **x):
-        if not s.gpu: return s.s.run(None, x)
+        if not s.gpu: return s.s.run(s.salidas, x)
         with _candado:
-            try: r = s.s.run(None, x)
+            try: r = s.s.run(s.salidas, x)
             except Exception:
                 if not s.en_gpu(): raise
                 s.suelta(); _suelta_otras()   # sin memoria: con la GPU libre de las demás; si tampoco, esta vez en el CPU
-                try: r = s.s.run(None, x)
-                except Exception: s.suelta(); return sesion(s.ruta, False, s.hilos).run(None, x)
+                try: r = s.s.run(s.salidas, x)
+                except Exception: s.suelta(); return sesion(s.ruta, False, s.hilos).run(s.salidas, x)
             if s in _vivas: _vivas.remove(s)
             _vivas.append(s)
             if s._t: s._t.cancel()

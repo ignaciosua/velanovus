@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.0
+
+- Many skills: with more than 30, the agent picks the ones that match your request and can search for
+  others, among thousands or millions. It learns by itself from your skills and from the ones you use,
+  on your computer, and keeps what it learned only if it improves. Optional model: `./scripts/models
+  get qwen3_emb`. / El agente elige entre miles de habilidades y aprende solo cuáles te sirven.
+
 ## v0.5.0
 
 - The folder agent keeps its conversations: reloading the page brings them back, *New conversation*

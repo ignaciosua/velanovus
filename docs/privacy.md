@@ -83,6 +83,10 @@ Everything is under `~/.local/share/velanovus/data/`, readable only by your user
 
 Outside that folder:
 
+- **Skill search:** `~/.local/share/velanovus/habilidades/`, only if you have more than 30 agent
+  skills. An index of your skills and, for 30 days, the requests with which the agent loaded one, to
+  learn which skills serve you. *Delete all my data* on this computer erases those requests and what
+  was learned from them; with `--no-history` they are never saved.
 - **Settings:** `~/.config/velanovus/local.json`. Paths and options, no secrets.
 - **Logs:** `~/.local/state/velanovus/`. Starts, stops, timings and error types, never the text of
   messages. An automated test sends a marked message and checks that it appears only in its

@@ -131,6 +131,7 @@ func aplica(cfg Config) {
 func sirve(cfg Config) error {
 	log.SetFlags(log.LstdFlags | log.LUTC)
 	syscall.Umask(0o077)
+	sinHistorial = !cfg.History
 	if !cfg.History { // nada en el disco: carpeta en memoria (tmpfs) que se borra al salir
 		base := os.Getenv("XDG_RUNTIME_DIR")
 		if base == "" {

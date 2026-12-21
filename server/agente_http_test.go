@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -303,6 +304,92 @@ func TestAgenteHabilidades(t *testing.T) {
 	if !strings.Contains(v[0], "- pdf: Lee y llena PDFs.") || !strings.Contains(v[0], "- pruebas: Cómo correr") || strings.Contains(v[0], "rara") ||
 		strings.Contains(v[0], "pdftotext") || !strings.Contains(v[1], "Corre make test.") {
 		t.Fatalf("habilidades: %s\n---\n%s", v[0], v[1])
+	}
+}
+
+func TestAgenteMuchasHabilidades(t *testing.T) { // más de maxHabilidades: elige el trabajador; lo que diga fuera de las carpetas no cuenta
+	carpeta := preparaAgente(t, ModoPlanear)
+	mias := filepath.Join(filepath.Dir(rutaAgente), "skills")
+	pon := func(dir, n string) string {
+		f := filepath.Join(dir, n, "SKILL.md")
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, []byte("---\nname: "+n+"\ndescription: Guía "+n+".\n---\nTexto de "+n+"."), 0o644)
+		return f
+	}
+	for i := 0; i < 40; i++ {
+		pon(mias, fmt.Sprintf("h%02d", i))
+	}
+	f1, f2, fuera := pon(mias, "zeta"), pon(filepath.Join(carpeta, ".agents/skills"), "proy"), pon(t.TempDir(), "ajena")
+	evs := make(chan map[string]any, 4)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var q map[string]any
+		json.NewDecoder(r.Body).Decode(&q)
+		if r.URL.Path == "/habilidades/evento" {
+			evs <- q
+			jsonResp(w, 200, map[string]bool{"ok": true})
+			return
+		}
+		h := func(n, ruta string) map[string]string {
+			return map[string]string{"nombre": n, "descripcion": "Guía " + n + ".", "ruta": ruta}
+		}
+		hs := []any{h("zeta", f1), h("ajena", fuera), h("trampa", "/etc/passwd")}
+		if q["consulta"] == "algo del proyecto" {
+			hs = []any{h("proy", f2)}
+		}
+		jsonResp(w, 200, map[string]any{"total": 42, "habilidades": hs})
+	}))
+	defer s.Close()
+	defer func(v string) { *trabajador = v }(*trabajador)
+	*trabajador = s.URL
+	vistos, fin := modeloFalso(t, llama("habilidad", map[string]any{"nombre": "zeta"}), llama("buscar_habilidad", map[string]any{"consulta": "algo del proyecto"}),
+		llama("habilidad", map[string]any{"nombre": "proy"}), dice("Listo."))
+	cuerpo := `{"carpeta":"` + carpeta + `","mensajes":[{"role":"user","content":"haz lo de zeta"}]}`
+	eventos(t, rutaDelAgente(agenteHTTP), cuerpo, nil)
+	fin()
+	v := *vistos
+	if !strings.Contains(v[0], "Hay 42 habilidades") || !strings.Contains(v[0], "- zeta: Guía zeta.") || !strings.Contains(v[0], `"buscar_habilidad"`) ||
+		strings.Contains(v[0], "ajena") || strings.Contains(v[0], "trampa") || strings.Contains(v[0], "h00") {
+		t.Fatalf("elegidas: %s", v[0])
+	}
+	if !strings.Contains(v[1], "Texto de zeta.") || !strings.Contains(v[2], "- proy: Guía proy.") || !strings.Contains(v[3], "Texto de proy.") {
+		t.Fatalf("carga y busca: %s", v[3])
+	}
+	porRuta := map[any]map[string]any{}
+	for i := 0; i < 2; i++ {
+		ev := <-evs
+		porRuta[ev["ruta"]] = ev
+	}
+	if z := porRuta[f1]; z == nil || z["consulta"] != "haz lo de zeta" || z["bueno"] != true || porRuta[f2] == nil {
+		t.Fatalf("eventos: %v", porRuta)
+	}
+	real, _ := filepath.EvalSymlinks(carpeta)
+	deshizoHabilidad(real)
+	if ev := <-evs; ev["ruta"] != f2 || ev["bueno"] != false {
+		t.Fatalf("deshacer: %v", ev)
+	}
+	sinHistorial = true // sin historial no se guarda ningún pedido
+	avisaHab(eventoHab{Ruta: f1})
+	sinHistorial = false
+	select {
+	case ev := <-evs:
+		t.Fatalf("guardó sin historial: %v", ev)
+	default:
+	}
+	*trabajador = "http://127.0.0.1:1" // sin trabajador: las primeras 30, como siempre
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	idx := filepath.Join(os.Getenv("XDG_DATA_HOME"), "velanovus", "habilidades")
+	os.MkdirAll(idx, 0o700)
+	if _, err := os.Stat(idx); err != nil || olvidaHabilidades() != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(idx); err == nil {
+		t.Fatal("borrar todos mis datos dejó los pedidos")
+	}
+	vistos, fin = modeloFalso(t, dice("Hola."))
+	defer fin()
+	eventos(t, rutaDelAgente(agenteHTTP), cuerpo, nil)
+	if v := (*vistos)[0]; !strings.Contains(v, "- h00:") || strings.Contains(v, "buscar_habilidad") {
+		t.Fatalf("respaldo: %s", v)
 	}
 }
 

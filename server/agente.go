@@ -117,6 +117,8 @@ type Espacio struct {
 	Siempre, Nunca []string
 	git            string      // --git-dir de los puntos (en el estado de Velanovus, no en la carpeta)
 	habs           []habilidad // las de este turno (agente_habilidades.go)
+	habTotal       int         // si hay más de maxHabilidades: cuántas; habs son las que vienen al caso
+	habPedido      string      // y con qué pedido se buscaron
 }
 
 func abreEspacio(c Carpeta, estado string) (*Espacio, error) {
@@ -194,7 +196,7 @@ const (
 // Herramientas: nombre -> acción para decide. Las que no son "leer" guardan antes un punto de restauración
 // (también los comandos: lo que cambien dentro de la carpeta se puede deshacer).
 var herramientas = map[string]string{"listar": "leer", "leer": "leer", "buscar": "leer", "escribir": "cambiar", "editar": "cambiar", "mover": "cambiar", "borrar": "cambiar", "ejecutar": "comando",
-	"habilidad": "leer", "recordar": "memoria"}
+	"habilidad": "leer", "buscar_habilidad": "leer", "recordar": "memoria"}
 
 func texto(a map[string]any, k string) string { s, _ := a[k].(string); return s }
 
@@ -220,7 +222,9 @@ func (e *Espacio) usa(h string, a map[string]any) (res, punto string, err error)
 	case "leer":
 		res, err = e.leer(texto(a, "ruta"))
 	case "habilidad":
-		res, err = cargaHabilidad(e.habs, texto(a, "nombre"))
+		res, err = e.cargaHabilidad(texto(a, "nombre"))
+	case "buscar_habilidad":
+		res, err = e.buscaHabilidad(texto(a, "consulta"))
 	case "buscar":
 		res, err = e.buscar(texto(a, "patron"), texto(a, "ruta"))
 	case "escribir":

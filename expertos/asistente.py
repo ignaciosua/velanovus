@@ -32,6 +32,7 @@ OPCIONES = {
     "wikipedia_es": ("Wikipedia en español, sin internet", "Wikipedia in Spanish, offline", ["wikipedia_es"], 4.6, [], None),
     "wikipedia_en": ("Wikipedia en inglés, sin internet", "Wikipedia in English, offline", ["wikipedia_en"], 16.1, [], None),
     "internet": ("Clima, tipo de cambio y noticias (contacta esos sitios)", "Weather, exchange rates and news (contacts those sites)", ["e5", "lugares"], 0, [], None),
+    "habilidades": ("Elegir solo entre miles de habilidades del agente (1.2 GB)", "Pick among thousands of agent skills (1.2 GB)", ["qwen3_emb"], 0, [], None),
     "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], 0, ["bwrap"], None),
     "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], 19, ["curl", "nvidia-smi"], None),
     "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], 19, ["curl", "git", "nvidia-smi"], None),

@@ -41,6 +41,19 @@ You cannot allow `/` or your whole home folder.
   `.agents/skills/NAME/SKILL.md` (that folder only). The agent sees only the names and descriptions
   and loads a skill when the task needs it. A skill never changes the mode's permissions, and
   Velanovus never creates one by itself.
+- With up to 30 skills the agent sees them all. With more, the Python experts pick the 8 that best
+  match your request, and the agent can search for others. This works with thousands or millions of
+  skills: in our test a search among one million took 0.8 to 1.5 seconds.
+  - Searching by words always works. `./scripts/models get qwen3_emb` (1.1 GiB) adds searching by
+    meaning, also when you ask in one language and the skill is written in another; `e5` does it
+    too, less precisely. New skills are found by words at once, and by meaning after they are
+    indexed in the background: about 10 per second with a GPU, 1 to 2 without one.
+  - From 200 skills on, Velanovus tunes the search for *your* skills when the experts are idle. The
+    local model writes example requests, and those are combined with the skills you really used. The
+    result is kept only if it does better on examples it has not seen. It repeats when there are
+    enough new skills or uses. Undoing what the agent did counts against the skill it had loaded.
+  - It waits when less than 4 GB of memory is free. Without the experts, the agent sees the first
+    30 skills by name.
 
 ## Modes
 

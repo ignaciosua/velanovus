@@ -9,7 +9,7 @@ export PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1
 py=${PYTHON:-python3}
 "$py" orquesta.py | tail -n 1
 "$py" modelos.py --prueba 2>/dev/null | tail -n 1
-for m in internet audio fonetica redes externos/tipo_cambio externos/busca_web externos/acciones externos/wikipedia externos/habla externos/genera_imagen externos/kit_redes externos/descomprime externos/comprime externos/describe; do "$py" "$m.py" || { echo "FAILED: $m" >&2; exit 1; }; done
+for m in habilidades internet audio fonetica redes externos/tipo_cambio externos/busca_web externos/acciones externos/wikipedia externos/habla externos/genera_imagen externos/kit_redes externos/descomprime externos/comprime externos/describe; do "$py" "$m.py" || { echo "FAILED: $m" >&2; exit 1; }; done
 export VELANOVUS_INTERNET=1   # only so the experts register: these checks use simulated answers
 for m in $("$py" -c "import orquesta as o; print(*[n for n, e in o.registro().items() if e.get('tipo') == 'externo' and n != 'video_monitos' and any(x[0] == '@' for x in o.NECESITA.get(n, []))])"); do
   "$py" "externos/$m.py" || { echo "FAILED: $m" >&2; exit 1; }

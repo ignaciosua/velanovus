@@ -519,6 +519,27 @@ def lotes():   # hilo unico que usa la GPU
         ocupado[0] = 0.0; _ultimo_lote[0] = time.monotonic()
         if lentos: un_trozo()   # un trozo entre lote y lote
 
+_hb, _hb_mu = [], threading.Lock()
+def habilidades_listas():   # el modelo de vectores se elige una vez (qwen3_emb, e5 o ninguno)
+    import habilidades as HB
+    with _hb_mu:
+        if not _hb: HB.modelo = HB.carga_modelo(); _hb.append(1)
+    return HB
+def afinador():   # cada 10 min: si el trabajador está libre y hay de dónde aprender, afina las carpetas grandes (habilidades.toca_afinar)
+    def escribe(ts):
+        if cola.qsize() or ocupado[0]: raise RuntimeError("ocupado")   # lo hecho queda guardado: sigue la próxima vez
+        return llm.pide(HB.PIDE_SINT, ts, max_tokens=220, temp=0.7, aux=True)
+    while True:
+        time.sleep(600)
+        import habilidades as HB
+        try: HB.olvida(time.time() - 30 * 86400)   # los pedidos con los que aprende duran lo mismo que las conversaciones
+        except Exception as e: registra_error(e, "olvida habilidades")
+        if not _hb: continue
+        for ix in list(HB._indices.values()):
+            try:
+                if not cola.qsize() and not ocupado[0] and HB.toca_afinar(ix): print("habilidades afinadas:", ix.raiz, HB.afina(ix, escribe), flush=True)
+            except Exception as e: registra_error(e, "afina habilidades")
+
 CLAVE = os.environ.pop("VELANOVUS_CLAVE", "")
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -554,6 +575,16 @@ class H(BaseHTTPRequestHandler):
                 except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
             if isinstance(x["res"], BaseException): return self._json({"error": str(x["res"])}, 500)
             return self._json({"vectores": [[round(float(v), 4) for v in r] for r in x["res"]]})
+        if self.path in ("/habilidades", "/habilidades/evento", "/habilidades/estado", "/habilidades/olvida"):   # Skill Caster (habilidades.py): las carpetas las da Velanovus
+            try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); rs = [str(r) for r in q.get("raices") or []][:8]; assert all(os.path.isabs(r) for r in rs)
+            except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
+            try:
+                if self.path == "/habilidades/olvida": import habilidades; habilidades.olvida(); return self._json({"ok": True})
+                HB = habilidades_listas()
+                if self.path == "/habilidades/estado": return self._json({"carpetas": HB.estado(rs), "modelo": getattr(HB.modelo, "nombre", None)})
+                if self.path == "/habilidades/evento": HB.evento(rs[0], str(q.get("consulta", ""))[:2000], str(q.get("ruta", "")), q.get("bueno", True)); return self._json({"ok": True})
+                return self._json(HB.busca(rs, str(q.get("consulta", ""))[:4000], max(1, min(int(q.get("k") or 8), 30))))
+            except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
         if self.path == "/es_lugar":
             try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); import lugares; return self._json(lugares.es_lugar(str(q.get("texto", ""))[:120], bool(q.get("suelto"))))
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
@@ -633,4 +664,5 @@ if __name__ == "__main__":
         try: from catalogos import arreglos; arreglos.construye(BASE)
         except Exception as e: registra_error(e, "arreglos")
     threading.Thread(target=calienta, daemon=True).start()
+    threading.Thread(target=afinador, daemon=True).start()
     print(f"trabajador listo en 127.0.0.1:{puerto} con {len(orquesta.registro())} expertos; faltan paquetes para {orquesta._reg['faltan']}", flush=True); ThreadingHTTPServer(("127.0.0.1", puerto), H).serve_forever()

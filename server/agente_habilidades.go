@@ -1,27 +1,36 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Habilidades: el estándar SKILL.md (agentskills.io) que usan otros agentes. Cada una es una carpeta con SKILL.md, que empieza con
 // "---\nname: …\ndescription: …\n---". En el prompt van solo nombre y descripción; el texto entero se carga cuando el modelo la pide.
 // Las de ~/.config/velanovus/skills sirven en todas las carpetas; las de <carpeta>/.agents/skills, solo ahí (y ganan si se llaman igual).
 // Velanovus nunca las crea solo.
+// Con más de maxHabilidades no caben en el prompt: el trabajador elige las que vienen al caso (expertos/habilidades.py), aprende de
+// las que se usan y el modelo puede buscar otras. Sin trabajador, las primeras por nombre.
 
 type habilidad struct {
 	Nombre, Desc string
 	leer         func() (string, error)
 	donde        string // para el modelo: dónde están sus otros archivos
+	ruta, raiz   string // las elegidas por el trabajador: su SKILL.md y su carpeta de habilidades
 }
 
 const (
 	maxHabilidades = 30
+	habsPorPedido  = 8
 	maxSkillMD     = 20000
 )
 
@@ -64,8 +73,7 @@ func habilidades(e *Espacio) []habilidad {
 		h.Nombre, h.Desc = n, corta(d, 300)
 		hs[n] = h
 	}
-	if rutaAgente != "" { // las tuyas: tu carpeta de configuración, fuera de la jaula
-		dir := filepath.Join(filepath.Dir(rutaAgente), "skills")
+	if dir := misHabilidades(); dir != "" { // las tuyas: tu carpeta de configuración, fuera de la jaula
 		es, _ := os.ReadDir(dir)
 		for _, x := range es {
 			f := filepath.Join(dir, x.Name(), "SKILL.md")
@@ -90,26 +98,39 @@ func habilidades(e *Espacio) []habilidad {
 		r = append(r, h)
 	}
 	sort.Slice(r, func(i, j int) bool { return r[i].Nombre < r[j].Nombre })
-	if len(r) > maxHabilidades { // ponytail: tope fijo; si alguien tiene cientos, buscar por palabras en vez de listarlas todas
+	if len(r) > maxHabilidades {
 		r = r[:maxHabilidades]
 	}
 	return r
 }
 
-func textoHabilidades(hs []habilidad) string {
-	if len(hs) == 0 {
+func textoHabilidades(hs []habilidad, total int) string {
+	if len(hs) == 0 && total == 0 {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("\n\nHabilidades instaladas (guías para tareas concretas). Si una viene al caso, cárgala con la herramienta habilidad antes de empezar:")
+	if total > 0 {
+		fmt.Fprintf(&b, "\n\nHay %d habilidades instaladas (guías para tareas concretas). Estas son las que más se parecen al pedido; si una viene al caso, cárgala con la herramienta habilidad antes de empezar. Si ninguna sirve y la tarea lo necesita, busca otra con buscar_habilidad:", total)
+	} else {
+		b.WriteString("\n\nHabilidades instaladas (guías para tareas concretas). Si una viene al caso, cárgala con la herramienta habilidad antes de empezar:")
+	}
 	for _, h := range hs {
 		fmt.Fprintf(&b, "\n- %s: %s", h.Nombre, h.Desc)
 	}
 	return b.String()
 }
 
-func cargaHabilidad(hs []habilidad, nombre string) (string, error) {
-	for _, h := range hs {
+func (e *Espacio) cargaHabilidad(nombre string) (string, error) {
+	hay := false
+	for _, h := range e.habs {
+		hay = hay || h.Nombre == nombre
+	}
+	if !hay && e.habTotal > 0 { // la nombró (el usuario o AGENTS.md) pero no estaba entre las elegidas
+		if hs, _, err := e.pideHabilidades(nombre, habsPorPedido); err == nil {
+			e.habs = append(e.habs, hs...)
+		}
+	}
+	for _, h := range e.habs {
 		if h.Nombre == nombre {
 			t, err := h.leer()
 			if err != nil {
@@ -118,8 +139,167 @@ func cargaHabilidad(hs []habilidad, nombre string) (string, error) {
 			if len(t) > maxSkillMD {
 				t = t[:maxSkillMD] + "\n… (cortado)"
 			}
+			if h.ruta != "" {
+				ev := eventoHab{Raices: []string{h.raiz}, Consulta: e.habPedido, Ruta: h.ruta, Bueno: true}
+				ultimaHab.Store(e.Raiz, ev)
+				go avisaHab(ev)
+			}
 			return "Habilidad " + nombre + " (" + h.donde + "). Síguela sin salirte de la carpeta ni de los permisos del modo:\n\n" + t, nil
 		}
 	}
 	return "", fmt.Errorf("no hay una habilidad llamada %q", nombre)
+}
+
+func misHabilidades() string {
+	if rutaAgente == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(rutaAgente), "skills")
+}
+
+// ponHabilidades: las de este turno. Pocas, todas; muchas, las que el trabajador elija para el pedido.
+func (e *Espacio) ponHabilidades(pedido string) {
+	e.habTotal, e.habPedido = 0, pedido
+	proy, _ := e.ruta(".agents/skills")
+	n := 0
+	for _, d := range []string{misHabilidades(), proy} {
+		if f, err := os.Open(d); err == nil {
+			ns, _ := f.Readdirnames(maxHabilidades + 1) // sin leer un millón de nombres
+			n += len(ns)
+			f.Close()
+		}
+	}
+	if n > maxHabilidades && *trabajador != sinExpertos {
+		if hs, total, err := e.pideHabilidades(pedido, habsPorPedido); err == nil {
+			e.habs = hs
+			if total > maxHabilidades {
+				e.habTotal = total
+			}
+			return
+		}
+	}
+	e.habs = habilidades(e)
+}
+
+var habHTTP = &http.Client{Timeout: 30 * time.Second} // la primera vez carga el modelo de vectores
+
+func postHab(ruta string, q, r any) error {
+	b, _ := json.Marshal(q)
+	resp, err := habHTTP.Post(*trabajador+ruta, "application/json", bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("habilidades: %s", resp.Status)
+	}
+	return json.NewDecoder(resp.Body).Decode(r)
+}
+
+// pideHabilidades: las k más útiles según el trabajador. Lo que contesta se comprueba aquí: solo un SKILL.md directamente
+// dentro de una de las dos carpetas (y el del proyecto se lee por la jaula, como cualquier archivo).
+func (e *Espacio) pideHabilidades(consulta string, k int) ([]habilidad, int, error) {
+	proy, _ := e.ruta(".agents/skills")
+	mias, _ := filepath.EvalSymlinks(misHabilidades())
+	raices := []string{}
+	for _, d := range []string{proy, mias} { // la del proyecto gana si dos se llaman igual
+		if filepath.IsAbs(d) {
+			raices = append(raices, d)
+		}
+	}
+	var r struct {
+		Total       int
+		Habilidades []struct{ Nombre, Descripcion, Ruta string }
+	}
+	if err := postHab("/habilidades", map[string]any{"raices": raices, "consulta": consulta, "k": k}, &r); err != nil {
+		return nil, 0, err
+	}
+	var hs []habilidad
+	for _, x := range r.Habilidades {
+		real, err := filepath.EvalSymlinks(x.Ruta)
+		if err != nil || filepath.Base(real) != "SKILL.md" || !reNombreHab.MatchString(x.Nombre) {
+			continue
+		}
+		h := habilidad{Nombre: x.Nombre, Desc: corta(x.Descripcion, 300), ruta: x.Ruta}
+		switch dir := filepath.Dir(real); filepath.Dir(dir) {
+		case proy:
+			rel := ".agents/skills/" + filepath.Base(dir)
+			h.raiz, h.leer = proy, func() (string, error) { return e.leer(rel + "/SKILL.md") }
+			h.donde = "sus otros archivos están en " + rel + "/ (léelos con leer si los menciona)"
+		case mias:
+			h.raiz, h.leer = mias, func() (string, error) { b, err := os.ReadFile(real); return string(b), err }
+			h.donde = "sus otros archivos están fuera de esta carpeta y no los puedes leer"
+		default:
+			continue
+		}
+		hs = append(hs, h)
+	}
+	return hs, r.Total, nil
+}
+
+func (e *Espacio) buscaHabilidad(consulta string) (string, error) {
+	if e.habTotal == 0 || strings.TrimSpace(consulta) == "" {
+		return "", fmt.Errorf("di qué necesitas hacer (consulta)")
+	}
+	hs, _, err := e.pideHabilidades(consulta, habsPorPedido)
+	if err != nil {
+		return "", err
+	}
+	e.habPedido = consulta
+	var b strings.Builder
+	for _, h := range hs {
+		fmt.Fprintf(&b, "- %s: %s\n", h.Nombre, h.Desc)
+	}
+	e.habs = append(hs, e.habs...)
+	if len(hs) == 0 {
+		return "no encontré ninguna", nil
+	}
+	return b.String(), nil
+}
+
+// Lo que se aprende del uso: cargar una habilidad cuenta a favor; deshacer lo que se hizo con ella, en contra.
+type eventoHab struct {
+	Raices   []string `json:"raices"`
+	Consulta string   `json:"consulta"`
+	Ruta     string   `json:"ruta"`
+	Bueno    bool     `json:"bueno"`
+}
+
+var ultimaHab sync.Map // carpeta -> la última habilidad cargada ahí
+
+var sinHistorial bool // history: false: los pedidos no se guardan, tampoco para aprender
+
+var avisaHab = func(ev eventoHab) {
+	if !sinHistorial {
+		postHab("/habilidades/evento", ev, &struct{}{})
+	}
+}
+
+// olvidaHabilidades: borra los pedidos con los que aprendió. Sin trabajador, borra el índice entero (se rehace solo).
+func olvidaHabilidades() error {
+	d := filepath.Join(xdgDir("XDG_DATA_HOME", ".local/share"), "habilidades")
+	if _, err := os.Stat(d); err != nil {
+		return nil
+	}
+	if *trabajador != sinExpertos && postHab("/habilidades/olvida", map[string]any{}, &struct{}{}) == nil {
+		return nil
+	}
+	return os.RemoveAll(d)
+}
+
+func deshizoHabilidad(carpeta string) {
+	if v, ok := ultimaHab.LoadAndDelete(carpeta); ok {
+		ev := v.(eventoHab)
+		ev.Bueno = false
+		go avisaHab(ev)
+	}
+}
+
+func ultimoPedido(hist []*mensaje) string {
+	for i := len(hist) - 1; i >= 0; i-- {
+		if hist[i].Role == "user" {
+			return corta(hist[i].Content, 4000)
+		}
+	}
+	return ""
 }

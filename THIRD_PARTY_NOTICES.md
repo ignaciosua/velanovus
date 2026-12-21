@@ -26,6 +26,7 @@ Not part of Velanovus and never redistributed here. `scripts/models get NAME` do
 - **Wikipedia** introductions (CC BY-SA 4.0), ZIM edition by Kiwix: https://download.kiwix.org/zim/wikipedia/
 - **GLiNER-X small** by Knowledgator (Apache-2.0): https://huggingface.co/knowledgator/gliner-x-small
 - **mmarco-mMiniLMv2-L12-H384-v1** by Sentence Transformers (Apache-2.0): https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+- **Qwen3-Embedding-0.6B** by the Qwen team (Apache-2.0), ONNX conversion by onnx-community: https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX
 - **multilingual-e5-small** (MIT): https://huggingface.co/intfloat/multilingual-e5-small
 - **Pixel Art Atlas 1.4M** (CC0-1.0): https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
 - **Lumina SFX** (MIT code; Lumina Open Game Audio License 1.0 for the sounds: free in games, apps and videos, but not as a sound pack or training data): https://github.com/LuminaBench/lumina-sfx
