@@ -1,6 +1,6 @@
 // Velanovus como app de escritorio: una ventana sobre el servidor local (http://127.0.0.1:…), que arranca scripts/app.
 // La página no tiene Node (sandbox, contextIsolation); solo navega dentro del servidor local, lo demás se abre en el navegador.
-const { app, BrowserWindow, dialog, ipcMain, Notification, shell, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme, Notification, shell, session } = require("electron");
 const path = require("node:path");
 
 const url = (process.argv.find(a => a.startsWith("--url=")) || "").slice(6);
@@ -17,7 +17,9 @@ const fuera = u => { if (/^https?:\/\//.test(u)) shell.openExternal(u); };
 
 ipcMain.handle("elige-carpeta", async e => {
   if (!propio(e.senderFrame.url)) return "";
-  const r = await dialog.showOpenDialog(ventana, { properties: ["openDirectory", "createDirectory"] });
+  const es = /^es/i.test(app.getLocale()) || /^es/i.test(await e.sender.executeJavaScript("localStorage.idioma || ''").catch(() => ""));
+  const r = await dialog.showOpenDialog(ventana, { title: es ? "Elige la carpeta para el agente" : "Choose the folder for the agent",
+    buttonLabel: es ? "Usar esta carpeta" : "Use this folder", defaultPath: app.getPath("home"), properties: ["openDirectory", "createDirectory"] });
   return r.canceled ? "" : r.filePaths[0];
 });
 
@@ -35,7 +37,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, permiso, ok, d) =>
     ok(propio(d.requestingUrl || wc.getURL()) && ["media", "clipboard-sanitized-write", "notifications", "fullscreen"].includes(permiso)));
   ventana = new BrowserWindow({
-    width: 1200, height: 820, show: !prueba, title: "Velanovus", backgroundColor: "#000000", autoHideMenuBar: true,
+    width: 1200, height: 820, show: !prueba, title: "Velanovus", backgroundColor: nativeTheme.shouldUseDarkColors ? "#000000" : "#ffffff", autoHideMenuBar: true,
     icon: path.join(__dirname, "..", "icono.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });

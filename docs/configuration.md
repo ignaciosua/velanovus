@@ -32,6 +32,8 @@ The file is data only; it is never executed as a script.
 | `execute_code` | `VELANOVUS_EXECUTE_CODE` / `-execute-code` | bool | `false` | Lets the chat run Python code in a bubblewrap sandbox without network or access to your files. Needs `worker_python` and `bwrap` |
 | `internet` | `VELANOVUS_INTERNET` / `-internet` | bool | `false` | Lets the weather, exchange rate and news experts download public data, and enables the two settings below. [privacy.md](privacy.md) lists what is sent and to whom. Needs `worker_python` |
 | `search_url` | `VELANOVUS_SEARCH_URL` / `-search-url` | string | `""` | Address of your own [SearXNG](https://docs.searxng.org/) server with the `json` format enabled: enables web search. Needs `internet` |
+| `web_api` | `VELANOVUS_WEB_API` / `-web-api` | string | `""` | Empty: private (the chat runs here). Set by `velanovus setup` when you choose Velanovus Web, e.g. `https://velanovus.com/api/v1`: the chat goes there and your messages leave this computer. Needs `manage_model_server: false`. [privacy.md](privacy.md) |
+| `web_key_file` | `VELANOVUS_WEB_KEY_FILE` / `-web-key-file` | string | `""` | Absolute path of the `vn-…` key for `web_api` (the installer writes `~/.config/velanovus/web-key`, 0600). |
 | `update_check` | `VELANOVUS_UPDATE_CHECK` / `-update-check` | bool | `true` | Twice a day at most, asks GitHub which release is the newest, to tell you in the app, the browser and `velanovus status` that you can update. Nothing is downloaded until you choose *Update*. [privacy.md](privacy.md) |
 | `finnhub_key_file` | `VELANOVUS_FINNHUB_KEY_FILE` / `-finnhub-key-file` | string | `""` | File with your own [finnhub.io](https://finnhub.io/) key: enables US stock prices. Needs `internet` |
 
@@ -90,19 +92,33 @@ with `./scripts/setup --reconfigure --model … --no-mmproj` (the result has no 
 [VXControl EULA](https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/EULA.md),
 lawful and authorized use only): `./scripts/setup-pentagi` downloads
 its pinned release `v2.3.0` into `$XDG_DATA_HOME/velanovus/pentagi` and prepares `.env`. It is
-only for systems you are authorized to test. It needs Docker and Docker Compose, which you
-install yourself (the script never uses `sudo`), at least 4 GB of RAM, 20 GB of free disk and
-internet to download container images. Edit `$XDG_DATA_HOME/velanovus/pentagi/.env` and set at
+only for systems you are authorized to test. It needs Docker and Docker Compose, at least 4 GB
+of RAM, 20 GB of free disk and internet to download container images.
+
+**Docker without root.** When you choose PentAGI, the installer runs `./scripts/setup-docker`: the
+official static Docker `29.10.2` with its rootless extras and Compose `v5.8.1`, pinned by SHA-256, in
+`$XDG_DATA_HOME/velanovus/docker`, for your user only, with its own socket
+(`$XDG_RUNTIME_DIR/velanovus-docker.sock`); a system Docker is not touched. The only system step is
+`newuidmap`/`newgidmap` (package `uidmap` on Debian/Ubuntu/Mint), a range in `/etc/subuid`, and an
+AppArmor profile for `rootlesskit` where user namespaces are restricted (Ubuntu 24.04+). The installer
+shows those commands and, if you say yes, runs them with `sudo`, which asks for your password: Velanovus
+never sees or stores it. `./scripts/setup-docker --start | --stop | --status | --remove`. If the computer
+already has a system Docker your user can use, that one is used instead. Edit `$XDG_DATA_HOME/velanovus/pentagi/.env` and set at
 least one LLM provider key or your own Ollama / OpenAI-compatible endpoint, then:
 
 ```bash
-./scripts/setup-pentagi --start     # docker compose up -d; web UI at https://127.0.0.1:8443
-./scripts/setup-pentagi --stop      # docker compose down; flows and volumes are kept
+./scripts/setup-pentagi --start     # docker compose up -d; web UI at https://127.0.0.1:8443 (or the next free port)
+./scripts/setup-pentagi --stop      # docker compose down and stops Velanovus's Docker; flows and volumes are kept
+./scripts/install --remove pentagi  # also deletes Velanovus's Docker with its images and volumes
 ```
 
 `.env` is created with random passwords and the three main images pinned by digest. Change the
-administrator password (`admin@pentagi.com` / `admin`) the first time you log in. **One of its
-containers runs as root and controls Docker, which is the same as being root on this computer.**
+administrator password (`admin@pentagi.com` / `admin`) the first time you log in. Its four ports
+(web 8443, pgvector 5432, exporter 9187, scraper 9443) move to the next free port if another program
+uses them. Tested on 2026-12-21 through the installer: rootless Docker, the four containers up, web
+login, administrator password changed (the old one then fails), stopped, and `--remove pentagi` left no
+process, port or Docker data behind (6.5 GB of images freed). **One of its containers controls Docker**: with the rootless Docker above that means your
+user's rights; with a system Docker it is the same as being root on this computer.
 The containers it starts for a test can open ports to your network.
 
 Its web interface binds to `127.0.0.1` by default. It stores flows in Docker volumes and sends

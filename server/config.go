@@ -45,6 +45,8 @@ type Config struct {
 	SearchURL         string `json:"search_url"`
 	FinnhubKeyFile    string `json:"finnhub_key_file"`
 	UpdateCheck       bool   `json:"update_check"` // twice a day, ask GitHub for the newest release (actualizacion.go)
+	WebAPI            string `json:"web_api"`      // "" = private (default); else the chat goes to Velanovus Web's public API (web.go)
+	WebKeyFile        string `json:"web_key_file"` // the vn-… key for web_api
 }
 
 func defaultConfig() Config {
@@ -359,6 +361,19 @@ func (c Config) validate() error {
 	}
 	if c.ImageSize != 0 && (c.ImageSize < 256 || c.ImageSize > 1536) {
 		return bad("image_size", "must be 0 (automatic) or between 256 and 1536")
+	}
+	if c.WebAPI != "" {
+		u, err := url.Parse(c.WebAPI)
+		local := err == nil && u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") // tests
+		if err != nil || !(u.Scheme == "https" || local) || u.Host == "" || u.User != nil {
+			return bad("web_api", "must be an https address, like https://velanovus.com/api/v1")
+		}
+		if !filepath.IsAbs(c.WebKeyFile) {
+			return bad("web_key_file", "must be an absolute path when web_api is set")
+		}
+		if c.ManageModelServer {
+			return bad("web_api", "goes with manage_model_server: false (the chat model runs on Velanovus Web)")
+		}
 	}
 	if c.ManageModelServer && (c.ModelPath == "" || c.LlamaServer == "") {
 		return bad("model_path/llama_server", "are required when manage_model_server is true (./scripts/setup --model ... --llama-server ...)")

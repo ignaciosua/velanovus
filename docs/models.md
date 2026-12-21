@@ -492,6 +492,18 @@ Two engines are supported, both under the GNU AGPL-3.0 license and as separate p
 ./scripts/stop && ./scripts/start && ./scripts/smoke
 ```
 
+Measured on 2026-12-21, installed by `./scripts/install --with abliteracion,obliteratus` on an RTX 4060 Ti
+(16 GB) with `Qwen/Qwen3.5-0.8B`:
+
+| Engine | Installed | Time | Peak VRAM | Peak RAM | Result |
+|---|---|---|---|---|---|
+| Heretic, 30 trials, 4 bits | 7.7 GB | 832 s | ~5.9 GB | 4.5 GB | trial with 0 % refusals, KL 0.318; 0.5 GB GGUF |
+| OBLITERATUS, `--quantization none` | 8.2 GB (+126 MB source) | 283 s | ~2.4 GB | 4.7 GB | 0.5 GB GGUF |
+
+Both GGUFs answered in the Velanovus chat in Spanish and English; at 0.8B the answers are often
+wrong (the size, not the abliteration). `./scripts/install --remove abliteracion,obliteratus` deletes the
+engines and what they share, and keeps your models in `ablitera/out`.
+
 `setup-ablitera` needs Python 3.12-3.14, `git` for OBLITERATUS, an NVIDIA GPU for reasonable
 speed, and about 18 GiB of free disk per engine (about 7.5 GB installed each). OBLITERATUS needs
 Python 3.12 or 3.13 because the prebuilt `causal-conv1d` 1.7.0 CUDA wheel (downloaded from its
@@ -516,7 +528,8 @@ so an abliterated vision model loses image input.
 Expect the run to need about 3.4 times the model size in free disk under
 `~/.local/share/velanovus/ablitera` (about 32 GiB for the 4B: download, merged Safetensors, f16
 GGUF and quantized GGUF; `--keep-intermediate` keeps the f16 file, otherwise it is removed).
-`--output DIR` chooses another folder; an existing non-empty folder is refused. Heretic uses
+`--output DIR` chooses another folder; an existing folder with a model or a search in progress is
+refused (one left by a run that failed before writing anything is reused). Heretic uses
 100 optimization trials by default (`--trials N`) and downloads its prompt datasets from
 Hugging Face; OBLITERATUS saves the edit under `--method`.
 

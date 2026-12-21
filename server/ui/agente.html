@@ -29,6 +29,7 @@
   .explora .subs button:hover, .explora .subs button:focus { background:var(--acs); }
   select, button, textarea { font:inherit; color:var(--tx); background:var(--bg); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; }
   button { cursor:pointer; }
+  button.tema { border:0; background:none; font-size:18px; padding:2px 6px; }
   button.pri { background:var(--ac); color:var(--acx); border-color:var(--ac); }
   main { flex:1; overflow:auto; padding:16px; max-width:900px; width:100%; margin:0 auto; }
   footer { border-top:1px solid var(--bd); padding:10px 16px; display:flex; gap:8px; max-width:900px; width:100%; margin:0 auto; }
@@ -49,6 +50,7 @@
   .aviso { color:var(--mu); padding:24px 0; }
   .aviso code { background:var(--acs); padding:1px 5px; border-radius:4px; }
   .err { color:var(--err); }
+  .bot code { font:13px ui-monospace, monospace; background:var(--acs); padding:1px 5px; border-radius:4px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
 </head>
@@ -60,6 +62,7 @@
   <label id="modo-l" hidden><span data-t="Modo">Modo</span> <select id="modo" aria-label="Modo"></select></label>
   <button id="nueva" hidden data-t="Nueva conversación">Nueva conversación</button>
   <a class="chat" href="/" data-t="← Chat">← Chat</a>
+  <button id="tema" class="tema">🌗</button>
 </header>
 <main id="conv" aria-live="polite"></main>
 <footer hidden>
@@ -69,5 +72,6 @@
 </footer>
 <script src="/agente.js"></script>
 <script src="/aviso-version.js"></script>
+<script src="/modo-web.js"></script>
 </body>
 </html>

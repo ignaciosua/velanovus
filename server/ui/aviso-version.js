@@ -19,7 +19,7 @@
 
     const barra = document.createElement("div"), txt = document.createElement("span"), notas = document.createElement("a");
     barra.setAttribute("role", "status");
-    barra.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:1000;max-width:min(440px,calc(100vw - 32px));display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;background:var(--bg,#fff);color:var(--tx,#0f1419);border:1px solid var(--bd,#ddd);border-radius:12px;box-shadow:0 6px 24px #0003";
+    barra.style.cssText = "position:fixed;right:16px;top:72px;z-index:1000;max-width:min(440px,calc(100vw - 32px));display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;background:var(--bg,#fff);color:var(--tx,#0f1419);border:1px solid var(--bd,#ddd);border-radius:12px;box-shadow:0 6px 24px #0003";
     txt.textContent = T(`Velanovus ${a.nueva} está disponible (tienes ${a.actual}).`, `Velanovus ${a.nueva} is available (you have ${a.actual}).`);
     notas.href = a.notas; notas.target = "_blank"; notas.rel = "noopener"; notas.textContent = T("Novedades", "What's new");
     const boton = (t, f) => { const b = document.createElement("button"); b.textContent = t; b.onclick = f; b.style.cssText = "font:inherit;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer"; return b; };

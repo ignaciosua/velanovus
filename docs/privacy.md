@@ -14,11 +14,29 @@ when you choose *Update* (or run `velanovus update`). Turn it off with `"update_
 ## What leaves your computer
 
 Nothing, with the default settings. Velanovus and the model server listen only on `127.0.0.1`, the interface loads no
-remote fonts, scripts or images, and there is no telemetry or update check. The automated
+remote fonts, scripts or images, and there is no telemetry. The automated
 browser test fails if the page makes any request outside `127.0.0.1`.
 
 Velanovus, llama.cpp, models and catalogs are downloaded only by the commands you run
 (`./scripts/setup`, `./scripts/models get …`).
+
+### Velanovus Web (only if you choose it)
+
+There are two ways to use Velanovus, and the installer asks which one:
+
+| Name | Where the chat runs | What leaves your computer |
+|---|---|---|
+| **Private** (default) | On your computer | Nothing |
+| **Velanovus Web** | On velanovus.com, through its public API (`/api/v1`) | The text of each conversation, and your IP address |
+
+The installer offers Velanovus Web first only when this computer cannot run the smallest model, or when the
+private install does not start; otherwise you have to pick it. It asks you to confirm after saying what
+is sent. It then gets an API key from velanovus.com (stored in `~/.config/velanovus/web-key`, 0600) and
+writes `web_api` and `web_key_file` in `local.json`. Attached files are refused instead of sent, the folder
+agent does not run (your files would leave), and notes, history and settings stay on your computer. Each
+page shows a banner that cannot be closed, and `velanovus status` and `velanovus doctor` say it too.
+The key's limits are those of the public API: 6 messages a minute and 1000 a day, and the website goes first.
+Back to private: `velanovus setup --private` (or choose *Private* in `velanovus setup`).
 
 ### If you turn on `internet`
 

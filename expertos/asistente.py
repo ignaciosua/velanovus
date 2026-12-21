@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Guided installation of Velanovus. Run it with ./scripts/install (see its --help)."""
-import argparse, glob, os, shlex, shutil, socket, subprocess, sys
+import argparse, glob, json, os, shlex, shutil, socket, subprocess, sys, urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
@@ -35,7 +35,7 @@ OPCIONES = {
     "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], 0, ["bwrap"], None),
     "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], 19, ["curl", "nvidia-smi"], None),
     "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], 19, ["curl", "git", "nvidia-smi"], None),
-    "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], 20, ["docker", "git"], "pentagi"),
+    "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], 20, ["git"], "pentagi"),
 }
 AVANZADO = {"abliteracion", "obliteratus", "pentagi"}
 ATAJOS = {"esencial": [], "recomendado": ["vision", "voz", "fotos", "documentos", "imagenes"],
@@ -47,10 +47,16 @@ PERMISOS = {   # lo que la persona debe aceptar, con su enlace
             "Music: ACE Music is free up to USD 500,000 of yearly revenue and has rules of use. It is not open source.", "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE"),
     "dinov3": ("3D: DINOv3, de Meta, es gratis pero no de código abierto. Prohíbe, entre otros, los usos militares.",
                "3D: DINOv3, by Meta, is free but not open source. Among other things, it forbids military uses.", "https://huggingface.co/timm/vit_huge_plus_patch16_dinov3.lvd1689m/blob/main/LICENSE.md"),
-    "pentagi": ("PentAGI: solo para sistemas que tengas permiso de probar. Sus imágenes de Docker tienen el contrato de uso (EULA) de VXControl y consulta update.pentagi.com por versiones nuevas. Uno de sus contenedores controla Docker, y eso equivale a ser root en esta computadora.",
-                "PentAGI: only for systems you are authorized to test. Its Docker images come under the VXControl EULA, and it checks update.pentagi.com for new versions. One of its containers controls Docker, which is the same as being root on this computer.", "https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/EULA.md"),
+    "pentagi": ("PentAGI: solo para sistemas que tengas permiso de probar. Sus imágenes de Docker tienen el contrato de uso (EULA) de VXControl y consulta update.pentagi.com por versiones nuevas. Uno de sus contenedores controla Docker: por eso Velanovus le instala Docker sin root, solo para tu usuario (Docker y Compose oficiales, unos 250 MB), y ese contenedor queda con tus permisos, no con los de root. Si al sistema le falta algo (uidmap), lo instala con sudo, que te pide tu contraseña; Velanovus no la ve ni la guarda.",
+                "PentAGI: only for systems you are authorized to test. Its Docker images come under the VXControl EULA, and it checks update.pentagi.com for new versions. One of its containers controls Docker: so Velanovus installs Docker without root, for your user only (official Docker and Compose, about 250 MB), and that container gets your rights, not root's. If the system lacks something (uidmap), it installs it with sudo, which asks for your password; Velanovus never sees or stores it.", "https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/EULA.md"),
 }
 CHATS = {"2b": 1.5, "4b": 3, "9b": 4.5, "27b": 10}   # memoria libre que pide cada uno, GiB
+WEB = os.environ.get("VELANOVUS_WEB", "https://velanovus.com")   # Velanovus Web: solo si la persona lo elige
+AVISO_WEB = ("Con Velanovus Web tus mensajes se procesan en velanovus.com: salen de esta computadora. Los archivos, el agente de carpetas, "
+             "las notas y el historial se quedan aquí. Límite: 6 mensajes por minuto y 1000 al día. Para volver a privado: velanovus setup.",
+             "With Velanovus Web your messages are processed on velanovus.com: they leave this computer. Files, the folder agent, "
+             "notes and history stay here. Limit: 6 messages per minute and 1000 a day. To go back to private: velanovus setup.")
+def privado_cabe(r): return r >= CHATS["2b"] + 1.5 and libre(DATOS) >= pesa("chat_2b") + pesa("llama") + 1   # el modelo más chico y el sistema
 
 class Error(Exception): pass
 
@@ -190,7 +196,7 @@ def archivo(n, k=0): return modelos.ruta(n, (modelos.LISTA[n].get("salida") or l
 def banderas(chat, opciones, c, args):   # las opciones de scripts/setup
     a = ["--non-interactive", "--python", sys.executable]
     a += ["--binary", f"{RAIZ}/bin/velanovus"] if os.access(f"{RAIZ}/bin/velanovus", os.X_OK) else ["--build"]
-    if c: a.append("--reconfigure")
+    if c: a += ["--reconfigure", *(["--private"] if c.get("web_api") else [])]   # de Velanovus Web a privado
     else:
         w, m = puertos(); a += ["--listen", f"127.0.0.1:{w}", "--model-url", f"http://127.0.0.1:{m}"]
         if w != 8090: print(_(f"El puerto normal está ocupado por otro programa: usaré el {w}.", f"The usual port is taken by another program: using {w}."))
@@ -227,13 +233,35 @@ def instala(chat, opciones, c, args):
     if "3d" in nuevas and script("setup-3d", "--accept-license"): fallas.append("3d")
     if "abliteracion" in nuevas and script("setup-ablitera", "--engine", "heretic", "--python", sys.executable): fallas.append("abliteracion")
     if "obliteratus" in nuevas and script("setup-ablitera", "--engine", "obliteratus", "--python", py_obliteratus()): fallas.append("obliteratus")
-    if "pentagi" in nuevas and script("setup-pentagi"): fallas.append("pentagi")
+    if "pentagi" in nuevas:   # Docker sin root, salvo que ya haya uno del sistema
+        d = 0 if shutil.which("docker") and not os.path.isdir(f"{DATOS}/docker") else script("setup-docker", *(["--sudo"] if sys.stdin.isatty() else []))
+        if d or script("setup-pentagi"): fallas.append("pentagi")
     if chat == "2b":   # el 2B casi nunca llama a los expertos: la prueba final no los exige
         print(_("Aviso: con el modelo 2B los expertos (cálculos exactos, documentos, fotos…) fallan a menudo. Con 5 GiB de RAM o más usa --chat 4b.",
                 "Note: with the 2B model the experts (exact calculations, documents, photos…) often fail. With 5 GiB of RAM or more use --chat 4b."))
         os.environ["VELANOVUS_SMOKE_EXPERTS"] = "0"
     if not args.no_start and (script("doctor", "--configured") or script("start") or script("smoke")): raise Error(_("se instaló, pero no arrancó bien (ver arriba)", "installed, but it did not start well (see above)"))
     return fallas
+
+def instala_web(c, args):   # Velanovus Web: una llave de la API pública de velanovus.com; nada de modelos
+    def pide(ruta, h={}):
+        q = urllib.request.Request(WEB + ruta, data=b"{}", headers={"Content-Type": "application/json", "User-Agent": "velanovus-setup", **h})
+        with urllib.request.urlopen(q, timeout=30) as r: return json.load(r)
+    try: k = pide("/v1/llave", {"X-Cliente": pide("/v1/sesion")["cliente"]})["llave"]
+    except (OSError, ValueError, KeyError) as e: raise Error(_(f"no pude conectar con {WEB} ({e}). Revisa tu internet y vuelve a intentarlo.", f"could not reach {WEB} ({e}). Check your internet and try again."))
+    if not k.startswith("vn-"): raise Error(_(f"{WEB} no dio una llave", f"{WEB} did not give a key"))
+    llave = os.path.join(os.path.dirname(ruta_config()), "web-key"); os.makedirs(os.path.dirname(llave), exist_ok=True)
+    with os.fdopen(os.open(llave, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(k + "\n")
+    a = ["--non-interactive", "--no-experts", "--web", llave, *(["--binary", f"{RAIZ}/bin/velanovus"] if os.access(f"{RAIZ}/bin/velanovus", os.X_OK) else ["--build"])]
+    if c: a.append("--reconfigure"); script("stop")
+    else: w, m = puertos(); a += ["--listen", f"127.0.0.1:{w}", "--model-url", f"http://127.0.0.1:{m}"]
+    if args.lang: a += ["--lang", args.lang]
+    go = "--build" in a and prepara_go()
+    try:
+        if script("setup", *a): raise Error(_("falló la instalación (ver arriba)", "the installation failed (see above)"))
+    finally:
+        if go: shutil.rmtree(modelos.ruta("go"), ignore_errors=True)
+    if not args.no_start and (script("doctor", "--configured") or script("start")): raise Error(_("se instaló, pero no arrancó bien (ver arriba)", "installed, but it did not start well (see above)"))
 
 def quita(nombres, c):
     chat = ""; quedan = [o for o in OPCIONES if o not in nombres and puesta(o, chat, c)]; usan = {m for o in quedan for m in de(o, chat)}
@@ -246,9 +274,14 @@ def quita(nombres, c):
     sobran = [m for o in nombres for m in de(o, chat) if m not in usan and (modelos.instalado(m) or os.path.isdir(modelos.ruta(m)))]
     if "vision" in nombres: sobran += [m for m in modelos.LISTA if m.startswith("vision_") and os.path.isdir(modelos.ruta(m))]
     if sobran: modelos.main(["remove", *dict.fromkeys(sobran)])
-    for o, d in (("3d", "tresd"), ("abliteracion", "ablitera/heretic"), ("obliteratus", "ablitera/obliteratus")):
+    for o, d in (("3d", "tresd"), ("abliteracion", "ablitera/heretic"), ("obliteratus", "ablitera/obliteratus"), ("obliteratus", "ablitera/obliteratus-src")):
         if o in nombres: shutil.rmtree(f"{DATOS}/{d}", ignore_errors=True)
-    if "pentagi" in nombres: print(_(f"PentAGI guarda datos en Docker: deténlo con ./scripts/setup-pentagi --stop y borra {DATOS}/pentagi.", f"PentAGI keeps data in Docker: stop it with ./scripts/setup-pentagi --stop and delete {DATOS}/pentagi."))
+    if {"abliteracion", "obliteratus"} & set(nombres) and not {"abliteracion", "obliteratus"} & set(quedan):   # lo que compartían los motores; los modelos hechos (out) se quedan
+        for d in ("llama.cpp", "wheels"): shutil.rmtree(f"{DATOS}/ablitera/{d}", ignore_errors=True)
+        if os.path.isdir(f"{DATOS}/ablitera/out"): print(_(f"Tus modelos abliterados siguen en {DATOS}/ablitera/out.", f"Your abliterated models are still in {DATOS}/ablitera/out."))
+    if "pentagi" in nombres and os.path.isdir(f"{DATOS}/docker"):   # su Docker sin root se va con él, con imágenes y datos
+        script("setup-pentagi", "--stop"); script("setup-docker", "--remove"); shutil.rmtree(f"{DATOS}/pentagi", ignore_errors=True)
+    elif "pentagi" in nombres: print(_(f"PentAGI guarda datos en Docker: deténlo con ./scripts/setup-pentagi --stop y borra {DATOS}/pentagi.", f"PentAGI keeps data in Docker: stop it with ./scripts/setup-pentagi --stop and delete {DATOS}/pentagi."))
     return script("start")
 
 def lista(v):
@@ -260,6 +293,7 @@ def argumentos(argv):
     p.add_argument("--lang", choices=("auto", "es", "en")); p.add_argument("--yes", action="store_true"); p.add_argument("--preset", choices=list(ATAJOS))
     p.add_argument("--with", dest="con", type=lista, default=[]); p.add_argument("--remove", type=lista, default=[]); p.add_argument("--accept", default="")
     p.add_argument("--chat", choices=list(CHATS)); p.add_argument("--model"); p.add_argument("--llama-server"); p.add_argument("--no-start", action="store_true"); p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--web", action="store_true"); p.add_argument("--private", action="store_true")
     return p.parse_args(argv)
 
 def main(argv):
@@ -276,8 +310,31 @@ def main(argv):
 
     v, r = vram(), ram(); rec = recomienda(v, r)
     print(_(f"\nEsta computadora: {r:.0f} GiB de memoria, ", f"\nThis computer: {r:.0f} GiB of memory, ") + (_(f"GPU con {v:.0f} GiB", f"GPU with {v:.0f} GiB") if v else _("sin GPU utilizable (todo irá en el procesador)", "no usable GPU (everything will run on the processor)")) + _(f", {libre(DATOS):.0f} GiB de disco libres.", f", {libre(DATOS):.0f} GiB of free disk."))
+    cabe_aqui = privado_cabe(r); web = args.web or (not args.private and bool(c.get("web_api")) and not habla)
+    if habla and not args.web and not args.private:   # cómo se usa: privado por defecto; Velanovus Web solo si no alcanza o si se elige
+        filas = [("privado", _("Privado: todo en esta computadora, nada sale de ella", "Private: everything on this computer, nothing leaves it"),
+                  _("recomendado", "recommended") if cabe_aqui else _("no alcanza aquí: pide 3 GiB de memoria y 3 GiB de disco", "does not fit here: needs 3 GiB of memory and 3 GiB of disk")),
+                 ("web", _("Velanovus Web: tus mensajes se procesan en velanovus.com", "Velanovus Web: your messages are processed on velanovus.com"),
+                  _("para computadoras que no alcanzan", "for computers that cannot run it") + (_(" · el que tienes", " · the one you have") if c.get("web_api") else ""))]
+        i = 1 if c.get("web_api") or not cabe_aqui else 0
+        if teclado(): print(); web = elige(_("¿Cómo quieres usar Velanovus?", "How do you want to use Velanovus?"), filas, i) == "web"
+        else:
+            print(_("\n¿Cómo quieres usar Velanovus?", "\nHow do you want to use Velanovus?"))
+            for k, t_, n in filas: print(f"   {k:8} {t_}  ({n})")
+            web = pregunta(_(f"¿privado o web? [{filas[i][0]}]: ", f"private or web? [{filas[i][0]}]: "), filas[i][0]).lower().startswith("w")
+    elif not web and not cabe_aqui and not c:
+        raise Error(_("esta computadora no alcanza para el modo privado (pide 3 GiB de memoria y 3 GiB de disco). Con --web el chat corre en velanovus.com: tus mensajes salen de esta computadora.",
+                      "this computer cannot run private mode (needs 3 GiB of memory and 3 GiB of disk). With --web the chat runs on velanovus.com: your messages leave this computer."))
+    if web:
+        print("\n" + color(AVISO_WEB[0 if ES[0] else 1], "1;33"))
+        if habla and not si(_("¿Usar Velanovus Web?", "Use Velanovus Web?")): print(_("No se cambió nada.", "Nothing was changed.")); return 1
+        if args.dry_run: return 0
+        instala_web(c, args)
+        print(color(_(f"\nListo: conectado a Velanovus Web. Ábrelo en http://{config().get('listen', '127.0.0.1:8090')}", f"\nDone: connected to Velanovus Web. Open it at http://{config().get('listen', '127.0.0.1:8090')}"), "1;32"))
+        return 0
+    if c.get("web_api"): c = {**c, "model_path": ""}   # de Velanovus Web a privado: se elige modelo como la primera vez
     actual = next((k for k in CHATS if c.get("model_path") == archivo(f"chat_{k}")), None)
-    chat = args.model and os.path.abspath(args.model) or args.chat or (actual or "" if c else rec)   # "" = el modelo propio que ya está configurado
+    chat = args.model and os.path.abspath(args.model) or args.chat or (actual or "" if c and not c.get("web_api") else rec)   # "" = el modelo propio que ya está configurado
     if args.model and not os.path.isfile(chat): print(f"error: --model: {chat} does not exist", file=sys.stderr); return 2
     if habla and not args.model and not args.chat and teclado():
         filas = [(k, f"{k:4} {pesa('chat_' + k):4.1f} GiB", (_("recomendado aquí ", "recommended here ") if k == rec else "") + (_("el que tienes", "the one you have") if k == actual else "")) for k in CHATS]
@@ -300,6 +357,12 @@ def main(argv):
     nuevas = [o for o in opciones if o not in ya]
     if falta := sorted({p for o in nuevas for p in OPCIONES[o][4] if not shutil.which(p)}):
         paq = {"bwrap": "bubblewrap", "node": "nodejs"}; apt = [paq.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
+        pm = next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')
+        if apt and habla and falta == [p for p in falta if p not in ("nvidia-smi", "docker")] and si(_(f"\nFalta: {', '.join(falta)}. ¿Lo instalo ahora con «{pm} {' '.join(apt)}»? sudo te pedirá tu contraseña; Velanovus no la ve ni la guarda.",
+                                                                                                  f"\nMissing: {', '.join(falta)}. Install it now with “{pm} {' '.join(apt)}”? sudo asks for your password; Velanovus never sees or stores it.")):
+            subprocess.run([*pm.split(), *apt]); falta = [p for p in falta if not shutil.which(p)]
+    if falta:
+        paq = {"bwrap": "bubblewrap", "node": "nodejs"}; apt = [paq.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
         raise Error(_("primero falta: ", "install first: ") + ", ".join(falta) + (f"\n  {next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')} {' '.join(apt)}" if apt else "") + ("\n  NVIDIA: https://ubuntu.com/server/docs/nvidia-drivers-installation" if "nvidia-smi" in falta else "") + ("\n  Docker: https://docs.docker.com/engine/install/" if "docker" in falta else ""))
     nec, hay = espacio(chat, opciones, not c), libre(DATOS)
     if nec > hay: raise Error(_(f"no alcanza el disco: hacen falta hasta {nec:.0f} GiB en {DATOS} y hay {hay:.0f}. Elige menos cosas.", f"not enough disk: up to {nec:.0f} GiB are needed in {DATOS} and there are {hay:.0f}. Choose fewer things."))
@@ -316,7 +379,13 @@ def main(argv):
         if not modelos.instalado(m): print(f"      {m}: {modelos.LISTA[m]['origen']} ({modelos.LISTA[m]['licencia']})")
     if args.dry_run: return 0
     if habla and not si(_(f"Se descargará de esas fuentes oficiales (hasta {espacio(chat, opciones, not c):.0f} GiB). ¿Empiezo?", f"It will be downloaded from those official sources (up to {espacio(chat, opciones, not c):.0f} GiB). Start?")): print(_("No se cambió nada.", "Nothing was changed.")); return 1
-    fallas = instala(chat, opciones, c, args)
+    try: fallas = instala(chat, opciones, c, args)
+    except Error as e:
+        if not habla: raise
+        print(f"\nerror: {e}\n\n" + color(AVISO_WEB[0 if ES[0] else 1], "1;33"), file=sys.stderr)
+        if not si(_("No arrancó en esta computadora. ¿Usar Velanovus Web en su lugar?", "It did not start on this computer. Use Velanovus Web instead?")): return 1
+        instala_web(config(), args)
+        print(color(_("\nListo: conectado a Velanovus Web.", "\nDone: connected to Velanovus Web."), "1;32")); return 0
     if fallas: print(_(f"\nFuncionó, menos esto: {', '.join(fallas)}. Vuelve a correr {orden('setup')} para reintentar.", f"\nIt works, except for: {', '.join(fallas)}. Run {orden('setup')} again to retry."), file=sys.stderr); return 1
     if args.no_start: print(color(_(f"\nListo. Arráncalo con {orden('start')}", f"\nDone. Start it with {orden('start')}"), "1;32"))
     else:

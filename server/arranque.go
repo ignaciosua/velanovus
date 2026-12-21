@@ -85,6 +85,12 @@ func arranque(args []string) int {
 	}
 	rutaAgente = rutaConfAgente(path)
 	avisaVersiones = cfg.UpdateCheck
+	if webAPI = strings.TrimRight(cfg.WebAPI, "/"); webAPI != "" {
+		b, err := os.ReadFile(cfg.WebKeyFile)
+		if webLlave = strings.TrimSpace(string(b)); err != nil || webLlave == "" {
+			return falla(2, fmt.Errorf("web_key_file %s: no key (run velanovus setup again): %v", cfg.WebKeyFile, err))
+		}
+	}
 	if _, err := cargaAgente(rutaAgente); err != nil {
 		return falla(2, err)
 	}

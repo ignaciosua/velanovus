@@ -96,6 +96,13 @@ música, 3D…) con el peso de cada cosa, muestra las licencias que debes acepta
 fuente oficial comprobándolo, y arranca Velanovus. Si se interrumpe, repite el mismo comando y
 sigue donde iba. Córrelo después para agregar cosas, o con `--remove` para quitarlas.
 
+- **Privado por defecto**: todo corre en tu computadora y nada sale de ella. La primera pregunta es cómo lo
+  quieres usar: *Privado* o *Velanovus Web*. Velanovus Web solo aparece primero si esta computadora no
+  alcanza para el modelo más chico (menos de 3 GiB de memoria o de disco) o si la instalación local no
+  arranca; también puedes elegirlo. Con él tus mensajes se procesan en velanovus.com (los archivos, el
+  agente de carpetas, las notas y el historial se quedan aquí) y una franja lo dice en cada página y en
+  `velanovus status`. Sin preguntas: `--web`; volver a privado: `velanovus setup --private`.
+  [docs/privacy.md](docs/privacy.md)
 - Nunca usa `sudo`. Si falta un programa, te da el comando para instalarlo.
 - Si otro programa ocupa el puerto normal, elige uno libre y te dice la dirección.
 - Sin preguntas, para servidores y agentes de IA: `./scripts/install --yes --preset recomendado --accept futo`.

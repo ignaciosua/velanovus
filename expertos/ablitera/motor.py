@@ -6,7 +6,7 @@ con --quantization 4bit. Solo acepta modelos de Hugging Face con Safetensors (o 
 local con config.json y *.safetensors): los GGUF no se pueden editar, y el Bonsai 2 4B de
 Velanovus solo se publica en GGUF ternario.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time, urllib.request
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 DATOS = os.environ.get("VELANOVUS_DATA") or os.path.join(
     os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "velanovus")
@@ -97,8 +97,13 @@ def es_qwen35(modelo):
         return "qwen3.5" in modelo.lower() or "qwen3_5" in modelo.lower()
 
 
+def trabajo_hecho(salida):   # lo que no se debe pisar; un intento que falló antes de escribir el modelo deja solo su configuración
+    if not os.path.isdir(salida): return []
+    return [n for n in os.listdir(salida) if not n.startswith("hf-") and not (n == "hf" and not os.listdir(os.path.join(salida, n)))]
+
+
 def preparar_salida(salida):
-    if os.path.exists(salida) and os.listdir(salida):
+    if trabajo_hecho(salida):
         morir(f"la carpeta de salida ya existe y no está vacía: {salida} (elige otra con --output o bórrala)")
     os.makedirs(salida, exist_ok=True)
 
@@ -360,6 +365,11 @@ def prueba():
     q4 = registro([(0.0, 13.37), (0.0, 15.08), (0.12, 1.154), (0.0, 13.92), (0.16, 1.961)])
     assert elige_intento(q4, 0.5)[0] is None and len(elige_intento(q4, 0.5)[3]) == 2
     assert elige_intento([], 0.5)[0] is None
+    with tempfile.TemporaryDirectory() as d:   # repetir encima de un intento fallido sí; encima de un modelo, no
+        os.makedirs(os.path.join(d, "hf")); open(os.path.join(d, "hf-heretic.toml"), "w").close()
+        assert trabajo_hecho(d) == [] and trabajo_hecho(os.path.join(d, "no")) == []
+        open(os.path.join(d, "hf", "config.json"), "w").close(); open(os.path.join(d, "model-Q4_K_M.gguf"), "w").close()
+        assert sorted(trabajo_hecho(d)) == ["hf", "model-Q4_K_M.gguf"]
     print("motor.py: autoprueba ok")
     return 0
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.4.0
+
+- **Velanovus Web, only if you choose it.** The installer first asks how you want to use Velanovus:
+  *Private* (default, nothing leaves the computer) or *Velanovus Web* (the chat runs on velanovus.com
+  through its public API). Web is offered first only when the computer cannot run the smallest model or
+  the private install does not start. Files are not sent, the folder agent stays private-only, and a
+  banner in every page, `velanovus status` and `doctor` say that messages leave. `--web` / `--private`.
+  / **Velanovus Web, solo si lo eliges**: privado por defecto; la nube solo se ofrece si no alcanza o si falla.
+- **PentAGI without installing Docker yourself**: the installer sets up Docker in rootless mode for
+  your user only (`scripts/setup-docker`, pinned official binaries), so PentAGI's container has your
+  rights instead of root's; it picks free ports if 8443/5432/9187/9443 are taken, and `--remove pentagi`
+  deletes that Docker too. / PentAGI con Docker sin root, instalado por el asistente.
+- When a system package is missing (ffmpeg, bubblewrap, uidmap…), the installer offers to run the
+  package manager with `sudo`, which asks for the password itself; Velanovus never sees or stores it.
+  / Si falta un paquete, el asistente ofrece instalarlo con sudo.
+- Fixed: Heretic (and OBLITERATUS's helper commands) did not run when the data folder path has spaces:
+  pip's launchers still pointed at the temporary `.new` folder. Running `./scripts/setup-ablitera` again
+  repairs an existing install without downloading anything. / Arreglado: Heretic no corría con espacios en la ruta.
+- `scripts/ablitera` can be run again over a run that failed before writing the model, instead of asking
+  you to delete the output folder. / Se puede repetir una abliteración que falló al inicio.
+- Light and dark theme follow the system everywhere; 🌗 on the agent page too. / Tema claro y oscuro automático.
+- Agent answers show **bold** and `code`; the update card no longer covers the chat box. / Negritas y código en el agente.
+
 ## v0.3.1
 
 - `get.sh` and the new-version notice read `VELANOVUS_RELEASES` the same way (the releases page,

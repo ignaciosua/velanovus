@@ -94,12 +94,13 @@ install_wheels() { # engine req-file(s) -> fills $venv.new
 }
 
 arregla_shebang() { # $1 = carpeta final, $2 = carpeta temporal donde pip escribio los lanzadores
+  # sin espacios pip escribe «#!RUTA/bin/python»; con espacios, «#!/bin/sh» y la RUTA en la línea 2
   local f
-  while IFS= read -r f; do sed -i "1s|$2|$1|" "$f"; done < <(grep -rIl "^#!$2" "$1/bin" 2>/dev/null || true)
+  while IFS= read -r f; do sed -i "1,2s|$2/bin/python|$1/bin/python|" "$f"; done < <(grep -rIlF "$2/bin/python" "$1/bin" 2>/dev/null || true)
 }
 
 install_heretic() {
-  missing_venv heretic || { echo "heretic already installed in $ADIR/heretic"; return; }
+  missing_venv heretic || { arregla_shebang "$ADIR/heretic" "$ADIR/heretic.new"; echo "heretic already installed in $ADIR/heretic"; return; }
   install_wheels heretic
   req_want heretic >"$ADIR/heretic.new/.requirements.sha256"
   rm -rf "$ADIR/heretic"; mv "$ADIR/heretic.new" "$ADIR/heretic"
@@ -111,7 +112,7 @@ install_obliteratus() {
   local src="$ADIR/obliteratus-src" venv_needed=0 src_needed=0
   missing_venv obliteratus && venv_needed=1
   [[ -f $src/.velanovus-commit && "$(cat "$src/.velanovus-commit")" == "$OBL_COMMIT" ]] || src_needed=1
-  if ((venv_needed == 0 && src_needed == 0)); then echo "obliteratus already installed in $ADIR/obliteratus"; return; fi
+  if ((venv_needed == 0 && src_needed == 0)); then arregla_shebang "$ADIR/obliteratus" "$ADIR/obliteratus.new"; echo "obliteratus already installed in $ADIR/obliteratus"; return; fi
   if ((src_needed)); then
     rm -rf "$src.new"; mkdir -p "$src.new"
     git -C "$src.new" init -q

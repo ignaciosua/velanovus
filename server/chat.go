@@ -136,6 +136,14 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		c.guarda() // en disco: sobrevive a un reinicio (persistencia.go)
 	}()
 	s.evento("conversacion", map[string]string{"id": c.ID})
+	if webAPI != "" { // Velanovus Web: solo el texto sale de esta computadora (web.go)
+		if len(subidas) > 0 || len(q.Archivos) > 0 {
+			s.evento("error", map[string]string{"error": "Conectado a Velanovus Web: los archivos no se mandan a velanovus.com. Escribe el mensaje sin adjuntos."})
+			return
+		}
+		chatWeb(ctx, s, c, q.Mensaje, q.Razonar, q.MaxTokens)
+		return
+	}
 	t0 := time.Now()
 	var fallo decision
 	fallido := ""

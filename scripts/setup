@@ -12,6 +12,8 @@
 #   --llama-server PATH       llama-server executable
 #   --model-url URL           model server URL (default http://127.0.0.1:8098)
 #   --no-manage-model-server  use an already running llama-server at --model-url
+#   --web KEYFILE             Velanovus Web: the chat runs on velanovus.com with the vn-… key in KEYFILE
+#                             (your messages leave this computer; docs/privacy.md); --private undoes it
 #   --mmproj PATH             vision projector (.gguf) that matches --model: the model then
 #                             sees attached images (docs/models.md); --no-mmproj removes it
 #   --listen ADDR             web address (default 127.0.0.1:8090)
@@ -72,6 +74,8 @@ while [[ $# -gt 0 ]]; do
     --no-images) opt[image_engine]="" opt[image_model]="" opt[image_vae]="" opt[image_text_model]="" ;;
     --model-url) need_arg "$@"; opt[model_url]=$2; shift ;;
     --no-manage-model-server) manage=false ;;
+    --web) need_arg "$@"; opt[web_api]=${VELANOVUS_WEB:-https://velanovus.com}/api/v1 opt[web_key_file]=$2 manage=false; shift ;;
+    --private) opt[web_api]="" opt[web_key_file]="" manage=true ;;
     --listen) need_arg "$@"; opt[listen]=$2; shift ;;
     --data-dir) need_arg "$@"; opt[data_dir]=$2; shift ;;
     --history) opt[history]=true ;;
@@ -153,7 +157,7 @@ if [[ $first_run == 1 && ${opt[manage_model_server]:-true} == true ]]; then
 fi
 
 # --- normalize paths ---
-for k in model_path llama_server mmproj tts_model tts_mmproj image_engine image_model image_vae image_text_model music_engine finnhub_key_file; do
+for k in model_path llama_server mmproj tts_model tts_mmproj image_engine image_model image_vae image_text_model music_engine finnhub_key_file web_key_file; do
   if [[ -n ${opt[$k]:-} ]]; then
     [[ -f ${opt[$k]} ]] || die "${k//_/-}: ${opt[$k]} does not exist" 2
     opt[$k]=$(realpath -e -- "${opt[$k]}")

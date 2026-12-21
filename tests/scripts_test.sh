@@ -74,6 +74,20 @@ check "velanovus setup runs the assistant; update with nothing newer stops" bash
 check "velanovus rejects an unknown command (exit 2)" fails_with 2 "$S/velanovus" nope
 check "setup-ablitera rejects an unknown engine (exit 2)" fails_with 2 "$S/setup-ablitera" --engine nope
 check "setup-pentagi --help" "$S/setup-pentagi" --help
+check "setup-docker --help" "$S/setup-docker" --help
+lanzadores() { # pip launchers moved from .new: "#!PATH" without spaces, "'''exec' \"PATH\"" on line 2 with spaces
+  local d=$T/lanz
+  mkdir -p "$d/con espacio/x.new/bin" "$d/sin/y.new/bin"
+  # shellcheck disable=SC2016 # "$0" "$@" are literal text of the launcher
+  printf '#!/bin/sh\n%sexec%s "%s" "$0" "$@"\n' "''"''"'" "'" "$d/con espacio/x.new/bin/python" >"$d/con espacio/x.new/bin/h"
+  printf '#!%s\n' "$d/sin/y.new/bin/python" >"$d/sin/y.new/bin/h"
+  mv "$d/con espacio/x.new" "$d/con espacio/x" && mv "$d/sin/y.new" "$d/sin/y"
+  # shellcheck disable=SC1090 # only the function, taken from the script under test
+  source <(sed -n '/^arregla_shebang()/,/^}/p' "$S/setup-ablitera")
+  arregla_shebang "$d/con espacio/x" "$d/con espacio/x.new" && arregla_shebang "$d/sin/y" "$d/sin/y.new"
+  grep -qF "$d/con espacio/x/bin/python" "$d/con espacio/x/bin/h" && grep -qF "#!$d/sin/y/bin/python" "$d/sin/y/bin/h" && ! grep -rqF ".new/" "$d"
+}
+check "setup-ablitera fixes pip launchers after the move, also in paths with spaces" lanzadores
 check "doctor --configured" "$S/doctor" --configured
 touch "$HOME/mmproj.gguf"
 check "setup --mmproj stores the projector, doctor sees it, --no-mmproj removes it" bash -c "'$S/setup' ${SETUP[*]@Q} --reconfigure --mmproj '$HOME/mmproj.gguf' >/dev/null && grep -q '\"mmproj\": \"$HOME/mmproj.gguf\"' '$XDG_CONFIG_HOME/velanovus/local.json' && '$S/doctor' --configured | grep -q 'vision projector readable' && '$S/setup' ${SETUP[*]@Q} --reconfigure --no-mmproj >/dev/null && grep -q '\"mmproj\": \"\"' '$XDG_CONFIG_HOME/velanovus/local.json'"
@@ -157,6 +171,25 @@ no_failed_leftovers() { [[ ! -e $STATE/run.json ]] && ! pgrep -f "$XDG_DATA_HOME
 check "failed start leaves no run.json and no process" no_failed_leftovers
 check "unknown key in local.json is rejected (exit 2)" bash -c "sed -i 's/\"language\"/\"languaje\"/' '$XDG_CONFIG_HOME/velanovus/local.json'; rc=0; '$S/start' || rc=\$?; test \$rc = 2"
 sed -i 's/"languaje"/"language"/' "$XDG_CONFIG_HOME/velanovus/local.json"
+
+# Velanovus Web: the chat goes to the public API (a stand-in on 18195); the folder agent and files stay here.
+python3 -I "$ROOT/tests/web_falso.py" 18195 & webpid=$!
+echo vn-prueba >"$T/web-key"
+web_chat() {
+  local jar=$T/jar-web
+  curl --noproxy '*' -s -o /dev/null -c "$jar" -X POST http://127.0.0.1:18190/v1/sesion
+  grep -q 'hola nube' <<<"$(curl --noproxy '*' -s -b "$jar" -H 'Content-Type: application/json' -d '{"mensaje":"hola nube"}' http://127.0.0.1:18190/v1/chat)"
+}
+check "setup --web stores web_api and the key file, without a model" env VELANOVUS_WEB=http://127.0.0.1:18195 "$S/setup" "${SETUP[@]}" --reconfigure --web "$T/web-key"
+check "doctor warns that messages leave this computer" bash -c "'$S/doctor' --configured | grep -q 'your messages leave this computer'"
+check "start in Velanovus Web" "$S/start"
+check "status says Velanovus Web" bash -c "'$S/status' | grep -q 'model:    Velanovus Web'"
+check "the chat answers through Velanovus Web" web_chat
+check "velanovus agente refuses: files do not leave" bash -c "out=\$(cd '$T' && '$S/agente' </dev/null 2>&1); grep -q 'modo privado\\|private mode' <<<\"\$out\""
+check "no local model server in Velanovus Web" bash -c "! ss -ltn | grep -q ':18198\\b'"
+check "stop" "$S/stop"
+check "setup --private goes back to the local model" bash -c "'$S/setup' ${SETUP[*]@Q} --reconfigure --private >/dev/null && grep -q '\"web_api\": \"\"' '$XDG_CONFIG_HOME/velanovus/local.json' && grep -q '\"manage_model_server\": true' '$XDG_CONFIG_HOME/velanovus/local.json'"
+kill "$webpid"
 
 # With the experts: a stand-in venv that points at an installed one, so the test needs no network.
 if [[ -n ${VELANOVUS_E2E_WORKER_PYTHON:-} ]]; then

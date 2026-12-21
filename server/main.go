@@ -206,7 +206,7 @@ func postJSON(url string, o any, dst any) error {
 
 func tokens(texto string) int {
 	var r struct{ Tokens []int }
-	if postJSON(*llmURL+"/tokenize", map[string]string{"content": texto}, &r) != nil {
+	if webAPI != "" || postJSON(*llmURL+"/tokenize", map[string]string{"content": texto}, &r) != nil {
 		return len(texto) / 3
 	}
 	return len(r.Tokens) + 4 // +4: marcas de turno de la plantilla
@@ -702,9 +702,9 @@ func proxyGet(ruta string) http.HandlerFunc {
 
 // salud: ¿responden el chat (llama-server) y el trabajador? 200 si los dos, 503 si no. Publica y sin datos: solo dos booleanos.
 func salud(w http.ResponseWriter, r *http.Request) {
-	ch, conExpertos := vivo(r.Context(), *llmURL+"/health"), *trabajador != sinExpertos
+	ch, conExpertos := webAPI != "" || vivo(r.Context(), *llmURL+"/health"), *trabajador != sinExpertos // web: el chat está en velanovus.com
 	tr := conExpertos && vivo(r.Context(), *trabajador+"/salud")
-	jsonResp(w, map[bool]int{true: 200, false: 503}[ch && (tr || !conExpertos)], map[string]any{"chat": ch, "trabajador": tr, "expertos": conExpertos, "version": version})
+	jsonResp(w, map[bool]int{true: 200, false: 503}[ch && (tr || !conExpertos)], map[string]any{"chat": ch, "trabajador": tr, "expertos": conExpertos, "version": version, "web": webAPI != ""})
 }
 
 func estado(w http.ResponseWriter, r *http.Request) {

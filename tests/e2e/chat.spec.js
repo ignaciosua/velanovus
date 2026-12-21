@@ -217,3 +217,29 @@ test.describe("update notice", () => {
     await expect(aviso()).toHaveCount(0);
   });
 });
+
+test("follows the system theme and the 🌗 button overrides it", async ({ page }) => {
+  const fondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  for (const url of ["/", "/agente.html"]) {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(url);
+    expect(await fondo()).toBe("rgb(0, 0, 0)");
+    await page.emulateMedia({ colorScheme: "light" });   // the system changes while the page is open
+    expect(await fondo()).toBe("rgb(255, 255, 255)");
+    await page.locator("#tema").click();                 // auto → light
+    await page.locator("#tema").click();                 // light → dark
+    expect(await fondo()).toBe("rgb(0, 0, 0)");
+    await page.reload();                                 // the choice is remembered
+    expect(await fondo()).toBe("rgb(0, 0, 0)");
+    await page.locator("#tema").click();                 // dark → auto (follows the system again)
+    expect(await fondo()).toBe("rgb(255, 255, 255)");
+  }
+});
+
+test("connected to Velanovus Web: a banner that always says the messages leave", async ({ page }) => {
+  await page.route("**/v1/salud", r => r.fulfill({ json: { chat: true, expertos: false, version: "dev", web: true } }));
+  for (const url of ["/", "/agente.html"]) {
+    await page.goto(url);
+    await expect(page.getByRole("status").filter({ hasText: "velanovus.com" })).toBeVisible();
+  }
+});

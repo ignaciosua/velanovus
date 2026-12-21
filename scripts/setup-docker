@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup-docker [--sudo] [--start | --stop | --status]
+#
+# Installs Docker in rootless mode for your user only, under
+# $XDG_DATA_HOME/velanovus/docker: the official static Docker 29.10.2 and its rootless
+# extras (download.docker.com) and Docker Compose v5.8.1 (GitHub), each checked against a
+# pinned SHA-256. It does not touch a system Docker: it uses its own socket,
+# $XDG_RUNTIME_DIR/velanovus-docker.sock. Containers run with your user's rights, not root's.
+# Only PentAGI uses it (scripts/setup-pentagi).
+#
+# It needs newuidmap/newgidmap (package uidmap), a range in /etc/subuid and /etc/subgid,
+# and, where AppArmor restricts user namespaces (Ubuntu 24.04 and later), a profile for
+# rootlesskit. If one is missing it prints the commands; with --sudo it runs them through
+# sudo, which asks for your password itself (Velanovus never sees or stores it).
+#
+#   --sudo     run the missing system steps with sudo (sudo asks for your password)
+#   --start    start the Docker daemon in the background (installs first if needed)
+#   --stop     stop it (images and containers are kept)
+#   --status   exit 0 if it is running
+#   --remove   stop it and delete it with its images, containers and volumes
+#   -h, --help show this help
+# Exit codes: 0 ok, 1 failure, 2 invalid usage, 3 system steps missing (see the message).
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+sudo=0 accion=install
+while (($#)); do
+  case $1 in
+    --sudo) sudo=1 ;;
+    --start) accion=start ;;
+    --stop) accion=stop ;;
+    --status) accion=status ;;
+    --remove) accion=remove ;;
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+  shift
+done
+
+VER=29.10.2 COMPOSE=v5.8.1
+URL=${VELANOVUS_DOCKER_URL:-https://download.docker.com/linux/static/stable/x86_64}
+CURL_COMPOSE=${VELANOVUS_COMPOSE_URL:-https://github.com/docker/compose/releases/download/$COMPOSE/docker-compose-linux-x86_64}
+declare -A SHA=(
+  [docker-$VER.tgz]=6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9
+  [docker-rootless-extras-$VER.tgz]=6d5c1ca19b94d47a7fe07af0156fb1a228728880d2a45baaa013afa39bf2d200
+  [docker-compose]=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
+)
+D="$DATA_HOME/docker" BIN="$DATA_HOME/docker/bin"
+[[ -n ${XDG_RUNTIME_DIR:-} && -w ${XDG_RUNTIME_DIR:-/nonexistent} ]] || die "XDG_RUNTIME_DIR must be set and writable (log in with a normal desktop or ssh session)" 1
+docker_env
+
+corriendo() { [[ -S $DOCKER_SOCK ]] && "$BIN/docker" info >/dev/null 2>&1; }
+case $accion in
+  status) corriendo; exit ;;
+  stop|remove)
+    pid=$(cat "$STATE_DIR/docker.pid" 2>/dev/null || true)
+    if [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
+      kill "$pid"
+      for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    fi
+    rm -f "$STATE_DIR/docker.pid"
+    echo "Docker (rootless, Velanovus) stopped."
+    [[ $accion == remove && -d $D ]] || exit 0
+    # the containers' files belong to your subordinate ids: delete them from inside the user namespace
+    [[ ! -d $D/data ]] || "$BIN/rootlesskit" rm -rf "$D/data" || die "could not delete $D/data" 1
+    rm -rf "$XDG_RUNTIME_DIR/velanovus-docker-exec" "$XDG_RUNTIME_DIR/velanovus-dockerd-rootless"   # its runtime state
+    rm -rf "$D"
+    echo "Docker (rootless, Velanovus) removed."
+    exit 0 ;;
+esac
+
+# --- system steps: the only ones that need root ---
+[[ $(uname -m) == x86_64 ]] || die "only x86_64 for now" 1
+pasos=()
+if ! command -v newuidmap >/dev/null || ! command -v newgidmap >/dev/null; then
+  if command -v apt-get >/dev/null; then pasos+=("apt-get install -y uidmap")
+  elif command -v dnf >/dev/null; then pasos+=("dnf install -y shadow-utils")
+  elif command -v zypper >/dev/null; then pasos+=("zypper --non-interactive install shadow")
+  elif command -v pacman >/dev/null; then pasos+=("pacman -S --noconfirm shadow")
+  else die "install newuidmap and newgidmap (often in a package called uidmap or shadow)" 3
+  fi
+fi
+yo=$(id -un)
+for f in /etc/subuid /etc/subgid; do
+  grep -qE "^($yo|$(id -u)):" "$f" 2>/dev/null || { pasos+=("usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $yo"); break; }
+done
+perfil=/etc/apparmor.d/velanovus-rootlesskit
+if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 ]] && ! grep -qF "\"$BIN/rootlesskit\"" "$perfil" 2>/dev/null; then
+  pasos+=("sh -c 'printf \"%s\\n\" \"abi <abi/4.0>,\" \"include <tunables/global>\" \"\\\"$BIN/rootlesskit\\\" flags=(unconfined) {\" \"  userns,\" \"}\" > $perfil && apparmor_parser -r $perfil'")
+fi
+if ((${#pasos[@]})); then
+  echo "Docker without root needs these system steps, once:"
+  for p in "${pasos[@]}"; do echo "  sudo $p"; done
+  ((sudo)) || die "run them (or ./scripts/setup-docker --sudo), then this again" 3
+  for p in "${pasos[@]}"; do sudo sh -c "$p" || die "sudo $p failed" 1; done
+fi
+
+# --- the binaries, checked ---
+if [[ $(cat "$D/.version" 2>/dev/null) != "$VER $COMPOSE" ]]; then
+  free=$(df -Pk "$DATA_HOME" 2>/dev/null | awk 'NR==2 { print int($4 / 1048576) }')
+  ((${free:-0} >= 2)) || die "not enough free disk in $DATA_HOME for Docker (2 GiB)" 1
+  tmp=$(mktemp -d "$DATA_HOME/.docker-XXXX")
+  trap 'rm -rf "$tmp"' EXIT
+  baja() { # file url
+    echo "downloading $1 ..."
+    curl -fsSL --proto '=https' --retry 3 -o "$tmp/$1" "$2" || die "could not download $2 (network?)" 1
+    [[ $(sha256sum "$tmp/$1" | cut -d' ' -f1) == "${SHA[$1]}" ]] || die "$1 does not match its pinned SHA-256: not installed" 1
+  }
+  baja "docker-$VER.tgz" "$URL/docker-$VER.tgz"
+  baja "docker-rootless-extras-$VER.tgz" "$URL/docker-rootless-extras-$VER.tgz"
+  baja docker-compose "$CURL_COMPOSE"
+  mkdir -p "$tmp/bin" "$tmp/cli/cli-plugins"
+  tar -xzf "$tmp/docker-$VER.tgz" -C "$tmp/bin" --strip-components=1
+  tar -xzf "$tmp/docker-rootless-extras-$VER.tgz" -C "$tmp/bin" --strip-components=1
+  install -m 0755 "$tmp/docker-compose" "$tmp/cli/cli-plugins/docker-compose"
+  mkdir -p "$D"
+  rm -rf "$BIN" "$D/cli"
+  mv "$tmp/bin" "$BIN"
+  mv "$tmp/cli" "$D/cli"
+  echo "$VER $COMPOSE" >"$D/.version"
+  echo "Docker $VER (rootless) and Compose $COMPOSE installed in $D"
+fi
+[[ $accion == start ]] || { echo "Start it with: ./scripts/setup-docker --start"; exit 0; }
+docker_env   # now that the binaries exist
+
+# --- the daemon, in the background, with its own socket, state and data ---
+corriendo && { echo "Docker (rootless, Velanovus) already running."; exit 0; }
+mkdir -p "$STATE_DIR" "$D/data"
+DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR="$XDG_RUNTIME_DIR/velanovus-dockerd-rootless" \
+  setsid "$BIN/dockerd-rootless.sh" --host "unix://$DOCKER_SOCK" --data-root "$D/data" \
+  --exec-root "$XDG_RUNTIME_DIR/velanovus-docker-exec" --pidfile "$XDG_RUNTIME_DIR/velanovus-dockerd.pid" \
+  </dev/null >>"$STATE_DIR/docker.log" 2>&1 &
+echo $! >"$STATE_DIR/docker.pid"
+for _ in $(seq 120); do
+  corriendo && { echo "Docker (rootless, Velanovus) running: DOCKER_HOST=unix://$DOCKER_SOCK"; exit 0; }
+  kill -0 "$(cat "$STATE_DIR/docker.pid")" 2>/dev/null || break
+  sleep 0.5
+done
+tail -n 20 "$STATE_DIR/docker.log" >&2
+die "Docker did not start (log: $STATE_DIR/docker.log)" 1

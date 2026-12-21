@@ -126,6 +126,11 @@ if [[ $configured == 1 ]]; then
         else bad "vision projector not readable: $CFG_mmproj (fix it or ./scripts/setup --reconfigure --no-mmproj)"
         fi
       fi
+    elif [[ -n ${CFG_web_api:-} ]]; then
+      warn "Velanovus Web: the chat runs on $CFG_web_api and your messages leave this computer (to go back to private: velanovus setup)"
+      [[ -s $CFG_web_key_file ]] && ok "Velanovus Web key present" || bad "Velanovus Web key missing: $CFG_web_key_file (run velanovus setup again)"
+      code=$(CURL_TIMEOUT=10 vcurl -o /dev/null -w '%{http_code}' "$CFG_web_api/models" 2>/dev/null || true)
+      [[ $code == 200 ]] && ok "Velanovus Web reachable" || warn "Velanovus Web not reachable (HTTP ${code:-none}): check your internet"
     else
       code=$(CURL_TIMEOUT=3 vcurl -o /dev/null -w '%{http_code}' "$CFG_model_url/health" 2>/dev/null || true)
       [[ $code == 200 ]] && ok "external model server ready" || warn "external model server at $CFG_model_url not ready (HTTP ${code:-none})"

@@ -47,7 +47,7 @@ for f in README.md README.es.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PART
 mkdir -p "$work/$bin/scripts"
 cp "$work/$src/server/ui/icono-512.png" "$work/$bin/icono.png"   # for the applications menu (get.sh)
 cp -R "$work/$src/escritorio" "$work/$bin/"   # the desktop app's code; Electron itself is downloaded by scripts/app
-for s in get.sh velanovus agente app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
+for s in get.sh velanovus agente app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi setup-docker start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
 cp "$(go env GOROOT)/LICENSE" "$work/$bin/licenses/GO-LICENSE"
 echo "$VERSION" >"$work/$bin/VERSION"
 find "$work/$bin" -exec touch -h -d "@$mtime" {} +
@@ -70,7 +70,7 @@ pack "$bin"
   echo "                sympy BSD-3-Clause, typing_extensions PSF-2.0, xlsxwriter BSD-2-Clause"
   echo "Not bundled (setup-3d installs them from PyPI and PyTorch, pinned in expertos/tresd/requirements.txt): PyTorch, its NVIDIA CUDA libraries (NVIDIA license) and the packages it needs"
   echo "Not bundled (setup-ablitera installs them, optional): OBLITERATUS and Heretic (AGPL-3.0-or-later), PyTorch and packages pinned in expertos/ablitera/requirements-*.txt, llama.cpp b13520 conversion tools (MIT)"
-  echo "Not bundled (setup-pentagi installs it, optional; needs Docker): PentAGI v2.3.0 (MIT)"
+  echo "Not bundled (setup-pentagi installs it, optional): PentAGI v2.3.0 (MIT); setup-docker: Docker Engine 29.10.2 and Compose v5.8.1 (Apache-2.0)"
 } >"$dist/DEPENDENCIES.txt"
 
 (cd "$dist" && sha256sum -- *.tar.gz DEPENDENCIES.txt >SHA256SUMS && sha256sum -c --quiet SHA256SUMS)

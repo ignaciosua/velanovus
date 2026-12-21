@@ -23,7 +23,8 @@ def corre(*c):
     if n == "setup":
         for k, v in zip(c, c[1:]):
             if k in ("--model", "--mmproj", "--listen"): cfg[{"--model": "model_path"}.get(k, k[2:])] = v
-        cfg.update({k: v for f, k, v in (("--no-mmproj", "mmproj", ""), ("--internet", "internet", "true")) if f in c})
+        cfg.update({k: v for f, k, v in (("--no-mmproj", "mmproj", ""), ("--internet", "internet", "true"), ("--private", "web_api", "")) if f in c})
+        if "--web" in c: cfg["web_api"] = "web"
     if n == "setup-3d": bajados.update(("idol", "dinov3"))
     return 0
 M.main = baja; M.instalado = lambda n: n in bajados; A.corre = corre; A.config = lambda: dict(cfg); A.prepara_go = lambda: False
@@ -65,7 +66,44 @@ falla.clear(); r, t = prueba("--yes", "--with", "fotos"); assert r == 0 and [h f
 falla.add("chat_27b"); assert prueba("--yes")[0] == 1 and not any(h.startswith("setup") for h in hechos); limpia()
 
 n = str(list(A.OPCIONES).index("musica") + 1)
-r, t = prueba(teclas=["", "4b", "e", n, "", "n", "s"]); assert r == 0 and "get chat_4b" in hechos and "get musica" not in hechos, t       # says no to the license
-limpia(); r, t = prueba(teclas=["en", "", "e", "", "n"]); assert r == 1 and "Nothing was changed" in t and not hechos, t
+r, t = prueba(teclas=["", "", "4b", "e", n, "", "n", "s"]); assert r == 0 and "get chat_4b" in hechos and "get musica" not in hechos, t       # says no to the license
+limpia(); r, t = prueba(teclas=["en", "", "", "e", "", "n"]); assert r == 1 and "Nothing was changed" in t and not hechos, t
 limpia(); r, t = prueba(teclas=["", ""]); assert r == 1 and not hechos, t                                                                  # input closed halfway
-T.cleanup(); print("ok assistant")
+
+# A missing package: the assistant offers to run the package manager through sudo (sudo asks the password itself).
+corridos = []
+def instala_paquete(cmd, **k): corridos.append(cmd); sin.difference_update(cmd); return A.subprocess.CompletedProcess(cmd, 0)
+antes_run = A.subprocess.run; A.subprocess.run = instala_paquete
+sin.update(("ffmpeg", "zypper", "pacman", "dnf")); r, t = prueba("--with", "voz", "--accept", "futo", teclas=["", "", "", "s", "n"])
+assert corridos == [["sudo", "apt", "install", "ffmpeg"]] and "no la ve ni la guarda" in t and "Nothing was changed" not in t and r == 1, (corridos, t); limpia(); corridos.clear()
+sin.update(("ffmpeg", "zypper", "pacman", "dnf")); r, t = prueba("--with", "voz", "--accept", "futo", teclas=["", "", "", "n"]); assert not corridos and "sudo apt install ffmpeg" in t; limpia()
+A.subprocess.run = antes_run
+# PentAGI: Docker without root through setup-docker, unless the system already has one; removing it takes that Docker away.
+sin.add("docker"); r, t = prueba("--yes", "--with", "pentagi", "--accept", "pentagi"); assert r == 0 and "setup-docker" in hechos and hechos.index("setup-docker") < hechos.index("setup-pentagi"), hechos; limpia()
+r, t = prueba("--yes", "--with", "pentagi", "--accept", "pentagi"); assert r == 0 and "setup-docker" not in hechos and "setup-pentagi" in hechos, hechos; limpia()
+
+# Removing the abliteration engines: what they shared goes with the last one; the models made (out) stay.
+ab = f"{A.DATOS}/ablitera"
+for p in ("heretic/bin/heretic", "obliteratus/bin/obliteratus", "obliteratus-src/x", "llama.cpp/x", "wheels/x", "out/m.gguf"):
+    os.makedirs(os.path.dirname(f"{ab}/{p}"), exist_ok=True); open(f"{ab}/{p}", "w").close()
+cfg["listen"] = "x"; r, t = prueba("--remove", "abliteracion"); assert r == 0 and sorted(os.listdir(ab)) == ["llama.cpp", "obliteratus", "obliteratus-src", "out", "wheels"], os.listdir(ab)
+r, t = prueba("--remove", "obliteratus"); assert r == 0 and os.listdir(ab) == ["out"] and "ablitera/out" in t, (os.listdir(ab), t); limpia()
+
+# Velanovus Web: never by default; only if chosen, or offered when this computer cannot run it. A fake velanovus.com gives the key.
+import http.server, json, threading
+class Web(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        r = {"/v1/sesion": {"cliente": "u1.f"}, "/v1/llave": {"llave": "vn-" + self.headers.get("X-Cliente", "")}}.get(self.path)
+        self.send_response(200 if r else 404); self.end_headers(); self.wfile.write(json.dumps(r or {}).encode())
+    def log_message(self, *a): pass
+w = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Web); threading.Thread(target=w.serve_forever, daemon=True).start()
+A.WEB = f"http://127.0.0.1:{w.server_port}"; llave = T.name + "/cfg/velanovus/web-key"
+limpia(); r, t = prueba("--yes"); assert r == 0 and not cfg.get("web_api"), t                                                          # private by default
+limpia(); A.ram = lambda: 2; r, t = prueba("--yes"); assert r == 1 and "--web" in t and not hechos, t                                 # too small: says how, does nothing
+r, t = prueba("--yes", "--web"); s = next(h for h in hechos if h.startswith("setup ")); assert r == 0 and f"--web {llave}" in s and "--no-experts" in s and not any(h.startswith("get") for h in hechos), (t, hechos)
+assert open(llave).read() == "vn-u1.f\n" and oct(os.stat(llave).st_mode)[-3:] == "600" and "velanovus.com" in t
+limpia(); r, t = prueba(teclas=["", "", "s"]); assert r == 0 and cfg.get("web_api") == "web" and "salen de esta computadora" in t, t    # small computer: web is offered first
+A.ram = lambda: 32; r, t = prueba("--yes", "--private"); s = next(h for h in hechos if h.startswith("setup ")); assert r == 0 and "--private" in s and "chat_27b" in s, s   # back to private
+limpia(); falla.add("chat_27b"); r, t = prueba(teclas=["", "", "", "e", "", "s", "s"]); assert r == 0 and cfg.get("web_api") == "web", t   # private fails: offers web
+limpia(); falla.add("chat_27b"); r, t = prueba(teclas=["", "", "", "e", "", "s", "n"]); assert r == 1 and not cfg.get("web_api"), t       # ... and the person says no
+w.shutdown(); T.cleanup(); print("ok assistant")

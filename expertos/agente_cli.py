@@ -1,7 +1,7 @@
 """velanovus agente: el agente en carpetas desde la terminal. Habla con el servidor local
 igual que la página agente.html: mismos modos, mismas preguntas antes de cambiar, mismo deshacer.
 Solo biblioteca estándar."""
-import argparse, http.cookiejar, json, os, sys, urllib.error, urllib.request
+import argparse, http.cookiejar, json, os, re, sys, urllib.error, urllib.request
 
 ES = not os.environ.get("LANG", "").lower().startswith("en")
 MODOS = ["planear", "preguntar", "editar", "auto"]
@@ -13,6 +13,14 @@ def t(es, en):
 
 def color(c, s):
     return f"\033[{c}m{s}\033[0m" if sys.stdout.isatty() else s
+
+
+def formato(t):
+    """**negritas** y `código` del modelo, con estilos de terminal (sin terminal, el texto tal cual)."""
+    if not sys.stdout.isatty():
+        return t
+    t = re.sub(r"\*\*([^*\n]+)\*\*", lambda m: "\033[1m" + m.group(1).strip() + "\033[22m", t)
+    return re.sub(r"`([^`\n]+)`", lambda m: "\033[36m" + m.group(1) + "\033[39m", t)
 
 
 class Cliente:
@@ -109,7 +117,7 @@ def turno(cli, carpeta, modo, mensajes, puntos, leer=input):
                     print(color("31", f"  {resumen(d)}: " + {"negado": t("no permitido", "not allowed"),
                                                              "rechazado": t("rechazado", "rejected")}.get(est, est)))
             elif nombre == "texto":
-                print("\n" + d["texto"] + "\n")
+                print("\n" + formato(d["texto"]) + "\n")
             elif nombre == "error":
                 print(color("31", "error: " + d["error"]))
             elif nombre == "fin":
@@ -140,6 +148,9 @@ def main(argv=None, leer=input):
     except urllib.error.URLError:
         raise SystemExit(t("Velanovus no está corriendo: velanovus start", "Velanovus is not running: velanovus start"))
     info = cli.json("/v1/agente")
+    if info.get("web"):
+        raise SystemExit(t("Conectado a Velanovus Web: el agente de carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado: velanovus setup",
+                           "Connected to Velanovus Web: the folder agent only works in private mode, because your files are not sent to velanovus.com. To go back to private: velanovus setup"))
     k = next((c for c in info.get("carpetas") or [] if os.path.realpath(c["ruta"]) == real), None)
     if not k:
         r = leer(t(f"{real} todavía no está permitida para el agente. ¿La agrego en modo preguntar? [s/N] ",

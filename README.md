@@ -96,6 +96,12 @@ music, 3D…) with the size of each thing, shows the licenses you must accept, d
 from its official source checking it, and starts Velanovus. If it is interrupted, run the same
 command again and it continues. Run it later to add things, or with `--remove` to take them away.
 
+- **Private by default**: everything runs on your computer and nothing leaves it. The first question is how
+  you want to use it: *Private* or *Velanovus Web*. Velanovus Web is offered first only when this computer
+  cannot run the smallest model (less than 3 GiB of memory or of disk), or when the local install does not
+  start; you can also pick it. With it, your messages are processed on velanovus.com (files, the folder
+  agent, notes and history stay here) and a banner says so in every page and in `velanovus status`.
+  Without questions: `--web`; back to private: `velanovus setup --private`. [docs/privacy.md](docs/privacy.md)
 - It never uses `sudo`. If a program is missing, it tells you the command to install it.
 - If another program uses the usual port, it picks a free one and tells you the address.
 - Without questions, for servers and AI agents: `./scripts/install --yes --preset recomendado --accept futo`.

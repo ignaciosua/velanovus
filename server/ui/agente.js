@@ -20,12 +20,22 @@ const EN = {
   "Deshecho: la carpeta quedó como antes de este paso.": "Undone: the folder is back to how it was before this step.",
   "Rehecho.": "Redone.", "Detenido.": "Stopped.", "Sin git, el agente solo puede leer:": "Without git, the agent can only read:",
   "Sin bubblewrap, el agente no ejecuta comandos:": "Without bubblewrap, the agent does not run commands:",
+  "Conectado a Velanovus Web: el agente de carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado:": "Connected to Velanovus Web: the folder agent only works in private mode, because your files are not sent to velanovus.com. To go back to private:",
+  "Tema: automático (como el sistema)": "Theme: automatic (system)", "Tema claro": "Light theme", "Tema oscuro": "Dark theme", "Cambiar tema": "Change theme",
 };
 const T = s => LANG === "es" ? s : (EN[s] || s);
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 document.documentElement.lang = LANG;
-{ const t = localStorage.tema; if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; }
+// Tema: automático (sigue al sistema, también si cambia), claro u oscuro; la elección se comparte con el chat.
+const TEMAS = { auto: ["🌗", "Tema: automático (como el sistema)"], claro: ["☀️", "Tema claro"], oscuro: ["🌙", "Tema oscuro"] };
+function ponTema(t) {
+  if (!TEMAS[t]) t = "auto";
+  if (t === "auto") { delete document.documentElement.dataset.tema; localStorage.removeItem("tema"); } else { document.documentElement.dataset.tema = t; localStorage.tema = t; }
+  const b = $("#tema"); b.textContent = TEMAS[t][0]; b.title = T(TEMAS[t][1]) + " · " + T("Cambiar tema"); b.setAttribute("aria-label", b.title);
+}
+ponTema(localStorage.tema);
+$("#tema").onclick = () => ponTema({ auto: "claro", claro: "oscuro", oscuro: "auto" }[localStorage.tema || "auto"]);
 document.querySelectorAll("[data-t]").forEach(e => e.textContent = T(e.dataset.t));
 document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = T(e.dataset.tp));
 
@@ -44,6 +54,15 @@ async function post(url, cuerpo, señal) {
 function abajo() { const m = $("#conv"); m.scrollTop = m.scrollHeight; }
 
 function pinta(e) { $("#conv").append(e); abajo(); return e; }
+
+function conCodigo(t) {   // el texto del modelo con **negritas** y `código`; todo sigue siendo textContent, nunca HTML
+  const pon = (padre, txt) => txt.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach((x, i) => {
+    if (i % 2 === 0) padre.append(x);
+    else if (x[0] === "`") padre.append(el("code", "", x.slice(1, -1)));
+    else { const b = el("strong"); pon(b, x.slice(2, -2).trim()); padre.append(b); }
+  });
+  const d = el("div", "bot"); pon(d, t); return d;
+}
 
 function diffPre(d) {   // + en verde, - en rojo, como texto
   const pre = el("pre");
@@ -121,7 +140,7 @@ async function envia() {
         if (!ev || !dato) continue;
         const d = JSON.parse(dato);
         if (ev === "paso") { espera.remove(); paso(d); }
-        else if (ev === "texto") { espera.remove(); pinta(el("div", "bot", d.texto)); }
+        else if (ev === "texto") { espera.remove(); pinta(conCodigo(d.texto)); }
         else if (ev === "error") { espera.remove(); pinta(el("div", "bot err", d.error)); }
         else if (ev === "fin" && Array.isArray(d.mensajes)) { hist = d.mensajes; guarda(); }
       }
@@ -137,7 +156,7 @@ async function envia() {
 function restaura() {   // lo dicho en esta pestaña (los pasos ya no se pueden aprobar)
   $("#conv").replaceChildren();
   hist = JSON.parse(sessionStorage.getItem(clave()) || "[]");
-  for (const m of hist) if ((m.role === "user" || m.role === "assistant") && m.content) pinta(el("div", m.role === "user" ? "yo" : "bot", m.content));
+  for (const m of hist) if ((m.role === "user" || m.role === "assistant") && m.content) pinta(m.role === "user" ? el("div", "yo", m.content) : conCodigo(m.content));
 }
 
 async function jsonDe(r) { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; }
@@ -175,16 +194,18 @@ function explorador() {   // navega por las carpetas de esta computadora y permi
   subir.type = "button"; f.append(subir, ruta, ir);
   const pie = el("div", "botones"); pie.append(usar, cancelar);
   caja.append(f, subs, err, pie);
-  let actual = "", padre = "";
+  let actual = "", padre = "", vez = 0;
   const ve = async r => {
     err.textContent = "";
+    const esta = ++vez;   // si llegan dos respuestas, solo cuenta la última pedida
     try {
       const j = await jsonDe(await fetch("/v1/agente/explora?ruta=" + encodeURIComponent(r), { credentials: "same-origin" }));
+      if (esta !== vez) return;
       actual = ruta.value = j.ruta; padre = j.padre; subir.disabled = j.ruta === j.padre;
       subs.replaceChildren(...(j.carpetas.length ? j.carpetas.map(n => {
         const b = el("button", "", "📁 " + n); b.type = "button"; b.onclick = () => ve(j.ruta.replace(/\/$/, "") + "/" + n); return b;
       }) : [el("div", "aviso", T("No hay subcarpetas."))]));
-    } catch (e) { err.textContent = e.message; }
+    } catch (e) { if (esta === vez) err.textContent = e.message; }
   };
   f.onsubmit = e => { e.preventDefault(); ve(ruta.value.trim()); };
   subir.onclick = () => ve(padre);
@@ -205,6 +226,7 @@ async function inicio() {
   await fetch("/v1/sesion", { method: "POST", credentials: "same-origin" });
   const r = await fetch("/v1/agente", { credentials: "same-origin" });
   info = r.ok ? await r.json() : { carpetas: [], error: (await r.json().catch(() => ({}))).error };
+  if (info.web) return aviso(T("Conectado a Velanovus Web: el agente de carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado:"), "velanovus setup");
   const k = (info.carpetas || []).find(c => c.ruta === new URLSearchParams(location.search).get("carpeta"));
   if (!k) return elegir();
   carpeta = k.ruta;   // fija para toda la sesión; otra carpeta = otra sesión ("Cambiar carpeta")

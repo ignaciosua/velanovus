@@ -74,7 +74,11 @@ func agenteHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_, git := exec.LookPath("git")
 		_, bw := exec.LookPath("bwrap")
-		jsonResp(w, 200, map[string]any{"carpetas": c.Carpetas, "git": git == nil, "bwrap": bw == nil, "modos": []string{ModoPlanear, ModoPreguntar, ModoEditar, ModoAuto}})
+		jsonResp(w, 200, map[string]any{"carpetas": c.Carpetas, "git": git == nil, "bwrap": bw == nil, "modos": []string{ModoPlanear, ModoPreguntar, ModoEditar, ModoAuto}, "web": webAPI != ""})
+		return
+	}
+	if webAPI != "" { // tus archivos no salen de la computadora: el agente necesita el modo privado
+		jsonResp(w, 409, map[string]string{"error": "el agente de carpetas solo funciona en modo privado: tus archivos no se mandan a Velanovus Web"})
 		return
 	}
 	var q struct {

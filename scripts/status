@@ -29,7 +29,9 @@ if [[ $chat == true && ($expertos == false || $trab == true) ]]; then state=runn
 printf 'state:    %s (pid %s)\n' "$state" "$RUN_PID"
 printf 'url:      %s\n' "$url"
 printf 'version:  %s\n' "$(field version "$body")"
-printf 'model:    %s\n' "$(sino "$chat")"
+if [[ $(field web "$body") == true ]]; then
+  echo "model:    Velanovus Web (velanovus.com): your messages leave this computer; to go back to private: velanovus setup"
+else printf 'model:    %s (private, on this computer)\n' "$(sino "$chat")"; fi
 if [[ $expertos == false ]]; then echo "experts:  not installed"; else printf 'experts:  %s\n' "$(sino "$trab")"; fi
 printf 'language: %s\nhistory:  %s\nconfig:   %s\nlogs:     %s\n' "$CFG_language" "$CFG_history" "$CONFIG_PATH" "$STATE_DIR"
 if [[ -t 1 || -n ${VELANOVUS_STATUS_UPDATE:-} ]]; then   # only for a person: scripts that read status do not wait for GitHub

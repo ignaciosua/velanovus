@@ -6,11 +6,12 @@
 # $XDG_DATA_HOME/velanovus/pentagi. Velanovus does not use it and it is not part of
 # Velanovus. Use it only against systems you are authorized to test.
 #
-# One of its containers runs as root and controls Docker, which is the same as being root
-# on this computer. Install it only on a machine you can afford to expose to that.
+# One of its containers controls Docker. With the rootless Docker of ./scripts/setup-docker
+# (what the installer sets up) that means your user's rights; with a system Docker it is
+# the same as being root on this computer.
 #
-# Needs Docker and Docker Compose, which you install yourself (this script never uses
-# sudo), at least 4 GB RAM, 20 GB of free disk and internet to download images. It
+# Needs Docker and Docker Compose (./scripts/setup-docker installs them for your user
+# only), at least 4 GB RAM, 20 GB of free disk and internet to download images. It
 # fetches the pinned release v2.3.0 (commit bfe9bf15a5748c71d265cad6c1ef8eab293ce98b)
 # from the official repository.
 #
@@ -20,7 +21,7 @@
 #
 # First run creates .env from .env.example: edit it and set at least one LLM provider
 # key (or your own OpenAI-compatible / Ollama endpoint) before --start. The web
-# interface listens on https://127.0.0.1:8443 by default.
+# interface listens on https://127.0.0.1:8443, or the next free port if that one is taken.
 # Exit codes: 0 ok, 1 failure, 2 invalid usage.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -39,22 +40,27 @@ PDIR="$DATA_HOME/pentagi"
 SRC="$PDIR/src"
 COMMIT=bfe9bf15a5748c71d265cad6c1ef8eab293ce98b
 
+docker_env
 need_docker() {
+  if [[ -x $DATA_HOME/docker/bin/docker ]]; then   # Velanovus's rootless Docker: start it if it is stopped
+    "$VN_ROOT/scripts/setup-docker" --status || "$VN_ROOT/scripts/setup-docker" --start || die "could not start Docker (./scripts/setup-docker --start)" 1
+  fi
   command -v docker >/dev/null ||
-    die "Docker is required and is not installed. Install Docker Engine and the Compose plugin yourself (https://docs.docker.com/engine/install/); Velanovus never uses sudo." 1
+    die "Docker is required: ./scripts/setup-docker installs it for your user only (or install Docker Engine yourself)" 1
   docker compose version >/dev/null 2>&1 ||
     die "the Docker Compose plugin is required (the 'docker compose' command); see https://docs.docker.com/compose/install/" 1
   docker info >/dev/null 2>&1 ||
     die "cannot talk to the Docker daemon: start it and make sure your user can use it (add yourself to the docker group; docker group access is root-equivalent, so only on machines you control)" 1
 }
-compose() {
-  docker compose --env-file "$PDIR/.env" --project-directory "$PDIR" -f "$SRC/docker-compose.yml" "$@"
+compose() { # DOCKER_HOST goes as -H: in the environment, compose would also pass it into PentAGI's container
+  env -u DOCKER_HOST docker ${DOCKER_HOST:+-H "$DOCKER_HOST"} compose --env-file "$PDIR/.env" --project-directory "$PDIR" -f "$SRC/docker-compose.yml" "$@"
 }
 
 need_docker
 if [[ $stop == 1 ]]; then
   [[ -f $SRC/docker-compose.yml && -f $PDIR/.env ]] || die "PentAGI is not installed in $PDIR" 1
   compose down || die "docker compose down failed" 1
+  [[ ! -x $DATA_HOME/docker/bin/docker ]] || "$VN_ROOT/scripts/setup-docker" --stop
   echo "PentAGI stopped (flows and data are kept)."
   exit 0
 fi
@@ -88,6 +94,7 @@ done
 if [[ ! -f $PDIR/.env ]]; then
   # The example uses "latest" images and well-known passwords: pin the first, randomize the second.
   secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+  libre() { local p=$1; while port_in_use "$p"; do p=$((p + 1)); done; echo "$p"; }   # another program may use the default
   scraper=$(secret)
   sed -e "s|^PENTAGI_IMAGE=.*|PENTAGI_IMAGE=vxcontrol/pentagi@sha256:03ff1a782a9b87a90375d898789934687cc9256edf3e87e7748eaaa6b1f49d27|" \
     -e "s|^PGVECTOR_IMAGE=.*|PGVECTOR_IMAGE=vxcontrol/pgvector@sha256:09afd689127bdb42319a133b2ef7cd4318b7ebda58412644975d6eacd2367fb0|" \
@@ -97,6 +104,11 @@ if [[ ! -f $PDIR/.env ]]; then
     -e "s|^NEO4J_PASSWORD=.*|NEO4J_PASSWORD=$(secret)|" \
     -e "s|^LOCAL_SCRAPER_PASSWORD=.*|LOCAL_SCRAPER_PASSWORD=$scraper|" \
     -e "s|^SCRAPER_PRIVATE_URL=.*|SCRAPER_PRIVATE_URL=https://someuser:$scraper@scraper/|" \
+    -e "s|^PENTAGI_LISTEN_PORT=.*|PENTAGI_LISTEN_PORT=$(libre 8443)|" \
+    -e "s|^PGVECTOR_LISTEN_PORT=.*|PGVECTOR_LISTEN_PORT=$(libre 5432)|" \
+    -e "s|^POSTGRES_EXPORTER_LISTEN_PORT=.*|POSTGRES_EXPORTER_LISTEN_PORT=$(libre 9187)|" \
+    -e "s|^SCRAPER_LISTEN_PORT=.*|SCRAPER_LISTEN_PORT=$(libre 9443)|" \
+    -e "s|^PENTAGI_DOCKER_SOCKET=.*|PENTAGI_DOCKER_SOCKET=$([[ -n ${DOCKER_HOST:-} ]] && echo "${DOCKER_HOST#unix://}")|" \
     "$SRC/.env.example" >"$PDIR/.env.new"
   ! grep -qE '^(PENTAGI|PGVECTOR|SCRAPER)_IMAGE=.*:latest|^(COOKIE_SIGNING_SALT=salt|PENTAGI_POSTGRES_PASSWORD=postgres|LOCAL_SCRAPER_PASSWORD=somepass)' "$PDIR/.env.new" ||
     die "could not replace the default passwords or images in $PDIR/.env.new" 1
@@ -106,7 +118,7 @@ fi
 if [[ $start == 0 ]]; then
   echo "PentAGI source is in $SRC"
   echo "Next: edit $PDIR/.env and set at least one LLM provider key (or your own Ollama / OpenAI-compatible endpoint)."
-  echo "Then: ./scripts/setup-pentagi --start   (downloads the Docker images; web UI at https://127.0.0.1:8443)"
+  echo "Then: ./scripts/setup-pentagi --start   (downloads the Docker images; web UI at https://127.0.0.1:$(sed -n 's/^PENTAGI_LISTEN_PORT=//p' "$PDIR/.env" | tail -n1))"
   exit 0
 fi
 compose up -d || die "docker compose up failed (see above)" 1

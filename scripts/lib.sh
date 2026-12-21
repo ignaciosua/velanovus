@@ -77,4 +77,10 @@ running_verified() {
   [[ "$(proc_start "$RUN_PID" || true)" == "$RUN_START" && "$(proc_exe "$RUN_PID" || true)" == "$RUN_EXE" ]]
 }
 
+docker_env() { # Velanovus's rootless Docker (scripts/setup-docker), if installed: its CLI, Compose and socket
+  DOCKER_SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/velanovus-docker.sock"
+  if [[ -x $DATA_HOME/docker/bin/docker ]]; then
+    export PATH="$DATA_HOME/docker/bin:$PATH" DOCKER_HOST="unix://$DOCKER_SOCK" DOCKER_CONFIG="$DATA_HOME/docker/cli"
+  fi
+}
 help_from_header() { sed -n '2,/^$/{s/^# \{0,1\}//p}' "$0"; }
