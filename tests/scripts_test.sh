@@ -58,14 +58,14 @@ if command -v python3 >/dev/null; then
 fi
 check "the installation assistant (simulated computer)" python3 "$ROOT/tests/asistente_test.py"
 # The one-line installer, with a stand-in release served from disk (no network).
-R="$T/release dir" P="$T/release dir/v9.9.9/p/velanovus-v9.9.9-linux-amd64"
+R="$T/release dir" P="$T/release dir/download/v9.9.9/p/velanovus-v9.9.9-linux-amd64"
 mkdir -p "$P/scripts" && cp "$S/get.sh" "$S/velanovus" "$P/scripts/" && printf '#!/bin/sh\necho "assistant $*"\n' >"$P/scripts/install" && chmod +x "$P/scripts/install"
-tar -C "$R/v9.9.9/p" -czf "$R/v9.9.9/velanovus-v9.9.9-linux-amd64.tar.gz" velanovus-v9.9.9-linux-amd64
-echo "$(printf '0%.0s' {1..64})  velanovus-v9.9.9-linux-amd64.tar.gz" >"$R/v9.9.9/SHA256SUMS"
+tar -C "$R/download/v9.9.9/p" -czf "$R/download/v9.9.9/velanovus-v9.9.9-linux-amd64.tar.gz" velanovus-v9.9.9-linux-amd64
+echo "$(printf '0%.0s' {1..64})  velanovus-v9.9.9-linux-amd64.tar.gz" >"$R/download/v9.9.9/SHA256SUMS"
 GH="$T/get home"
 G=(env HOME="$GH" XDG_DATA_HOME= VELANOVUS_RELEASES="file://${R// /%20}" bash "$S/get.sh" --version v9.9.9)
 check "get.sh refuses a download that does not match SHA256SUMS" bash -c "rc=0; ${G[*]@Q} --no-onboard >/dev/null 2>&1 || rc=\$?; test \$rc = 1 && test ! -e '$GH/.local/share/velanovus/app/v9.9.9'"
-(cd "$R/v9.9.9" && sha256sum velanovus-v9.9.9-linux-amd64.tar.gz >SHA256SUMS)
+(cd "$R/download/v9.9.9" && sha256sum velanovus-v9.9.9-linux-amd64.tar.gz >SHA256SUMS)
 check "get.sh installs the release and the velanovus command" bash -c "${G[*]@Q} --no-onboard && '$GH/.local/bin/velanovus' help | grep -q update"
 check "get.sh adds Velanovus to the applications menu" grep -qx "Exec=\"$GH/.local/bin/velanovus\" app" "$GH/.local/share/applications/velanovus.desktop"
 check "get.sh adds ~/.local/bin to PATH in .bashrc once" test "$(grep -c '# velanovus: PATH' "$GH/.bashrc")" = 1

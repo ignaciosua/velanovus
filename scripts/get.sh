@@ -7,6 +7,7 @@
 # computer has none that works, adds the "velanovus" command and opens the guided assistant.
 #
 #   --version vX.Y.Z   that release instead of the newest (or VELANOVUS_VERSION)
+#                      (VELANOVUS_RELEASES: another releases page, with /latest and /download/VERSION/, for tests)
 #   --no-onboard       install the program only; run "velanovus setup" later
 #   --no-modify-path   do not add ~/.local/bin to PATH in ~/.bashrc and ~/.zshrc
 #   --update           (used by "velanovus update") install the newest and keep what you chose
@@ -57,9 +58,10 @@ main() {
   data=${XDG_DATA_HOME:-}; [[ $data == /* ]] || data=$HOME/.local/share
   data=$data/velanovus
   local app=$data/app bin=$HOME/.local/bin tmp=""
+  local rel=${VELANOVUS_RELEASES:-https://github.com/$repo/releases}   # another releases page, for tests; the server's update notice uses the same
   trap 'rm -rf "${tmp:-/nonexistent}"' EXIT
   if [[ -z $ver ]]; then   # the release page redirects to the newest tag; no API, no rate limit
-    ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || die "$(t "no pude conectar con GitHub" "could not reach GitHub")"
+    ver=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$rel/latest") || die "$(t "no pude conectar con GitHub" "could not reach GitHub")"
     ver=${ver##*/}
   fi
   [[ $ver =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "not a version: $ver" 2
@@ -70,7 +72,7 @@ main() {
   if [[ $old == "$ver" && -x $app/$ver/scripts/install ]]; then
     ((update)) && { say "$(t "Velanovus $ver ya es la más nueva" "Velanovus $ver is already the newest")"; return 0; }
   else
-    local f=velanovus-$ver-linux-amd64.tar.gz base=${VELANOVUS_RELEASES:-https://github.com/$repo/releases/download}
+    local f=velanovus-$ver-linux-amd64.tar.gz base=$rel/download
     tmp=$(mktemp -d "$app/.get.XXXXXX")
     say "$(t "Descargando Velanovus $ver" "Downloading Velanovus $ver")"
     curl -fL --progress-bar -o "$tmp/$f" "$base/$ver/$f" || die "$(t "falló la descarga" "download failed"): $base/$ver/$f"

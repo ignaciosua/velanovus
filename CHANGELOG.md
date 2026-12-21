@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.1
+
+- `get.sh` and the new-version notice read `VELANOVUS_RELEASES` the same way (the releases page,
+  with `/latest` and `/download/VERSION/`), so updates can be tested from another releases page. Tested
+  end to end: the notice in the browser and in `velanovus status`, *Update*, and the page reloading on
+  the new version. / `get.sh` y el aviso de versión entienden igual `VELANOVUS_RELEASES`; probado
+  el botón *Actualizar* de punta a punta.
+
 ## v0.3.0
 
 Folder agent and desktop app. / Agente en carpetas y app de escritorio.
