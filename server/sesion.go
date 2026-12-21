@@ -82,6 +82,10 @@ func conSesion(h http.Handler) http.Handler {
 // POST /v1/sesion: devuelve la sesion valida que ya trae, o una nueva
 func sesion(w http.ResponseWriter, r *http.Request) {
 	t := token(r)
+	if desdeLAN(r) { // el celular en casa entra con la llave de su aparato (lan.go); la de la sesión no sale de la computadora
+		jsonResp(w, 200, map[string]any{"id": verifica(t), "publico": true})
+		return
+	}
 	if verifica(t) == "" || !strings.Contains(t, ".") {
 		b := make([]byte, 8)
 		rand.Read(b)

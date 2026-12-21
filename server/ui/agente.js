@@ -21,6 +21,9 @@ const EN = {
   "Rehecho.": "Redone.", "Detenido.": "Stopped.", "Sin git, el agente solo puede leer:": "Without git, the agent can only read:",
   "Sin bubblewrap, el agente no ejecuta comandos:": "Without bubblewrap, the agent does not run commands:",
   "Conectado a Velanovus Web: el agente de carpetas solo funciona en modo privado, porque tus archivos no se mandan a velanovus.com. Para volver a privado:": "Connected to Velanovus Web: the folder agent only works in private mode, because your files are not sent to velanovus.com. To go back to private:",
+  "Resumí lo anterior de esta conversación para no llenar la memoria del modelo.": "I summarized the earlier part of this conversation so the model's memory does not fill up.",
+  "Uso las instrucciones de AGENTS.md de esta carpeta.": "Using the instructions in this folder's AGENTS.md.",
+  "Conversaciones recientes en esta carpeta:": "Recent conversations in this folder:",
   "Tema: automático (como el sistema)": "Theme: automatic (system)", "Tema claro": "Light theme", "Tema oscuro": "Dark theme", "Cambiar tema": "Change theme",
 };
 const T = s => LANG === "es" ? s : (EN[s] || s);
@@ -41,11 +44,10 @@ document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = T(e.dataset.
 
 const AYUDA = { planear: "Planear: lee y propone, no cambia nada", preguntar: "Preguntar: pide permiso antes de cada cambio y comando",
   editar: "Editar: cambia archivos solo; pregunta los comandos", auto: "Auto: cambia y ejecuta solo, en la caja sin internet" };
-const ICONO = { listar: "📂", leer: "📄", buscar: "🔎", escribir: "✏️", editar: "✏️", mover: "↪️", borrar: "🗑️", ejecutar: "▶️" };
-let info = null, hist = [], corriendo = null, carpeta = "";
-const clave = () => "agente:" + carpeta;
+const ICONO = { listar: "📂", leer: "📄", buscar: "🔎", escribir: "✏️", editar: "✏️", mover: "↪️", borrar: "🗑️", ejecutar: "▶️", recordar: "🧠", habilidad: "📘" };
+let info = null, hist = [], corriendo = null, carpeta = "", sesion = new URLSearchParams(location.search).get("sesion") || "";
 const corto = r => r.replace(/^\/home\/[^/]+/, "~");
-const guarda = () => sessionStorage.setItem(clave(), JSON.stringify(hist));
+const marcaSesion = () => { const u = new URL(location); sesion ? u.searchParams.set("sesion", sesion) : u.searchParams.delete("sesion"); history.replaceState(null, "", u); };
 
 async function post(url, cuerpo, señal) {
   return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), signal: señal, credentials: "same-origin" });
@@ -75,7 +77,7 @@ function que(p) {
   if (p.herramienta === "ejecutar") return "$ " + (a.comando || "") + (a.red ? "  (internet)" : "");
   if (p.herramienta === "mover") return `${a.de || ""} → ${a.a || ""}`;
   if (p.herramienta === "buscar") return `/${a.patron || ""}/ ${a.ruta || ""}`;
-  return a.ruta || ".";
+  return a.ruta || a.nota || a.nombre || ".";
 }
 
 const pasos = {};   // id -> caja del paso, para actualizarla cuando cambia de estado
@@ -127,7 +129,7 @@ async function envia() {
   $("#enviar").hidden = true; $("#detener").hidden = false;
   const espera = pinta(el("div", "bot", T("trabajando…")));
   try {
-    const r = await post("/v1/agente", { carpeta: carpeta, modo: $("#modo").value, mensajes: hist }, ctl.signal);
+    const r = await post("/v1/agente", { carpeta: carpeta, modo: $("#modo").value, sesion: sesion, mensajes: hist }, ctl.signal);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
     const lee = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {
@@ -141,8 +143,10 @@ async function envia() {
         const d = JSON.parse(dato);
         if (ev === "paso") { espera.remove(); paso(d); }
         else if (ev === "texto") { espera.remove(); pinta(conCodigo(d.texto)); }
+        else if (ev === "compactado") pinta(el("div", "mu", "🗜️ " + T(d.texto)));
+        else if (ev === "contexto") pinta(el("div", "mu", "📄 " + T("Uso las instrucciones de AGENTS.md de esta carpeta.")));
         else if (ev === "error") { espera.remove(); pinta(el("div", "bot err", d.error)); }
-        else if (ev === "fin" && Array.isArray(d.mensajes)) { hist = d.mensajes; guarda(); }
+        else if (ev === "fin" && Array.isArray(d.mensajes)) { hist = d.mensajes; sesion = d.sesion || sesion; marcaSesion(); }
       }
     }
   } catch (e) {
@@ -153,10 +157,24 @@ async function envia() {
   }
 }
 
-function restaura() {   // lo dicho en esta pestaña (los pasos ya no se pueden aprobar)
-  $("#conv").replaceChildren();
-  hist = JSON.parse(sessionStorage.getItem(clave()) || "[]");
-  for (const m of hist) if ((m.role === "user" || m.role === "assistant") && m.content) pinta(m.role === "user" ? el("div", "yo", m.content) : conCodigo(m.content));
+async function restaura() {   // la conversación guardada de ?sesion= (los pasos ya no se pueden aprobar), o las recientes para seguir una
+  $("#conv").replaceChildren(); hist = [];
+  const base = "/v1/agente/sesiones?carpeta=" + encodeURIComponent(carpeta);
+  if (sesion) {
+    const r = await fetch(base + "&id=" + sesion, { credentials: "same-origin" });
+    if (r.ok) hist = (await r.json()).mensajes || []; else { sesion = ""; marcaSesion(); }
+    for (const m of hist) if ((m.role === "user" || m.role === "assistant") && m.content) pinta(m.role === "user" ? el("div", "yo", m.content.split("\n\n[Resumen de la conversación anterior")[0]) : conCodigo(m.content));
+    return;
+  }
+  const r = await fetch(base, { credentials: "same-origin" });
+  const ls = r.ok ? ((await r.json()).sesiones || []).slice(0, 5) : [];
+  if (!ls.length) return;
+  const caja = el("div", "recientes"); caja.append(el("div", "mu", T("Conversaciones recientes en esta carpeta:")));
+  for (const x of ls) {
+    const a = el("a", "", x.titulo || "…"); a.href = "?carpeta=" + encodeURIComponent(carpeta) + "&sesion=" + x.id;
+    const fila = el("div", "fila"); fila.append(a, el("span", "mu", " · " + new Date(x.actualizada).toLocaleString())); caja.append(fila);
+  }
+  $("#conv").append(caja);
 }
 
 async function jsonDe(r) { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; }
@@ -244,6 +262,6 @@ async function inicio() {
 
 $("#enviar").onclick = envia;
 $("#detener").onclick = () => corriendo && corriendo.abort();
-$("#nueva").onclick = () => { if (corriendo) return; sessionStorage.removeItem(clave()); hist = []; restaura(); };
+$("#nueva").onclick = () => { if (corriendo) return; sesion = ""; marcaSesion(); restaura(); };
 $("#texto").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); envia(); } });
 inicio();

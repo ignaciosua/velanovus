@@ -47,6 +47,7 @@ type Config struct {
 	UpdateCheck       bool   `json:"update_check"` // twice a day, ask GitHub for the newest release (actualizacion.go)
 	WebAPI            string `json:"web_api"`      // "" = private (default); else the chat goes to Velanovus Web's public API (web.go)
 	WebKeyFile        string `json:"web_key_file"` // the vn-… key for web_api
+	LanListen         string `json:"lan_listen"`   // "" = off (default); "0.0.0.0:8091" = paired phones at home, over HTTPS (lan.go)
 }
 
 func defaultConfig() Config {
@@ -298,6 +299,14 @@ func (c Config) validate() error {
 	}
 	if mp == lp {
 		return bad("model_url", "port must differ from listen")
+	}
+	if c.LanListen != "" {
+		h, p, err := net.SplitHostPort(c.LanListen)
+		ip, n := net.ParseIP(h), 0
+		fmt.Sscan(p, &n)
+		if err != nil || ip == nil || !ip.IsUnspecified() && !ip.IsPrivate() || n < 1 || n > 65535 || n == lp || n == mp {
+			return bad("lan_listen", `must be "" (off) or 0.0.0.0:<port> (or a home network IP), with its own port`)
+		}
 	}
 	if c.Context < 8192 || c.Context > 1<<20 {
 		return bad("context", "must be between 8192 and 1048576 (tokens per conversation)")

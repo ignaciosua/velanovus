@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.5.0
+
+- The folder agent keeps its conversations: reloading the page brings them back, *New conversation*
+  lists the recent ones, and `velanovus -c` continues the last one in the terminal. / El agente guarda
+  sus conversaciones y se pueden retomar.
+- The agent reads the folder's `AGENTS.md` and follows it. / El agente lee `AGENTS.md`.
+- The agent uses your memory when it is on, and offers to remember things you tell it (always asking
+  first). The terminal keeps its memory between runs: `/memoria`. / El agente usa tu memoria y pide
+  permiso para recordar.
+- From your phone at home: `velanovus setup --lan` (off by default) listens on your home network over
+  HTTPS; pair the phone with a code from *Your data → Use from your phone*. Each device gets its own
+  key that you can remove; the folder agent stays on the computer. / Desde el celular en casa, con
+  código y HTTPS.
+- Scheduled tasks: write «cada mañana a las 7 resume las noticias» (or «every evening at 9 …») in the
+  chat and Velanovus does it every day at that time, in a new conversation, with a desktop notification.
+  *Scheduled* lists and deletes them. / Tareas programadas desde el chat.
+- Skills: `SKILL.md` folders (the Agent Skills format) in `~/.config/velanovus/skills/` or the project's
+  `.agents/skills/`; the agent loads one when the task needs it. / Habilidades en formato SKILL.md.
+- Long tasks no longer stop when the model's memory fills: old command outputs are shortened and the
+  earlier part is summarized, with a note. / Las tareas largas se resumen en vez de llenar la memoria.
+
 ## v0.4.1
 
 - `velanovus` alone in a terminal opens the folder agent in the current folder, like other coding agents;

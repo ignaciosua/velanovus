@@ -17,6 +17,8 @@
 #   --mmproj PATH             vision projector (.gguf) that matches --model: the model then
 #                             sees attached images (docs/models.md); --no-mmproj removes it
 #   --listen ADDR             web address (default 127.0.0.1:8090)
+#   --lan [ADDR]              also listen on your home network, over HTTPS, for paired phones only
+#                             (default 0.0.0.0:8091; docs/privacy.md); --no-lan turns it off (default)
 #   --data-dir PATH           where conversations are stored
 #   --history | --no-history  keep conversations on disk (default) or only in memory
 #   --context N               tokens each conversation can use (default 12288)
@@ -77,6 +79,8 @@ while [[ $# -gt 0 ]]; do
     --web) need_arg "$@"; opt[web_api]=${VELANOVUS_WEB:-https://velanovus.com}/api/v1 opt[web_key_file]=$2 manage=false; shift ;;
     --private) opt[web_api]="" opt[web_key_file]="" manage=true ;;
     --listen) need_arg "$@"; opt[listen]=$2; shift ;;
+    --lan) if [[ ${2:-} == *:* ]]; then opt[lan_listen]=$2; shift; else opt[lan_listen]=0.0.0.0:8091; fi ;;
+    --no-lan) opt[lan_listen]="" ;;
     --data-dir) need_arg "$@"; opt[data_dir]=$2; shift ;;
     --history) opt[history]=true ;;
     --no-history) opt[history]=false ;;

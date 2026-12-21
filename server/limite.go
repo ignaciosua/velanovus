@@ -16,7 +16,7 @@ var limitePorMinuto = map[string]int{
 	"POST /v1/diseno": 6, "POST /v1/fotos": 10, "POST /v1/sprites": 15, "POST /v1/modelos": 15, // diseno abre Chromium; fotos/sprites/modelos consumen GPU o disco
 	"POST /v1/demo": 10, "POST /v1/sonidos": 15, "POST /v1/reporte": 10, "POST /v1/notas": 30, "POST /v1/memoria": 30, // escrituras en disco, LLM o audio
 	"DELETE /v1/mis-datos": 3, "GET /v1/mis-datos": 6, // borrado reescribe registros/*.jsonl con candado global; exportacion lee toda la sesion
-	"POST /v1/sesion/canjea": 5, "POST /v1/sesion/codigo": 6, // codigos de otro dispositivo: sin fuerza bruta (dispositivo.go)
+	"POST /v1/sesion/canjea": 5, "POST /v1/sesion/codigo": 6, "POST /v1/lan/empareja": 5, // codigos de otro dispositivo: sin fuerza bruta (dispositivo.go, lan.go)
 	"POST /v1/calificacion": 60, "POST /v1/error_cliente": 30,
 	"POST /v1/llave": 5, "POST /api/v1/chat/completions": 20, // la API publica ademas tiene cuota por llave (api_publica.go)
 	"POST /v1/voz": 240, // el dictado transcribe ~2 veces por segundo mientras se habla

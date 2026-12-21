@@ -1,7 +1,7 @@
 """velanovus agente: el agente en carpetas desde la terminal. Habla con el servidor local
 igual que la página agente.html: mismos modos, mismas preguntas antes de cambiar, mismo deshacer.
 Solo biblioteca estándar."""
-import argparse, http.cookiejar, json, os, re, sys, urllib.error, urllib.request
+import argparse, http.cookiejar, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 ES = not os.environ.get("LANG", "").lower().startswith("en")
 MODOS = ["planear", "preguntar", "editar", "auto"]
@@ -28,11 +28,26 @@ class Cliente:
         self.url = url.rstrip("/")
         self.op = urllib.request.build_opener(urllib.request.ProxyHandler({}),
                                               urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.token = ""
+
+    def entra(self):   # la misma identidad en cada uso de la terminal, para que su memoria siga (como la cookie de la página)
+        f = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "velanovus", "agente-cliente")
+        try:
+            with open(f) as x:
+                self.token = x.read().strip()
+        except OSError:
+            pass
+        nuevo = self.json("/v1/sesion", {})["cliente"]
+        if nuevo != self.token:
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as x:
+                x.write(nuevo)
+            self.token = nuevo
 
     def pide(self, ruta, dato=None, timeout=30):
         r = urllib.request.Request(self.url + ruta, method="POST" if dato is not None else "GET",
                                    data=None if dato is None else json.dumps(dato).encode(),
-                                   headers={"Content-Type": "application/json"})
+                                   headers={"Content-Type": "application/json", **({"X-Cliente": self.token} if self.token else {})})
         return self.op.open(r, timeout=timeout)
 
     def json(self, ruta, dato=None):
@@ -67,12 +82,13 @@ def eventos(resp):
 # --- pasos ---
 
 ICONO = {"listar": "📂", "leer": "📄", "buscar": "🔎", "escribir": "✏️", "editar": "✏️",
-         "mover": "↪️", "borrar": "🗑️", "ejecutar": "▶️"}
+         "mover": "↪️", "borrar": "🗑️", "ejecutar": "▶️",
+         "recordar": "🧠", "habilidad": "📘"}
 
 
 def resumen(p):
     a = p.get("args") or {}
-    obj = a.get("ruta") or a.get("comando") or a.get("patron") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
+    obj = a.get("ruta") or a.get("comando") or a.get("patron") or a.get("nota") or a.get("nombre") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
     return f"{ICONO.get(p['herramienta'], '•')} {p['herramienta']} {obj}".rstrip()
 
 
@@ -91,10 +107,10 @@ def pregunta(p, leer=input):
             return {"id": p["id"], "aprobado": r != "r", "siempre": r == "s"}
 
 
-def turno(cli, carpeta, modo, mensajes, puntos, leer=input):
+def turno(cli, carpeta, modo, mensajes, puntos, leer=input, estado=None):
     """Un turno: manda la conversación, muestra pasos y responde las preguntas. Devuelve la conversación nueva."""
     try:
-        resp = cli.pide("/v1/agente", {"carpeta": carpeta, "modo": modo, "mensajes": mensajes}, timeout=None)
+        resp = cli.pide("/v1/agente", {"carpeta": carpeta, "modo": modo, "mensajes": mensajes, "sesion": (estado or {}).get("sesion", "")}, timeout=None)
     except urllib.error.HTTPError as e:
         print(color("31", "error: " + error_de(e)))
         return mensajes
@@ -116,19 +132,25 @@ def turno(cli, carpeta, modo, mensajes, puntos, leer=input):
                 else:
                     print(color("31", f"  {resumen(d)}: " + {"negado": t("no permitido", "not allowed"),
                                                              "rechazado": t("rechazado", "rejected")}.get(est, est)))
+            elif nombre == "contexto":
+                print(color("2", t("📄 Uso las instrucciones de AGENTS.md de esta carpeta.", "📄 Using the instructions in this folder's AGENTS.md.")))
+            elif nombre == "compactado":
+                print(color("2", "🗜️ " + t(d["texto"], "I summarized the earlier part of this conversation so the model's memory does not fill up.")))
             elif nombre == "texto":
                 print("\n" + formato(d["texto"]) + "\n")
             elif nombre == "error":
                 print(color("31", "error: " + d["error"]))
             elif nombre == "fin":
                 final = d.get("mensajes") or mensajes
+                if estado is not None:
+                    estado["sesion"] = d.get("sesion", "")
     return final
 
 
 AYUDA = t("/modo MODO  cambia el modo (planear, preguntar, editar, auto)\n/deshacer   deshace el último cambio\n"
-          "/nueva      empieza otra conversación\n/salir      termina (también Ctrl+D)",
+          "/nueva      empieza otra conversación (velanovus -c retoma la última)\n/memoria    lo que Velanovus recuerda de ti (/memoria on|off)\n/salir      termina (también Ctrl+D)",
           "/modo MODE  change the mode (planear, preguntar, editar, auto)\n/deshacer   undo the last change\n"
-          "/nueva      start a new conversation\n/salir      quit (also Ctrl+D)")
+          "/nueva      start a new conversation (velanovus -c resumes the last one)\n/memoria    what Velanovus remembers about you (/memoria on|off)\n/salir      quit (also Ctrl+D)")
 
 
 def main(argv=None, leer=input):
@@ -136,6 +158,7 @@ def main(argv=None, leer=input):
         "El agente en carpetas desde la terminal.", "The folder agent from the terminal."))
     ap.add_argument("carpeta", nargs="?", default=".")
     ap.add_argument("--modo", choices=MODOS)
+    ap.add_argument("-c", "--continuar", action="store_true", help=t("retoma la última conversación de esta carpeta", "resume the last conversation in this folder"))
     ap.add_argument("--url", required=True)
     a = ap.parse_args(argv)
 
@@ -147,7 +170,7 @@ def main(argv=None, leer=input):
                            f"The agent works inside a project folder, not in {real}. Go into one: cd ~/my-project && velanovus"))
     cli = Cliente(a.url)
     try:
-        cli.json("/v1/sesion", {})
+        cli.entra()
     except urllib.error.URLError:
         raise SystemExit(t("Velanovus no está corriendo: velanovus start", "Velanovus is not running: velanovus start"))
     info = cli.json("/v1/agente")
@@ -167,7 +190,18 @@ def main(argv=None, leer=input):
                 "warning: git is missing, so the agent cannot make changes (sudo apt install git)"))
     modo = a.modo or k.get("modo") or "preguntar"
     print(color("1", f"Velanovus · {k['ruta']} · {t('modo', 'mode')} {modo}") + color("2", "   /ayuda"))
-    mensajes, puntos = [], []
+    mensajes, puntos, estado = [], [], {"sesion": ""}
+    if a.continuar:
+        base = "/v1/agente/sesiones?carpeta=" + urllib.parse.quote(k["ruta"])
+        ls = cli.json(base).get("sesiones") or []
+        if not ls:
+            print(t("No hay conversaciones guardadas en esta carpeta: empiezo una nueva.", "No saved conversations in this folder: starting a new one."))
+        else:
+            estado["sesion"], mensajes = ls[0]["id"], cli.json(base + "&id=" + ls[0]["id"]).get("mensajes") or []
+            print(color("2", t("Continúo: ", "Resuming: ") + ls[0]["titulo"]))
+            ultimo = next((m["content"] for m in reversed(mensajes) if m.get("role") == "assistant" and m.get("content")), "")
+            if ultimo:
+                print(formato(ultimo) + "\n")
     while True:
         try:
             linea = leer("› ").strip()
@@ -184,8 +218,14 @@ def main(argv=None, leer=input):
         if linea in ("/ayuda", "/help"):
             print(AYUDA)
         elif linea == "/nueva":
-            mensajes, puntos = [], []
+            mensajes, puntos, estado["sesion"] = [], [], ""
             print(t("conversación nueva", "new conversation"))
+        elif linea.split()[0] == "/memoria":
+            arg = linea[8:].strip()
+            m = cli.json("/v1/memoria", {"activa": arg in ("on", "si", "sí")} if arg in ("on", "off", "si", "sí", "no") else None)
+            print(t("memoria ", "memory ") + ("on" if m["activa"] else "off") + f" · {len(m['notas'])} " + t("notas", "notes"))
+            for n in m["notas"][-10:]:
+                print(color("2", "  - " + n["texto"]))
         elif linea.startswith("/modo"):
             m = linea[5:].strip()
             if m in MODOS:
@@ -203,7 +243,7 @@ def main(argv=None, leer=input):
             print(AYUDA)
         else:
             try:
-                mensajes = turno(cli, k["ruta"], modo, mensajes + [{"role": "user", "content": linea}], puntos, leer)
+                mensajes = turno(cli, k["ruta"], modo, mensajes + [{"role": "user", "content": linea}], puntos, leer, estado)
             except KeyboardInterrupt:
                 print(color("2", t("\n(detenido)", "\n(stopped)")))
 

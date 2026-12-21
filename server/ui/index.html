@@ -27,7 +27,7 @@
   <nav id="convs"></nav>
   <div id="gpu" class="mu tecnico"></div>
   <div id="legal" class="mu"><a href="/privacidad.html" target="_blank">Aviso de privacidad</a></div>
-  <div id="vistas"><button class="instalar" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg> <span>Instalar app</span></button><button data-hoja="h-expertos">Qué puedo hacer</button><button data-hoja="h-estado" class="tecnico">Estado</button><button data-hoja="h-notas">Notas</button><button data-hoja="h-memoria">Memoria</button><button data-hoja="h-datos">Tus datos</button><button id="tema" aria-label="Tema: automático (como el sistema)" title="Tema: automático, claro u oscuro">🌗</button><button id="idioma">EN</button></div>
+  <div id="vistas"><button class="instalar" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg> <span>Instalar app</span></button><button data-hoja="h-expertos">Qué puedo hacer</button><button data-hoja="h-estado" class="tecnico">Estado</button><button data-hoja="h-notas">Notas</button><button data-hoja="h-memoria">Memoria</button><button data-hoja="h-prog" class="tecnico">Programadas</button><button data-hoja="h-datos">Tus datos</button><button id="tema" aria-label="Tema: automático (como el sistema)" title="Tema: automático, claro u oscuro">🌗</button><button id="idioma">EN</button></div>
 </aside>
 
 <main id="centro">
@@ -74,6 +74,9 @@
   <p class="mu">Para ver estas conversaciones en tu celular u otra computadora: crea un código y escríbelo allá (o abre el enlace). Vale 10 minutos y una sola vez.</p>
   <p><button class="accion" id="pcodigo">Crear código</button></p>
   <div id="pcod" hidden><p>Código: <b id="pcodv" class="codigo"></b></p><p><a id="pcodlink" target="_blank" rel="noopener"></a> <button class="accion" id="pcodcopia">Copiar enlace</button></p></div>
+  <div id="plan" hidden><h3>Usar desde el celular</h3>
+  <p class="mu">Con el celular en la misma red de tu casa, abre <b id="planurl"></b>, o el enlace del código. La primera vez avisará que el certificado no es de confianza: es el de esta computadora; revisa que su huella SHA-256 empiece con <b id="planhuella" class="codigo"></b> y continúa. Luego escribe el código. Desde el celular no se puede usar el agente en carpetas.</p>
+  <ul id="planap"></ul></div>
   <p><label for="pcanje">¿Tienes un código de tu otro dispositivo?</label> <input id="pcanje" autocomplete="off" autocapitalize="characters" maxlength="12" size="10"> <button class="accion" id="pusa">Usar código</button></p>
   <h3>API para programadores</h3>
   <p class="mu">Usa Velanovus desde tus programas con el formato de OpenAI. Gratis, con cuotas: 1,000 pedidos al día, 6 por minuto, uno a la vez. <a href="/api.html" target="_blank">Cómo usarla</a></p>
@@ -90,6 +93,9 @@
     <div id="nlista"></div></div>
   <div id="neditor" hidden><h3 id="nvertit" hidden></h3><div id="nver" class="txt" hidden></div><input id="ntitulo" placeholder="Título" aria-label="Título de la nota"><textarea id="ntexto" rows="12" placeholder="Escribe aquí" aria-label="Texto de la nota"></textarea>
     <div class="acciones-doc"><button class="accion" id="neditar">Editar</button><button class="accion" id="nguarda">Guardar</button><button class="accion" id="ncancela">Volver</button><button class="accion" id="npregunta">Preguntar al chat</button><button class="accion" id="nborra">Borrar</button></div></div></div></div>
+<div class="hoja" id="h-prog"><div role="dialog" aria-modal="true" aria-labelledby="t-prog"><h2 id="t-prog">Programadas <button data-cierra aria-label="Cerrar">×</button></h2>
+  <p class="mu">Escribe en el chat algo como «cada mañana a las 7 resume las noticias». A esa hora Velanovus lo hace en una conversación nueva y te avisa. Corre solo si esta computadora está prendida; si estaba apagada, lo hace al prenderla ese día.</p>
+  <ul id="plist"></ul></div></div>
 <div class="hoja" id="h-memoria"><div role="dialog" aria-modal="true" aria-labelledby="t-memoria"><h2 id="t-memoria">Memoria <button data-cierra aria-label="Cerrar">×</button></h2>
   <p class="mu">Lo que el chat recuerda de ti entre conversaciones. Lo anota solo cuando dejas una conversación unos minutos; solo tú lo ves. Una conversación nueva empieza con esto en mente.</p>
   <label><input type="checkbox" id="mactiva"> Recordar entre conversaciones</label>
@@ -1163,6 +1169,11 @@ async function enviar(o = {}) { movioVista = false;
     if (!txt) { d.appendChild(el("div", "burbuja txt", LANG === "en" ? "There's no answer to save yet. Write «note: …» with what you want to save." : "Todavía no hay una respuesta que guardar. Escribe «anota: …» con lo que quieres guardar.")); return; }
     const ok = await guardaNota(txt, on.texto == null ? preguntaDe(d) : ""); d.appendChild(el("div", "burbuja txt", LANG === "en" ? (ok ? "📌 Done, it's in your notes." : "Couldn't save the note.") : ok ? "📌 Listo, quedó en tus notas." : "No se pudo guardar la nota."));
     if (ok) { const b = el("button", "accion", "Ver mis notas"); b.onclick = () => $('[data-hoja="h-notas"]').click(); d.appendChild(b); } abajo(); return; }
+  if (!fs.length && !o.voz && /^\s*(cada|todos los|todas las|every)\s/i.test(t)) {   // «cada mañana a las 7 …»: el servidor dice si es una tarea programada (422 = no, va al chat)
+    const p = await programadas("POST", "", { texto: t, idioma: LANG });
+    if (p.codigo && p.codigo !== 422 && p.codigo !== 404) { if (!o.texto) $("#txt").value = ""; $(".vacio")?.remove(); msgUsuario(t); const d = msgBot();
+      d.appendChild(el("div", "burbuja txt", p.programada ? (LANG === "en" ? `⏰ Done: every day at ${p.programada.hora} I'll do «${p.programada.pedido}» and let you know.` : `⏰ Listo: cada día a las ${p.programada.hora} haré «${p.programada.pedido}» y te aviso.`) : (p.error || "No se pudo programar.")));
+      const b = el("button", "accion", "Ver programadas"); b.onclick = () => $('[data-hoja="h-prog"]').click(); d.appendChild(b); abajo(); return; } }
   if (!o.texto) $("#txt").value = ""; if (!o.archivos) { sel = []; subir = []; } pintaChips(); auto();
  
   $(".vacio")?.remove(); document.querySelectorAll("#log .siguientes").forEach(x => x.remove());
@@ -1477,7 +1488,7 @@ function ponTema(t) {
 ponTema(localStorage.tema || "auto");
 $("#tema").onclick = () => { const t = { auto: "claro", claro: "oscuro", oscuro: "auto" }[localStorage.tema || "auto"]; ponTema(t); aviso("Tema " + TEMAS[t][1]); };
 function cierraHojas() { $$(".hoja.on").forEach(h => { h.classList.remove("on"); h.desde?.focus(); }); }
-$$("[data-hoja]").forEach(b => b.onclick = () => { const h = $("#" + b.dataset.hoja); h.classList.add("on"); h.desde = b; h.querySelector("[data-cierra]").focus(); if (b.dataset.hoja === "h-expertos") expertos(); else if (b.dataset.hoja === "h-memoria") memoria(); else if (b.dataset.hoja === "h-notas") { cierraEditor(); notas(); } else if (b.dataset.hoja === "h-datos") { datos(); llave("GET"); } else estado(); });
+$$("[data-hoja]").forEach(b => b.onclick = () => { const h = $("#" + b.dataset.hoja); h.classList.add("on"); h.desde = b; h.querySelector("[data-cierra]").focus(); if (b.dataset.hoja === "h-expertos") expertos(); else if (b.dataset.hoja === "h-memoria") memoria(); else if (b.dataset.hoja === "h-prog") programadas(); else if (b.dataset.hoja === "h-notas") { cierraEditor(); notas(); } else if (b.dataset.hoja === "h-datos") { datos(); llave("GET"); lan(); } else estado(); });
 $$("[data-cierra]").forEach(b => b.onclick = cierraHojas);
 $$(".hoja").forEach(h => h.onclick = e => { if (e.target === h) cierraHojas(); });
 document.addEventListener("keydown", e => {   // con una hoja abierta (dialogo modal), Tab no sale de ella
@@ -1536,6 +1547,15 @@ async function memoria(metodo = "GET", ruta = "", cuerpo) {   // GET /v1/memoria
   m.notas.forEach(n => { const li = el("li", "nota", n.texto + " "); li.appendChild(el("span", "mu", n.t + " "));
     const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Olvidar esta nota"; b.onclick = () => memoria("DELETE", "/" + n.n); li.appendChild(b); L.appendChild(li); });
   const D = $("#mdesp"); D.innerHTML = ""; (m.despertar || []).forEach(x => D.appendChild(el("li", "", x)));
+}
+async function programadas(metodo = "GET", ruta = "", cuerpo) {   // GET /v1/programadas; DELETE una (api/programadas.go)
+  const r = await fetch("/v1/programadas" + ruta, { method: metodo, headers: { ...H, "Content-Type": "application/json" }, body: cuerpo && JSON.stringify(cuerpo) }).catch(() => null);
+  const m = r && await r.json().catch(() => null); if (metodo === "POST") return { codigo: r ? r.status : 0, ...m };
+  const L = $("#plist"); L.innerHTML = ""; if (!m || !m.programadas) return aviso("No se pudieron leer las tareas programadas");
+  if (!m.programadas.length) L.appendChild(el("li", "mu", "No hay tareas programadas."));
+  m.programadas.forEach(p => { const li = el("li", "nota", `${LANG === "en" ? "Every day at" : "Cada día a las"} ${p.hora}: ${p.pedido} `);
+    if (p.conversacion) { const a = el("button", "ico", "↗"); a.title = a.ariaLabel = "Ver la última"; a.onclick = () => { cierraHojas(); abre(p.conversacion); }; li.appendChild(a); }
+    const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Borrar esta tarea"; b.onclick = () => programadas("DELETE", "/" + p.id); li.appendChild(b); L.appendChild(li); });
 }
 const notasOn = () => localStorage.notas === "1";
 function botonNotas() { const b = $("#notas-on"); b.classList.toggle("on", notasOn()); b.setAttribute("aria-pressed", String(notasOn())); $("#nusar").checked = notasOn(); }
@@ -1644,8 +1664,15 @@ async function datos(cuerpo) {   // GET|POST /v1/privacidad
 $("#pescolar").onchange = () => datos({ escolar: $("#pescolar").checked }).then(() => { aviso($("#pescolar").checked ? "Modo escolar encendido" : "Modo escolar apagado"); EV($("#pescolar").checked ? "escolar_on" : "escolar_off"); });
 $("#pcodigo").onclick = async () => {
   const r = await fetch("/v1/sesion/codigo", { method: "POST", headers: H }).then(r => r.ok ? r.json() : null).catch(() => null); if (!r) return aviso(t("No se pudo crear el código"));
-  const u = location.origin + "/?s=" + r.codigo, a = $("#pcodlink"); $("#pcodv").textContent = r.codigo.slice(0, 4) + "-" + r.codigo.slice(4); a.href = a.textContent = u; $("#pcod").hidden = false;
+  const u = lanURL ? lanURL + "/emparejar#" + r.codigo : location.origin + "/?s=" + r.codigo, a = $("#pcodlink"); $("#pcodv").textContent = r.codigo.slice(0, 4) + "-" + r.codigo.slice(4); a.href = a.textContent = u; $("#pcod").hidden = false;
   $("#pcodcopia").onclick = () => navigator.clipboard.writeText(u).then(() => aviso("Enlace copiado")); };
+let lanURL = "";
+async function lan(metodo = "GET", ruta = "") {   // desde el celular en casa (api/lan.go): a dónde entrar y los aparatos emparejados
+  const r = await fetch("/v1/lan" + ruta, { method: metodo, headers: H }).then(r => r.ok ? r.json() : null).catch(() => null);
+  $("#plan").hidden = !(r && r.activo); if (!r || !r.activo) return; lanURL = r.urls[0] || ""; $("#planurl").textContent = r.urls.join("  ·  "); $("#planhuella").textContent = r.huella;
+  const L = $("#planap"); L.innerHTML = ""; r.aparatos.forEach(a => { const li = el("li", "nota", `${a.Nombre} · ${a.Creado} `);
+    const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Quitar este aparato"; b.onclick = () => lan("DELETE", "/" + a.ID); li.appendChild(b); L.appendChild(li); });
+}
 function pintaLlave(r) {
   if (!r) return aviso(t("No se pudo leer tu llave")); const k = r.llave || "";
   $("#pllv").hidden = $("#prevoca").hidden = !k; $("#pllavev").textContent = k; $("#pllave").textContent = t(k ? "Crear otra llave" : "Crear llave"); }

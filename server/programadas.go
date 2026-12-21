@@ -1,0 +1,236 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Tareas programadas: "cada mañana a las 7 resume las noticias". A esa hora el pedido corre como un mensaje normal del chat
+// (con sus expertos, como el de internet) en una conversación nueva, y avisa con una notificación del sistema.
+// ponytail: solo diario a una hora; "cada lunes" o "cada hora" cuando alguien lo pida.
+
+type programada struct {
+	ID           string `json:"id"`
+	Pedido       string `json:"pedido"`
+	Hora         string `json:"hora"`             // "07:00", hora de esta computadora
+	Idioma       string `json:"idioma,omitempty"` // el de la página al programarla
+	Ultima       string `json:"ultima,omitempty"` // el día (2006-01-02) en que ya corrió
+	Conversacion string `json:"conversacion,omitempty"`
+}
+
+const maxProgramadas = 20
+
+var muProg sync.Mutex
+
+func rutaProgramadas(cli string) string { return filepath.Join(dirCliente(cli), "programadas.json") }
+
+func cargaProgramadas(cli string) []programada {
+	var ps []programada
+	if b, err := os.ReadFile(rutaProgramadas(cli)); err == nil {
+		json.Unmarshal(b, &ps)
+	}
+	return ps
+}
+
+func guardaProgramadas(cli string, ps []programada) error {
+	b, _ := json.MarshalIndent(ps, "", " ")
+	os.MkdirAll(dirCliente(cli), 0o700)
+	return escribeAtomico(rutaProgramadas(cli), b)
+}
+
+var (
+	reCada = regexp.MustCompile(`(?i)^\s*(?:cada|todos los|todas las|every)\s+(d[ií]as?|ma[ñn]anas?|tardes?|noches?|day|morning|afternoon|evening|night)\b[\s,:]*`)
+	reHora = regexp.MustCompile(`(?i)(?:^|\s)(?:a las|a la|at)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.\s?m\.|p\.\s?m\.|de la ma[ñn]ana|de la tarde|de la noche|hrs?|horas)?(?:\s|[,.:]|$)`)
+)
+
+// entiendeProgramada: el pedido y la hora de "cada mañana a las 7 resume las noticias"; ok=false si no es una
+func entiendeProgramada(t string) (pedido, hora string, ok bool) {
+	m := reCada.FindStringSubmatchIndex(t)
+	if m == nil {
+		return "", "", false
+	}
+	cuando := strings.ToLower(t[m[2]:m[3]])
+	resto := t[m[1]:]
+	h, min := 8, 0
+	tarde := false
+	switch {
+	case strings.HasPrefix(cuando, "tarde"), cuando == "afternoon":
+		h, tarde = 15, true
+	case strings.HasPrefix(cuando, "noche"), cuando == "night", cuando == "evening":
+		h, tarde = 21, true
+	}
+	if x := reHora.FindStringSubmatchIndex(resto); x != nil {
+		h, _ = strconv.Atoi(resto[x[2]:x[3]])
+		if x[4] >= 0 {
+			min, _ = strconv.Atoi(resto[x[4]:x[5]])
+		}
+		suf := ""
+		if x[6] >= 0 {
+			suf = strings.ToLower(resto[x[6]:x[7]])
+		}
+		if h < 12 && (strings.HasPrefix(suf, "p") || strings.Contains(suf, "tarde") || strings.Contains(suf, "noche") || tarde && suf == "") {
+			h += 12
+		}
+		if h == 12 && strings.HasPrefix(suf, "a") {
+			h = 0
+		}
+		resto = resto[:x[0]] + " " + resto[x[1]:]
+	}
+	pedido = strings.Trim(strings.Join(strings.Fields(resto), " "), " ,.:;")
+	if h > 23 || min > 59 || len(pedido) < 3 {
+		return "", "", false
+	}
+	return pedido, fmt.Sprintf("%02d:%02d", h, min), true
+}
+
+// GET /v1/programadas; POST {"texto","idioma"} la crea (422 si el texto no es una tarea programada); DELETE /v1/programadas/{id}
+func programadasHTTP(w http.ResponseWriter, r *http.Request) {
+	cli := cliente(r)
+	muProg.Lock()
+	defer muProg.Unlock()
+	ps := cargaProgramadas(cli)
+	switch r.Method {
+	case "POST":
+		var q struct{ Texto, Idioma string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&q) != nil {
+			jsonResp(w, 400, map[string]string{"error": "JSON invalido"})
+			return
+		}
+		pedido, hora, ok := entiendeProgramada(q.Texto)
+		if !ok {
+			jsonResp(w, 422, map[string]string{"error": "no es una tarea programada"})
+			return
+		}
+		if len(ps) >= maxProgramadas {
+			jsonResp(w, 409, map[string]string{"error": fmt.Sprintf("ya hay %d tareas programadas: borra alguna", maxProgramadas)})
+			return
+		}
+		p := programada{ID: nuevoID(), Pedido: corta(pedido, 500), Hora: hora, Idioma: q.Idioma}
+		if ahora := time.Now(); ahora.Format("15:04") >= hora { // ya pasó la hora de hoy: la primera vez es mañana
+			p.Ultima = ahora.Format("2006-01-02")
+		}
+		ps = append(ps, p)
+		if err := guardaProgramadas(cli, ps); err != nil {
+			jsonResp(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		jsonResp(w, 200, map[string]any{"programada": p, "programadas": ps})
+		return
+	case "DELETE":
+		var quedan []programada
+		for _, p := range ps {
+			if p.ID != r.PathValue("id") {
+				quedan = append(quedan, p)
+			}
+		}
+		if len(quedan) == len(ps) {
+			jsonResp(w, 404, map[string]string{"error": "no existe"})
+			return
+		}
+		ps = quedan
+		if err := guardaProgramadas(cli, ps); err != nil {
+			jsonResp(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+	}
+	if ps == nil {
+		ps = []programada{}
+	}
+	jsonResp(w, 200, map[string]any{"programadas": ps})
+}
+
+// programadas: revisa cada medio minuto; lo que ya tocó hoy y no ha corrido, corre (si la computadora estaba apagada a esa hora,
+// corre al prenderla ese mismo día)
+func programadas() {
+	for range time.Tick(30 * time.Second) {
+		revisaProgramadas(time.Now())
+	}
+}
+
+func revisaProgramadas(ahora time.Time) {
+	hoy, hm := ahora.Format("2006-01-02"), ahora.Format("15:04")
+	es, _ := os.ReadDir(*dirAPI)
+	for _, e := range es {
+		cli := e.Name()
+		if !e.IsDir() {
+			continue
+		}
+		muProg.Lock()
+		ps := cargaProgramadas(cli)
+		var tocan []int
+		for i := range ps {
+			if ps[i].Ultima != hoy && hm >= ps[i].Hora {
+				ps[i].Ultima = hoy // antes de correr: si se cae a la mitad, no se repite en un ciclo
+				tocan = append(tocan, i)
+			}
+		}
+		if len(tocan) > 0 {
+			guardaProgramadas(cli, ps)
+		}
+		muProg.Unlock()
+		for _, i := range tocan {
+			id, res := correProgramada(cli, ps[i])
+			muProg.Lock()
+			act := cargaProgramadas(cli)
+			for j := range act {
+				if act[j].ID == ps[i].ID {
+					act[j].Conversacion = id
+				}
+			}
+			guardaProgramadas(cli, act)
+			muProg.Unlock()
+			avisaSistema("Velanovus: "+corta(ps[i].Pedido, 60), corta(res, 200))
+		}
+	}
+}
+
+// correProgramada: el pedido por el mismo camino que un mensaje de la página; devuelve la conversación y la respuesta
+func correProgramada(cli string, p programada) (string, string) {
+	b, _ := json.Marshal(map[string]any{"mensaje": p.Pedido, "idioma": p.Idioma})
+	r := httptest.NewRequest("POST", "/v1/chat", strings.NewReader(string(b)))
+	r = r.WithContext(context.WithValue(r.Context(), claveCtx{}, cli))
+	w := httptest.NewRecorder()
+	chat(w, r)
+	id := ""
+	for _, l := range strings.Split(w.Body.String(), "\n") {
+		var d struct{ ID string }
+		if strings.HasPrefix(l, "data: ") && json.Unmarshal([]byte(l[6:]), &d) == nil && d.ID != "" {
+			id = d.ID // el evento "conversacion" es el primero que trae id
+			break
+		}
+	}
+	convsMu.Lock()
+	c := convs[id]
+	convsMu.Unlock()
+	if c == nil {
+		log.Printf("programada %s: sin conversación", p.ID)
+		return "", "No se pudo hacer la tarea programada."
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for i := len(c.Mensajes) - 1; i >= 0; i-- {
+		if c.Mensajes[i].Role == "assistant" && c.Mensajes[i].Content != "" {
+			return id, c.Mensajes[i].Content
+		}
+	}
+	return id, "Lista: ábrela en Velanovus."
+}
+
+// avisaSistema: notificación del escritorio, si hay notify-send (sin él, la conversación igual queda en la lista)
+var avisaSistema = func(titulo, texto string) {
+	if _, err := exec.LookPath("notify-send"); err == nil {
+		exec.Command("notify-send", "-a", "Velanovus", "-i", "dialog-information", titulo, texto).Run()
+	}
+}

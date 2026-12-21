@@ -29,6 +29,9 @@ var segComando = 120 // tiempo máximo de un comando
 // de la carpeta. Lo que pide internet siempre se pregunta; "nunca" gana sobre todo.
 func (e *Espacio) Decide(h string, a map[string]any) string {
 	accion := herramientas[h]
+	if accion == "memoria" { // guardar algo de ti en la memoria: siempre lo apruebas tú, en cualquier modo
+		return Pregunta
+	}
 	if accion != "comando" {
 		return decide(e.Modo, accion)
 	}

@@ -215,7 +215,16 @@ func sirve(cfg Config) error {
 	cargaConversaciones()
 	go limpieza()
 	go func() { <-prepara; memorias() }()
+	go programadas()
 	go func() { errc <- srv.Serve(ln) }()
+	if cfg.LanListen != "" {
+		l, err := sirveLAN(cfg.LanListen, errc)
+		if err != nil {
+			return err
+		}
+		defer l.Close()
+		log.Printf("from your phone at home (paired devices only): %s", strings.Join(lanURLs, " "))
+	}
 	log.Printf("velanovus %s listening on http://%s (history=%v, managed model=%v, experts=%v)", version, cfg.Listen, cfg.History, cfg.ManageModelServer, cfg.WorkerPython != "")
 
 	var res error

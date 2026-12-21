@@ -721,7 +721,9 @@ func estado(w http.ResponseWriter, r *http.Request) {
 		"tareas_pendientes": len(enCola), "cola_max": ColaMax, "contexto_por_conversacion": ContextoMax, "trabajador": trab, "gpu": strings.TrimSpace(string(gpu))})
 }
 
-func rutas() http.Handler {
+func rutas() http.Handler { return rutasPara(false) }
+
+func rutasPara(lan bool) http.Handler {
 	ui, _ := fs.Sub(uiFS, "ui")
 	m := http.NewServeMux()
 	m.HandleFunc("POST /v1/sesion", sesion)
@@ -754,6 +756,12 @@ func rutas() http.Handler {
 	m.HandleFunc("POST /v1/memoria", memoriaHTTP)
 	m.HandleFunc("DELETE /v1/memoria", memoriaHTTP)
 	m.HandleFunc("DELETE /v1/memoria/{n}", memoriaHTTP)
+	m.HandleFunc("GET /v1/programadas", soloLocal(programadasHTTP)) // "cada mañana…" (programadas.go); el sitio público no corre tareas de nadie
+	m.HandleFunc("POST /v1/programadas", soloLocal(programadasHTTP))
+	m.HandleFunc("DELETE /v1/programadas/{id}", soloLocal(programadasHTTP))
+	m.HandleFunc("GET /v1/lan", soloLocal(lanHTTP)) // desde el celular en casa (lan.go)
+	m.HandleFunc("DELETE /v1/lan/{id}", soloLocal(lanHTTP))
+	m.HandleFunc("GET /emparejar", emparejarHTTP)
 	m.HandleFunc("POST /v1/habla", hablaHTTP)
 	m.HandleFunc("GET /v1/tareas/{id}", verTarea)
 	m.HandleFunc("GET /v1/tareas/{id}/eventos", eventosTarea)
@@ -769,6 +777,7 @@ func rutas() http.Handler {
 	m.HandleFunc("POST /v1/agente/deshacer", rutaDelAgente(deshacerAgenteHTTP))
 	m.HandleFunc("GET /v1/agente/explora", rutaDelAgente(exploraAgenteHTTP))
 	m.HandleFunc("POST /v1/agente/carpeta", rutaDelAgente(carpetaAgenteHTTP))
+	m.HandleFunc("GET /v1/agente/sesiones", rutaDelAgente(sesionesAgenteHTTP))
 	m.HandleFunc("GET /v1/llave", llaveHTTP) // llave de la API publica (api_publica.go)
 	m.HandleFunc("POST /v1/llave", llaveHTTP)
 	m.HandleFunc("DELETE /v1/llave", llaveHTTP)
@@ -792,6 +801,9 @@ func rutas() http.Handler {
 	m.HandleFunc("GET /c/{id}/sim", simCompartidaHTTP) // la simulacion del resultado, aislada (compartir.go)
 	m.HandleFunc("GET /idioma.js", idiomaJS(ui))
 	m.Handle("GET /", http.FileServer(http.FS(ui)))
+	if lan { // el puerto de la red local: solo aparatos emparejados (lan.go); su Host es la IP de la casa
+		return seguridad(porIP(lanGate(conSesion(m))))
+	}
 	return soloHosts(seguridad(porIP(conSesion(m)))) // limite por IP (limite.go) antes de todo lo demas
 }
 
@@ -819,6 +831,7 @@ func main() {
 	mideSistema()
 	go limpieza()
 	go memorias()
+	go programadas()
 	log.Printf("API en http://%s (trabajador %s, llm %s)", *escucha, *trabajador, *llmURL)
 	log.Fatal(escuchaEn(strings.Split(*escucha, ","), rutas()))
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -536,4 +537,19 @@ func refrescaMemoria(cli string) {
 		}
 		c.mu.Unlock()
 	}
+}
+
+// recordarAgente: lo que el agente guarda con la herramienta recordar, ya aprobado por la persona
+func recordarAgente(cli, x string) (string, error) {
+	if !memActiva(cli) {
+		return "", errors.New("la memoria está apagada")
+	}
+	mu := candado(dirMemoria(cli))
+	mu.Lock()
+	defer mu.Unlock()
+	if cargaMemoria(cli).anota([]string{x}, true) == 0 {
+		return "ya lo sabía (o la nota quedó vacía)", nil
+	}
+	go refrescaMemoria(cli)
+	return "guardado en la memoria", nil
 }

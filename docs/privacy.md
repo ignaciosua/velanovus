@@ -38,6 +38,17 @@ page shows a banner that cannot be closed, and `velanovus status` and `velanovus
 The key's limits are those of the public API: 6 messages a minute and 1000 a day, and the website goes first.
 Back to private: `velanovus setup --private` (or choose *Private* in `velanovus setup`).
 
+### From your phone at home (only if you turn it on)
+
+`velanovus setup --lan` makes Velanovus also listen on your home network (port 8091), so your phone can
+use it. It is off by default. Nothing goes through other companies' servers: the phone talks straight to
+your computer, over HTTPS with a certificate this computer makes (the phone warns the first time; compare
+the fingerprint shown in *Your data → Use from your phone*). Only devices paired with a one-time code
+from the computer get in; each one gets its own key, listed there, and *×* takes it away. Paired
+devices use the computer's conversations and memory but see what the public site shows: the folder
+agent, scheduled tasks and diagnostics stay on the computer. If your firewall blocks the port, allow
+it only for your home network (`sudo ufw allow from 192.168.0.0/16 to any port 8091`).
+
 ### If you turn on `internet`
 
 It is off by default (`./scripts/setup --reconfigure --internet` / `--no-internet`). When it is on,
@@ -64,8 +75,9 @@ Everything is under `~/.local/share/velanovus/data/`, readable only by your user
 | Data | How long |
 |---|---|
 | Conversations, the files you attach and the files Velanovus creates | Until you delete them, or 30 days without using the conversation |
-| Memory: facts about you, noted by the model after a conversation is idle for 5 minutes | **Off until you turn it on** in *Memory*. 30 days |
+| Memory: facts about you, noted by the model after a conversation is idle for 5 minutes | **Off until you turn it on** in *Memory*. 30 days. The folder agent reads it too, and saves a fact only when you approve it |
 | Notes: the title and text you save | Until you delete them |
+| Scheduled tasks: what to do and at what time | Until you delete them in *Scheduled*. Each run is a normal conversation |
 | Links you create with *Share* | 30 days, or until you remove them. They open only where this app can be reached |
 | `install.key`, which signs your session | Until you delete the folder |
 

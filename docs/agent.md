@@ -18,6 +18,30 @@ The first time you use a folder, Velanovus asks before allowing it. Allowed fold
 when the agent opens; *Remove* takes the permission away and leaves the files as they are.
 You cannot allow `/` or your whole home folder.
 
+## Conversations, `AGENTS.md` and long tasks
+
+- Each conversation is saved in `~/.local/share/velanovus/agente/sesiones/` (the last 20 per
+  folder) and its address carries `?sesion=…`: reloading the page brings it back, and *New
+  conversation* lists the recent ones. In the terminal, `velanovus -c` continues the last one and
+  `/nueva` starts another.
+- If the folder has an `AGENTS.md` file, the agent reads it at the start (the first 6000 characters)
+  and follows it: how to build, test, the style of the project.
+- When a conversation gets close to the model's memory, Velanovus shortens old command outputs and
+  then summarizes the earlier part, and says so. The last request and the steps after it stay whole.
+
+## Memory and skills
+
+- If memory is on (*Memory* in the chat, or `/memoria on` in the terminal), the agent knows what
+  Velanovus remembers about you. When you tell it something lasting ("I prefer short tests"), it can
+  offer to remember it: it always asks first, in every mode. The terminal keeps its own memory,
+  separate from the browser's; `/memoria` shows it.
+- Skills are folders with a `SKILL.md` file, the [Agent Skills](https://agentskills.io) format other
+  agents use: a `name` and a `description` at the top, then the instructions. Put yours in
+  `~/.config/velanovus/skills/NAME/SKILL.md` (every folder) or in the project's
+  `.agents/skills/NAME/SKILL.md` (that folder only). The agent sees only the names and descriptions
+  and loads a skill when the task needs it. A skill never changes the mode's permissions, and
+  Velanovus never creates one by itself.
+
 ## Modes
 
 | Mode | Reads | Changes files | Runs commands |

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: velanovus [FOLDER] | velanovus COMMAND [options]
 #
-#   (nothing)  the folder agent in the current folder, like `velanovus agente`; velanovus FOLDER for another one
+#   (nothing)  the folder agent in the current folder, like `velanovus agente`; velanovus FOLDER for another one;
+#              velanovus -c resumes the last conversation in this folder
 #   setup      choose what to install, add or remove things (the guided assistant)
 #   start      start Velanovus          stop     stop it
 #   status     is it running, and where  open     start it if needed and open its window
@@ -38,6 +39,7 @@ case $cmd in
     exit 0 ;;
   start|stop|status|doctor|smoke|models|uninstall|agente|app) exec "$s/$cmd" "$@" ;;
   help|-h|--help) sed -n '2,/^$/{s/^# \{0,1\}//p}' "$self" ;;
+  -c|--continuar|--modo) exec "$s/agente" "$cmd" "$@" ;;   # agent options: velanovus -c resumes the last conversation here
   *) [[ -d $cmd ]] && exec "$s/agente" "$cmd" "$@"   # velanovus FOLDER
      echo "unknown command: $cmd (see: velanovus help)" >&2; exit 2 ;;
 esac

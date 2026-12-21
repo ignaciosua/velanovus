@@ -110,10 +110,20 @@ agente_aplica() { # a folder not allowed yet: yes, a message, apply
 }
 agente_deshace() {
   local out; rm -f "$P/hola.txt"
-  out=$(printf 'crea hola.txt\na\n/deshacer\n' | "$S/velanovus" "$P")   # velanovus FOLDER = the agent there && grep -Eq "deshecho|undone" <<<"$out" && [[ ! -e $P/hola.txt ]]
+  # velanovus FOLDER = the agent there
+  out=$(printf 'crea hola.txt\na\n/deshacer\n' | "$S/velanovus" "$P") && grep -Eq "deshecho|undone" <<<"$out" && [[ ! -e $P/hola.txt ]]
+}
+agente_continua() { # velanovus -c in the folder: the last saved conversation comes back
+  local out; out=$(cd "$P" && printf '/salir\n' | "$S/velanovus" -c) && grep -Eq "(Continúo|Resuming): crea hola.txt" <<<"$out"
 }
 check "velanovus agente adds the folder, asks with the diff and applies" agente_aplica
 check "velanovus FOLDER opens the agent; /deshacer undoes the change" agente_deshace
+check "velanovus -c resumes the last conversation of the folder" agente_continua
+agente_memoria() { # the terminal keeps its identity, so what it remembers stays between runs
+  printf '/memoria on\n/salir\n' | "$S/velanovus" "$P" >/dev/null || return 1
+  local out; out=$(printf '/memoria\n/salir\n' | "$S/velanovus" "$P") && grep -Eq "(memoria|memory) on" <<<"$out"
+}
+check "the terminal agent keeps its memory between runs (/memoria)" agente_memoria
 check "velanovus without a terminal shows the help" bash -c "'$S/velanovus' </dev/null | grep -q 'Usage: velanovus'"
 check "the agent refuses the whole home folder and says why" bash -c "out=\$(cd '$HOME' && '$S/velanovus' agente </dev/null 2>&1); grep -q 'carpeta de proyecto\\|project folder' <<<\"\$out\""
 if [[ -n ${VELANOVUS_TEST_ELECTRON_ZIP:-} && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then   # the zip of scripts/app's pinned Electron
@@ -193,6 +203,7 @@ check "no local model server in Velanovus Web" bash -c "! ss -ltn | grep -q ':18
 check "stop" "$S/stop"
 check "setup --private goes back to the local model" bash -c "'$S/setup' ${SETUP[*]@Q} --reconfigure --private >/dev/null && grep -q '\"web_api\": \"\"' '$XDG_CONFIG_HOME/velanovus/local.json' && grep -q '\"manage_model_server\": true' '$XDG_CONFIG_HOME/velanovus/local.json'"
 kill "$webpid"
+check "setup --lan stores the home network address; --no-lan turns it off" bash -c "c='$XDG_CONFIG_HOME/velanovus/local.json'; '$S/setup' ${SETUP[*]@Q} --reconfigure --lan >/dev/null && grep -q '\"lan_listen\": \"0.0.0.0:8091\"' \"\$c\" && '$S/setup' ${SETUP[*]@Q} --reconfigure --no-lan >/dev/null && grep -q '\"lan_listen\": \"\"' \"\$c\""
 
 # With the experts: a stand-in venv that points at an installed one, so the test needs no network.
 if [[ -n ${VELANOVUS_E2E_WORKER_PYTHON:-} ]]; then

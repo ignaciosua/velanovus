@@ -74,6 +74,17 @@ test.describe("Spanish browser", () => {
     expect(await page.evaluate(() => fetch("/v1/notas").then((r) => r.json()).then((m) => m.notas.map((n) => n.texto)))).toEqual(["Comprar pan de caja"]);
   });
 
+  test("schedules «cada mañana…» from the chat, lists it and deletes it", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#txt").fill("cada mañana a las 7 resume las noticias");
+    await page.locator("#txt").press("Enter");
+    await expect(page.locator("#log")).toContainText("cada día a las 07:00 haré «resume las noticias»");
+    await page.getByRole("button", { name: "Ver programadas" }).click();
+    await expect(page.locator("#plist")).toContainText("Cada día a las 07:00: resume las noticias");
+    await page.locator("#plist").getByRole("button", { name: "Borrar esta tarea" }).click();
+    await expect(page.locator("#plist")).toContainText("No hay tareas programadas.");
+  });
+
   test("only offers what is installed", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Crea una infografía")).toBeVisible();
@@ -163,6 +174,11 @@ test.describe("agent in folders", () => {
     await page.getByRole("button", { name: /^(Deshacer|Undo)$/ }).click();
     await expect(page.locator("main")).toContainText(/Deshecho|Undone/);
     expect(fs.existsSync(hola)).toBe(false);
+    await expect(page).toHaveURL(/sesion=[0-9a-f]{12}/); // the conversation is saved: a reload brings it back
+    await page.reload();
+    await expect(page.locator(".yo")).toHaveText("crea hola.txt");
+    await page.getByRole("button", { name: /Nueva conversación|New conversation/ }).click();
+    await expect(page.locator(".recientes a").first()).toHaveText("crea hola.txt"); // and it is offered to continue
   });
 
   test("opens another folder with the explorer and removes it", async ({ page }) => {

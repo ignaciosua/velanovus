@@ -257,7 +257,7 @@ func filtraLineas(f string, queda func(string) bool) {
 
 func publico(r *http.Request) bool {
 	h, _, _ := net.SplitHostPort(r.RemoteAddr)
-	return *proxyConfiable != "" && h == *proxyConfiable
+	return *proxyConfiable != "" && h == *proxyConfiable || desdeLAN(r) // el celular en casa (lan.go) ve lo mismo que internet
 }
 
 // soloLocal: rutas de diagnostico que internet no ve (404, como si no existieran)

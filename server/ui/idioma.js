@@ -2,6 +2,19 @@ const LANG = localStorage.idioma || (/^es\b/i.test((navigator.languages || [navi
 const ZONA = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } })();
 document.documentElement.lang = LANG;
 const EN = {
+  "Usar desde el celular": "Use from your phone",
+  "Con el celular en la misma red de tu casa, abre": "With your phone on the same home network, open",
+  "Quitar este aparato": "Remove this device",
+  ", o el enlace del código. La primera vez avisará que el certificado no es de confianza: es el de esta computadora; revisa que su huella SHA-256 empiece con": ", or the code's link. The first time it will warn that the certificate is not trusted: it is this computer's; check that its SHA-256 fingerprint starts with",
+  "y continúa. Luego escribe el código. Desde el celular no se puede usar el agente en carpetas.": "and continue. Then type the code. The folder agent cannot be used from the phone.",
+  "Programadas": "Scheduled",
+  "Escribe en el chat algo como «cada mañana a las 7 resume las noticias». A esa hora Velanovus lo hace en una conversación nueva y te avisa. Corre solo si esta computadora está prendida; si estaba apagada, lo hace al prenderla ese día.": "Write in the chat something like «every morning at 7 summarize the news». At that time Velanovus does it in a new conversation and lets you know. It runs only while this computer is on; if it was off, it runs when you turn it on that day.",
+  "No hay tareas programadas.": "No scheduled tasks.",
+  "Ver la última": "See the last one",
+  "Borrar esta tarea": "Delete this task",
+  "Ver programadas": "See scheduled tasks",
+  "No se pudieron leer las tareas programadas": "Couldn't read the scheduled tasks",
+  "No se pudo programar.": "Couldn't schedule it.",
   "La sesión se identifica con una cookie aleatoria. Las conversaciones y sus archivos vencen tras 30 días sin uso. La memoria automática se borra a los 30 días. Las notas manuales no vencen.": "A random cookie identifies your session. Conversations and their files expire after 30 days of inactivity. Automatic memory entries are deleted after 30 days. Manual notes do not expire.",
   "Las notas manuales no vencen. Guardamos el título y el texto tal como los escribes, incluidos los datos personales. Tú decides qué guardar y puedes borrarlas cuando quieras.": "Manual notes do not expire. We save titles and text as you enter them, including personal information. You decide what to save and can delete notes at any time.",
   "¿Borrar las conversaciones, archivos, notas manuales, memoria y registros? No se puede deshacer.": "Delete conversations, files, manual notes, memory and logs? This can't be undone.",
