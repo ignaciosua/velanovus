@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.1
+
+- `velanovus` alone in a terminal opens the folder agent in the current folder, like other coding agents;
+  `velanovus FOLDER` for another one. It starts Velanovus if it is stopped, and explains instead of failing
+  in `/` or the home folder. Without a terminal, `velanovus` still prints the help. / `velanovus` en una
+  carpeta abre el agente ahí.
+
 ## v0.4.0
 
 - **Velanovus Web, only if you choose it.** The installer first asks how you want to use Velanovus:

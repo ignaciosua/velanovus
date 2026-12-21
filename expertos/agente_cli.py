@@ -142,6 +142,9 @@ def main(argv=None, leer=input):
     if not os.path.isdir(a.carpeta):
         raise SystemExit(t(f"error: {a.carpeta} no es una carpeta", f"error: {a.carpeta} is not a folder"))
     real = os.path.realpath(a.carpeta)
+    if real in ("/", os.path.realpath(os.path.expanduser("~"))):   # el servidor tampoco las acepta: todo tu disco o toda tu carpeta personal
+        raise SystemExit(t(f"El agente trabaja dentro de una carpeta de proyecto, no en {real}. Entra a una: cd ~/mi-proyecto && velanovus",
+                           f"The agent works inside a project folder, not in {real}. Go into one: cd ~/my-project && velanovus"))
     cli = Cliente(a.url)
     try:
         cli.json("/v1/sesion", {})

@@ -10,7 +10,9 @@ changes only what is inside it.
   *Agent in folders* page, *Open folder…* uses the system folder picker.
 - **Browser**: menu → *Agent in folders* (`http://127.0.0.1:8090/agente.html`). *Open
   folder…* shows a folder explorer.
-- **Terminal**: `velanovus agente ~/my-project` (default: the current folder).
+- **Terminal**: `velanovus` inside the folder, like other coding agents, or `velanovus ~/my-project`
+  (`velanovus agente` is the same). It starts Velanovus if it is stopped. It refuses `/` and your whole
+  home folder: open it inside a project folder.
 
 The first time you use a folder, Velanovus asks before allowing it. Allowed folders are listed
 when the agent opens; *Remove* takes the permission away and leaves the files as they are.

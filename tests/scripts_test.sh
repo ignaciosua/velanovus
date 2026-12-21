@@ -110,10 +110,12 @@ agente_aplica() { # a folder not allowed yet: yes, a message, apply
 }
 agente_deshace() {
   local out; rm -f "$P/hola.txt"
-  out=$(printf 'crea hola.txt\na\n/deshacer\n' | "$S/velanovus" agente "$P") && grep -Eq "deshecho|undone" <<<"$out" && [[ ! -e $P/hola.txt ]]
+  out=$(printf 'crea hola.txt\na\n/deshacer\n' | "$S/velanovus" "$P")   # velanovus FOLDER = the agent there && grep -Eq "deshecho|undone" <<<"$out" && [[ ! -e $P/hola.txt ]]
 }
 check "velanovus agente adds the folder, asks with the diff and applies" agente_aplica
-check "velanovus agente /deshacer undoes the change" agente_deshace
+check "velanovus FOLDER opens the agent; /deshacer undoes the change" agente_deshace
+check "velanovus without a terminal shows the help" bash -c "'$S/velanovus' </dev/null | grep -q 'Usage: velanovus'"
+check "the agent refuses the whole home folder and says why" bash -c "out=\$(cd '$HOME' && '$S/velanovus' agente </dev/null 2>&1); grep -q 'carpeta de proyecto\\|project folder' <<<\"\$out\""
 if [[ -n ${VELANOVUS_TEST_ELECTRON_ZIP:-} && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then   # the zip of scripts/app's pinned Electron
   app_abre() {
     local out; out=$(VELANOVUS_ELECTRON_URL="file://$VELANOVUS_TEST_ELECTRON_ZIP" VELANOVUS_APP_PRUEBA=1 "$S/velanovus" app 2>&1)
@@ -164,6 +166,7 @@ check "start" "$S/start"
 check "stop" "$S/stop"
 check "stop again is idempotent" "$S/stop"
 check "ports released" bash -c "! ss -ltn | grep -E ':(18190|18198)\b'"
+check "velanovus FOLDER starts Velanovus when it is stopped" bash -c "printf '/salir\\n' | '$S/velanovus' '$P' >/dev/null && '$S/status' >/dev/null && '$S/stop' >/dev/null"
 
 check "reconfigure to a model server that dies at once" "$S/setup" --reconfigure "${SETUP[@]/$T\/llama dir\/llama-server//bin/false}"
 check "start fails cleanly (exit 1)" fails_with 1 "$S/start"

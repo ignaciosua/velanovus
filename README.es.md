@@ -126,8 +126,8 @@ Abre **http://127.0.0.1:8090** (la dirección que mostró `start`). Luego:
   30 días sin uso. Con `--no-history` no se guarda nada.
 - En *Tus datos* puedes descargar todo o borrarlo.
 
-**Agente en carpetas y app de escritorio.** *Agente en carpetas* (en el menú, o `velanovus agente
-~/mi-proyecto` en una terminal) trabaja dentro de una carpeta: lee, crea y edita archivos y ejecuta
+**Agente en carpetas y app de escritorio.** *Agente en carpetas* (en el menú, o en una terminal solo
+`cd ~/mi-proyecto && velanovus`, o `velanovus ~/mi-proyecto`) trabaja dentro de una carpeta: lee, crea y edita archivos y ejecuta
 comandos, preguntando antes, y cada cambio se puede deshacer. `velanovus app` (también en el menú
 de aplicaciones) abre Velanovus como app de escritorio. Consulta [docs/agent.md](docs/agent.md).
 

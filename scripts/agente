@@ -2,7 +2,8 @@
 # Usage: velanovus agente [FOLDER] [--modo planear|preguntar|editar|auto]
 #
 # The folder agent in the terminal (default FOLDER: the current one). Same modes,
-# questions before changing and undo as the agent page; Velanovus must be running.
+# questions before changing and undo as the agent page. Starts Velanovus if it is stopped.
+# Also: just `velanovus` inside a folder, or `velanovus FOLDER`.
 # A folder that is not allowed yet is added in ask mode after you say yes.
 #
 # Exit codes: 0 done, 1 error or folder not added, 2 invalid configuration.
@@ -13,4 +14,8 @@ need_bin
 load_config
 py=$DATA_HOME/python/bin/python3   # the private Python that get.sh downloads when needed
 [[ -x $py ]] || py=$(command -v python3) || die "needs python3" 1
+if ! "$VN_ROOT/scripts/status" >/dev/null 2>&1; then   # stopped: start it, like velanovus open
+  echo "Arrancando Velanovus… / Starting Velanovus…"
+  "$VN_ROOT/scripts/start" >/dev/null || die "Velanovus did not start: velanovus doctor" 1
+fi
 exec "$py" -I "$VN_ROOT/expertos/agente_cli.py" --url "http://$CFG_listen" "$@"

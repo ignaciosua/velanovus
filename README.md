@@ -125,8 +125,8 @@ Open **http://127.0.0.1:8090** (the address `start` printed). Then:
   30 days without use. With `--no-history` nothing is kept.
 - *Your data* lets you download everything or delete it.
 
-**Folder agent and desktop app.** *Agent in folders* (in the menu, or `velanovus agente
-~/my-project` in a terminal) works inside one folder: it reads, creates and edits files and runs
+**Folder agent and desktop app.** *Agent in folders* (in the menu, or in a terminal just
+`cd ~/my-project && velanovus`, or `velanovus ~/my-project`) works inside one folder: it reads, creates and edits files and runs
 commands, asking first, and every change can be undone. `velanovus app` (also in the
 applications menu) opens Velanovus as a desktop app. See [docs/agent.md](docs/agent.md).
 
