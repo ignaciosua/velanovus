@@ -207,7 +207,7 @@ func TestCompletionsAPI(t *testing.T) { // de punta a punta con llama-server y t
 	if a, _ := http.Get(srv.URL + u.RequestURI()); a.StatusCode != 200 || !strings.Contains(a.Header.Get("Content-Security-Policy"), "sandbox") {
 		t.Fatal("el enlace firmado no abre o sin CSP de archivo:", a.StatusCode, a.Header.Get("Content-Security-Policy"))
 	}
-	if a, _ := http.Get(srv.URL + u.Path + "?f=00" + u.Query().Get("f")[2:]); a.StatusCode != 404 {
+	if a, _ := http.Get(srv.URL + u.Path + "?f=" + strings.Repeat("0", 32)); a.StatusCode != 404 {
 		t.Fatal("firma falsa:", a.StatusCode)
 	}
 	if a, _ := http.Get(srv.URL + strings.Replace(u.RequestURI(), "/faro.png", "/../../.clave", 1)); a.StatusCode == 200 {

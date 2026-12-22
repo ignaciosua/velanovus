@@ -42,7 +42,7 @@ func TestAgenteNoSaleDeLaCarpeta(t *testing.T) {
 	e, base := espacioPrueba(t)
 	os.Symlink(base, filepath.Join(e.Raiz, "atajo"))                               // enlace a la carpeta de arriba
 	os.Symlink(filepath.Join(base, "secreto.txt"), filepath.Join(e.Raiz, "s.txt")) // enlace a un archivo de fuera
-	for _, p := range []string{"../secreto.txt", filepath.Join(base, "secreto.txt"), "/etc/passwd", "atajo/secreto.txt", "s.txt", "atajo/nuevo/x.txt", "src/../../secreto.txt"} {
+	for _, p := range []string{"../secreto.txt", filepath.Join(base, "secreto.txt"), filepath.VolumeName(base) + "/etc/passwd", "atajo/secreto.txt", "s.txt", "atajo/nuevo/x.txt", "src/../../secreto.txt"} {
 		if _, err := e.ruta(p); !errors.Is(err, errFuera) {
 			t.Errorf("ruta(%q): quiero errFuera, salió %v", p, err)
 		}
@@ -55,7 +55,7 @@ func TestAgenteNoSaleDeLaCarpeta(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(base, "secreto.txt")); string(b) != "no" {
 		t.Fatal("se cambió un archivo de fuera")
 	}
-	for _, p := range []string{".", ".git/config", "src/.git/HEAD"} {
+	for _, p := range []string{".", ".git/config", ".GIT/config", ".git./config", "src/.git/HEAD"} {
 		if _, err := e.paraCambiar(p); err == nil {
 			t.Errorf("paraCambiar(%q) debió fallar", p)
 		}
@@ -143,7 +143,7 @@ func TestAgenteNoTocaElGitDeLaCarpeta(t *testing.T) {
 }
 
 func TestAgenteConfiguracion(t *testing.T) {
-	d := t.TempDir()
+	d := filepath.ToSlash(t.TempDir())
 	p := filepath.Join(d, "agente.json")
 	if c, err := cargaAgente(p); err != nil || len(c.Carpetas) != 0 {
 		t.Fatalf("sin archivo: %v %v", c, err)

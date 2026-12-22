@@ -26,7 +26,9 @@ func TestDentro(t *testing.T) {
 	d := t.TempDir()
 	os.MkdirAll(filepath.Join(d, "a", "sub"), 0o755)
 	os.WriteFile(filepath.Join(d, "a", "x.txt"), []byte("x"), 0o644)
-	os.Symlink("/etc", filepath.Join(d, "a", "fuga"))
+	os.MkdirAll(filepath.Join(d, "afuera"), 0o755)
+	os.WriteFile(filepath.Join(d, "afuera", "passwd"), nil, 0o644)
+	os.Symlink(filepath.Join(d, "afuera"), filepath.Join(d, "a", "fuga"))
 	base := filepath.Join(d, "a")
 	for rel, ok := range map[string]bool{"x.txt": true, "sub": true, "": true, "../a/x.txt": true, "../../etc/passwd": true /* se vuelve base/etc/passwd: no sale */, "/etc/passwd": true /* se vuelve base/etc/passwd */, "fuga/passwd": false} {
 		if _, got := dentro(base, rel); got != ok {
@@ -585,7 +587,7 @@ func TestArchivosConversacion(t *testing.T) {
 	if !strings.Contains(ultimaLista, "#1 faro.png (imagen, genera_imagen)") {
 		t.Errorf("Gemma no vio la lista: %q", ultimaLista)
 	}
-	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(ultimosAdjuntos[0], "/faro.png") || peticiones[len(peticiones)-1] != "quita el fondo de" || ultimoChat {
+	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(filepath.ToSlash(ultimosAdjuntos[0]), "/faro.png") || peticiones[len(peticiones)-1] != "quita el fondo de" || ultimoChat {
 		t.Fatalf("2: adjuntos %v, peticion %q", ultimosAdjuntos, peticiones[len(peticiones)-1])
 	}
 	f := fin(ev)
@@ -593,7 +595,7 @@ func TestArchivosConversacion(t *testing.T) {
 		t.Fatalf("2: nombre legible para imagen_7.png: %+v", f.Archivos)
 	}
 	pideChat(t, srv, "ana", id.ID, "describe esa foto")
-	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(ultimosAdjuntos[0], "/imagen_7.png") {
+	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(filepath.ToSlash(ultimosAdjuntos[0]), "/imagen_7.png") {
 		t.Errorf("3: %v", ultimosAdjuntos)
 	}
 	// 4) la UI elige #1 ("usar"): va como adjunto, decide el enrutador
@@ -604,7 +606,7 @@ func TestArchivosConversacion(t *testing.T) {
 	r, _ := http.DefaultClient.Do(req)
 	leeSSE(t, r.Body)
 	r.Body.Close()
-	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(ultimosAdjuntos[0], "/faro.png") || !ultimoChat {
+	if len(ultimosAdjuntos) != 1 || !strings.HasSuffix(filepath.ToSlash(ultimosAdjuntos[0]), "/faro.png") || !ultimoChat {
 		t.Fatalf("4: %v chat=%v", ultimosAdjuntos, ultimoChat)
 	}
 	faro := ultimosAdjuntos[0]

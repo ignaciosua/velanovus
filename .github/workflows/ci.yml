@@ -58,8 +58,8 @@ jobs:
           cache: false
       - name: Lint
         run: |
-          for f in scripts/*; do bash -n "$f"; done
-          shellcheck -x scripts/* tests/*.sh expertos/prueba.sh
+          for f in scripts/*[!1]; do bash -n "$f"; done
+          shellcheck -x scripts/*[!1] tests/*.sh expertos/prueba.sh
       - name: Lifecycle integration (fake model server)
         run: tests/scripts_test.sh
 
@@ -115,3 +115,39 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
           VELANOVUS_E2E_WORKER_PYTHON="$RUNNER_TEMP/worker/bin/python" npx playwright test
+
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/assets
+      - run: go vet ./...
+      - run: TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" go test -count=1 ./... # the default one is a short 8.3 name (RUNNER~1), which these tests compare as text
+      - name: The same Python that scripts/get.ps1 installs
+        run: |
+          url=$(grep -o "https://github.com/astral-sh[^']*" scripts/get.ps1)
+          curl -fsSL -o "$RUNNER_TEMP/py.tgz" "$url"
+          echo "$(grep -oE "[0-9a-f]{64}" scripts/get.ps1)  $RUNNER_TEMP/py.tgz" | sha256sum -c -
+          (cd "$RUNNER_TEMP" && tar -xzf py.tgz)
+      - name: Install, start, chat, stop and uninstall, with the experts
+        run: '"$RUNNER_TEMP/python/python.exe" tests/windows_test.py --experts'
+      - name: Every expert that needs no model
+        if: ${{ !cancelled() }}
+        run: |
+          choco install ffmpeg -y --no-progress >/dev/null
+          py="$RUNNER_TEMP/python/python.exe"
+          "$py" -m venv "$RUNNER_TEMP/worker"
+          "$RUNNER_TEMP/worker/Scripts/python.exe" -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r expertos/requirements.txt
+          TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" PYTHON="$RUNNER_TEMP/worker/Scripts/python.exe" expertos/prueba.sh

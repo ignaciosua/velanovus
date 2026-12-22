@@ -19,7 +19,7 @@ MOTOR = {k: os.environ.get("VELANOVUS_IMAGE_" + k, "") for k in ("ENGINE", "MODE
 _turno = threading.Lock(); _m = {}
 def disponible(): return os.access(MOTOR["ENGINE"], os.X_OK) and all(os.path.isfile(MOTOR[k]) for k in ("MODEL", "VAE", "TEXT_MODEL"))
 def con_gpu():   # la compilación del motor trae GPU y este equipo tiene una
-    import redes; d = os.path.dirname(MOTOR["ENGINE"]); return redes._gpu["hay"] and time.time() - _m.get("cpu", 0) > 600 and any(glob.glob(f"{d}/*{x}*.so*") for x in ("vulkan", "cuda", "hip", "sycl"))
+    import redes; d = os.path.dirname(MOTOR["ENGINE"]); return redes._gpu["hay"] and time.time() - _m.get("cpu", 0) > 600 and any(glob.glob(f"{d}/*{x}*{s}") for s in (".so*", ".dll") for x in ("vulkan", "cuda", "hip", "sycl"))
 def lado():   # VELANOVUS_IMAGE_SIZE; 0: 1024 en la GPU y 512 en el CPU
     return int(os.environ.get("VELANOVUS_IMAGE_SIZE") or 0) or (1024 if con_gpu() else 512)
 FORMATOS = {"vertical": (3, 4), "retrato": (3, 4), "portrait": (3, 4), "horizontal": (4, 3), "apaisad": (4, 3), "landscape": (4, 3), "panor": (16, 9),
@@ -31,8 +31,8 @@ def tamano(texto, mp=None, defecto=(1, 1)):
     return int(round(w / 16)) * 16, int(round(w / r / 16)) * 16
 
 def _corre(d, args):
-    import ctypes; c = ctypes.CDLL(None); e = {**os.environ, "LD_LIBRARY_PATH": os.path.dirname(MOTOR["ENGINE"])}
-    r = subprocess.run([MOTOR["ENGINE"], *args], cwd=d, env=e, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=PLAZO, preexec_fn=lambda: c.prctl(1, 9))   # si el trabajador muere, el motor también
+    import modelos; e = {**os.environ, "LD_LIBRARY_PATH": os.path.dirname(MOTOR["ENGINE"])}
+    r = subprocess.run([MOTOR["ENGINE"], *args], cwd=d, env=e, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=PLAZO, **modelos.atado())   # si el trabajador muere, el motor también
     if r.returncode == 0 and os.path.exists(f"{d}/sal.png"): return None
     return next((l for l in reversed(r.stdout.decode("utf-8", "replace").splitlines()) if "rror" in l or l.startswith("[E]")), f"salida {r.returncode}")[:200]
 def pinta(texto, w, h, semilla, refs=()):   # -> HxWx3 uint8

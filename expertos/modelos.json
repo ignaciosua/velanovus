@@ -660,7 +660,15 @@
     "extrae": "b13520",
     "salida": [
       "b13520/llama-server"
-    ]
+    ],
+    "windows": {
+      "archivos": {
+        "llama-b13520-bin-win-vulkan-x64.zip": [31045610, "efe28d247d3e6c387affb8a0c32614c97b1acf8b98ea5c6a2c43aeed19ef43c6"]
+      },
+      "salida": [
+        "b13520/llama-server.exe"
+      ]
+    }
   },
   "sdcpp": {
     "tipo": "motor",
@@ -674,7 +682,15 @@
     "extrae": "da36a8e",
     "salida": [
       "da36a8e/sd-cli"
-    ]
+    ],
+    "windows": {
+      "archivos": {
+        "sd-master-da36a8e-bin-win-vulkan-x64.zip": [32775974, "e69d8e7c373b6881cea1c31779c5957b05da5b06ee6389d8e61810053e3c7da4"]
+      },
+      "salida": [
+        "da36a8e/sd-cli.exe"
+      ]
+    }
   },
   "audiocpp": {
     "tipo": "motor",
@@ -688,7 +704,15 @@
     "extrae": "v0.9.8-mr3",
     "salida": [
       "v0.9.8-mr3/audiocpp_cli"
-    ]
+    ],
+    "windows": {
+      "archivos": {
+        "audio-v0.9.8-mr3-acemusic-bin-windows-x64-vulkan-portable.zip": [58397746, "654ca7de4f4b1ba484f3ec2a097971f419c1174ae7cbe361c56f0dc9b3b4d17f"]
+      },
+      "salida": [
+        "v0.9.8-mr3/audiocpp_cli.exe"
+      ]
+    }
   },
   "go": {
     "tipo": "motor",

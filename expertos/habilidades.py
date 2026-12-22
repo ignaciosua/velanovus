@@ -22,9 +22,10 @@ PRE_Q = "Instruct: Given a task description, retrieve the agent skill that helps
 _indices, _candado = {}, threading.Lock()
 modelo = None         # función textos, consulta -> vectores normalizados (np.float32), con .dim y .nombre; la pone el trabajador
 
-def libre():   # GB de RAM que quedan de verdad; sin /proc, no se limita
-    try: return int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read())[1]) / 2**20
-    except (OSError, TypeError): return float("inf")
+def libre():   # GB de RAM que quedan de verdad; si no se sabe, no se limita
+    import modelos
+    try: return modelos.memoria()[1]
+    except (OSError, KeyError): return float("inf")
 
 def carga_modelo():   # Qwen3-Embedding-0.6B fp16 si está instalado (lotes en la GPU, consultas sueltas en el CPU); si no, e5; si no, solo palabras
     import modelos
@@ -75,6 +76,7 @@ class Indice:
     def al_modelo(s):   # si cambió el modelo de vectores, los de antes no sirven: se rehacen (y el ajuste, que era para ellos)
         if modelo is None or s.m("modelo") == dict(nombre=modelo.nombre, dim=modelo.dim): return
         with s.mu:
+            s._V = None   # Windows no borra un archivo que está mapeado
             for f in (s.vf, os.path.join(s.dir, "ajuste.npy")):
                 if os.path.exists(f): os.remove(f)
             s.db.execute("update h set vec=0"); s.db.execute("delete from meta where k='afinado'"); s.db.commit(); s._V = None; s.D = modelo.dim
@@ -128,7 +130,8 @@ class Indice:
     def _embebe(s, lote):   # un solo hilo a la vez: dos escribirían las mismas filas
         hechos = 0
         if os.path.exists(s.vf):   # si se cortó a medias: fuera la fila incompleta; las completas sin marcar, marcadas
-            n = os.path.getsize(s.vf) // (2 * s.D); os.truncate(s.vf, n * 2 * s.D)
+            t = os.path.getsize(s.vf); n = t // (2 * s.D)
+            if t % (2 * s.D): s._V = None; os.truncate(s.vf, n * 2 * s.D)   # Windows no corta un archivo que está mapeado
             with s.mu: s.db.execute("update h set vec=1 where vivo=1 and vec=0 and id<=?", (n,)); s.db.commit()
         while libre() >= MIN_RAM:
             with s.mu:
@@ -362,4 +365,4 @@ if __name__ == "__main__":   # con un modelo de mentira (bolsa de palabras): ín
     Q = V[pos] @ np.linalg.inv(M) + rng.normal(size=(len(pos), D)).astype(np.float32) * 0.05; Q /= np.linalg.norm(Q, axis=1, keepdims=True)
     e = np.arange(len(pos)) % 4 != 0; W = entrena(Q[e], negativos(Q[e], pos[e], V), lam=1)
     a0, a1 = acierto(Q[~e], pos[~e], V), acierto(Q[~e], pos[~e], V, W); assert a1[0] > a0[0] + 0.3, (a0, a1)
-    shutil.rmtree(tmp); print(f"ok habilidades (afinado: Hit@1 {a0[0]:.2f} -> {a1[0]:.2f})")
+    [i.db.close() for i in _indices.values()]; shutil.rmtree(tmp, ignore_errors=True); print(f"ok habilidades (afinado: Hit@1 {a0[0]:.2f} -> {a1[0]:.2f})")

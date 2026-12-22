@@ -42,8 +42,8 @@ go test -count=1 ./...
 if command -v gcc >/dev/null; then CGO_ENABLED=1 go test -race -count=1 ./...; else echo "gcc not found: skipping -race"; fi
 
 step "scripts lint"
-for f in scripts/*; do bash -n "$f"; done
-if command -v shellcheck >/dev/null; then shellcheck -x scripts/* tests/*.sh; else echo "shellcheck not found: skipping"; fi
+for f in scripts/*[!1]; do bash -n "$f"; done
+if command -v shellcheck >/dev/null; then shellcheck -x scripts/*[!1] tests/*.sh; else echo "shellcheck not found: skipping"; fi
 
 step "config template"
 go run ./server -config config/local.example.json -manage-model-server=false -check-config

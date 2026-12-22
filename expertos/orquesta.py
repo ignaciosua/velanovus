@@ -15,7 +15,7 @@ def registro():   # en memoria; se relee solo si cambia el archivo (experto.py /
         _reg.update(t=t, r={k: e for k, e in todos.items() if not faltan(k)}, faltan={k: x for k in todos if (x := faltan(k))})
     return _reg["r"]
 # Paquetes que cada experto necesita para trabajar. Si falta alguno, ese experto no se ofrece (y /salud dice cuál falta).
-NECESITA = {"calcula": ["sympy"], "codigos": ["cv2"], "documentos": ["pypdfium2", "docx", "openpyxl", "pptx", "bs4"], "formatos": ["PIL", "soundfile"], "ejecuta_codigo": ["!bwrap"], "vectores": ["onnxruntime", "tokenizers", "@e5"], "video3d": ["playwright", "!ffmpeg", "!navegador"],
+NECESITA = {"collatz": ["!gcc"], "calcula": ["sympy"], "codigos": ["cv2"], "documentos": ["pypdfium2", "docx", "openpyxl", "pptx", "bs4"], "formatos": ["PIL", "soundfile"], "ejecuta_codigo": ["!bwrap"], "vectores": ["onnxruntime", "tokenizers", "@e5"], "video3d": ["playwright", "!ffmpeg", "!navegador"],
             "crea_documento": ["docx", "openpyxl", "pptx", "latex2mathml", "mathml2omml"], "diseno": ["playwright", "!navegador"], "kit_redes": ["PIL", "!ffmpeg"],
             "futo": ["onnxruntime", "!ffmpeg", "@futo_es|futo_en"], "habla": ["!ffmpeg", "!voz"],
             "vad": ["onnxruntime", "!ffmpeg", "@vad"], "sonidos": ["onnxruntime", "!ffmpeg", "@sonidos_ast"], "idioma": ["!ffmpeg", "@idioma"], "hablantes": ["onnxruntime", "!ffmpeg", "@hablantes", "@vad"],
@@ -700,12 +700,13 @@ def _junta(vs):
     return np.concatenate([np.asarray(v) for v in vs])
 
 def _ruta(v):   # parece una ruta de archivo: absoluta, con ~ o ./, o existe desde la carpeta actual
-    return isinstance(v, str) and len(v) < 4096 and "\n" not in v and (v.startswith(("/", "~", "./", "../")) or ("/" in v and os.path.exists(v)))
+    return isinstance(v, str) and len(v) < 4096 and "\n" not in v and (v.startswith(("/", "~", "./", "../")) or ("/" in v and os.path.exists(v))
+        or os.name == "nt" and (v.startswith(("\\", ".\\", "..\\")) or bool(re.match(r"[A-Za-z]:[\\/]", v)) or ("\\" in v or v[1:2] == ":") and os.path.exists(v)))
 def en_jaula(x, jaula):   # API: todo argumento que sea ruta debe quedar dentro de la carpeta del cliente (nada de leer ni escribir fuera)
-    j = os.path.realpath(jaula) + "/"
+    from modelos import dentro
     for v in x.values():
         for r in (v if isinstance(v, (list, tuple)) else [v]):
-            if _ruta(r) and not (os.path.realpath(os.path.expanduser(r)) + "/").startswith(j): raise PermissionError(f"fuera de tu carpeta: {r}")
+            if _ruta(r) and not dentro(os.path.expanduser(r), jaula): raise PermissionError(f"fuera de tu carpeta: {r}")
 
 VUELTAS = 2
 REPLANEADOS = []

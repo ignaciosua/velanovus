@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -57,7 +58,7 @@ func preparaAgente(t *testing.T, modo string) string {
 		t.Skip("sin git")
 	}
 	d := t.TempDir()
-	carpeta := filepath.Join(d, "proyecto")
+	carpeta := filepath.ToSlash(filepath.Join(d, "proyecto")) // va dentro de JSON: en Windows, C:/…
 	os.MkdirAll(carpeta, 0o755)
 	os.WriteFile(filepath.Join(carpeta, "a.txt"), []byte("uno\ndos\n"), 0o644)
 	t.Setenv("XDG_STATE_HOME", filepath.Join(d, "estado"))
@@ -112,7 +113,7 @@ func TestAgenteTurnoEditaSolo(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(carpeta, "nuevo", "hola.txt")); string(b) != "hola" {
 		t.Fatalf("no creó el archivo: %q; eventos %v", b, evs)
 	}
-	if st, _ := os.Stat(filepath.Join(carpeta, "nuevo")); st.Mode().Perm() != 0o755 {
+	if st, _ := os.Stat(filepath.Join(carpeta, "nuevo")); runtime.GOOS != "windows" && st.Mode().Perm() != 0o755 {
 		t.Errorf("la carpeta nueva quedó con %v, no 0755", st.Mode().Perm())
 	}
 	var punto string
@@ -207,6 +208,7 @@ func TestAgenteSoloDesdeLaPagina(t *testing.T) {
 func TestAgenteCarpetas(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	conf := filepath.Join(t.TempDir(), "agente.json")
 	p := filepath.Join(home, "proyecto")
 	os.MkdirAll(filepath.Join(p, ".oculta"), 0o755)

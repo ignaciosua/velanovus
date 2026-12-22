@@ -2,21 +2,37 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
-func copiaDir(t *testing.T, de, a string) {
+func copiaDir(t *testing.T, de, a string) { // conserva la hora (como restic al restaurar)
 	t.Helper()
-	os.MkdirAll(a, 0o755)
-	if out, err := exec.Command("cp", "-a", de+"/.", a).CombinedOutput(); err != nil { // -a: conserva la hora (como restic al restaurar)
-		t.Fatal(err, string(out))
+	if err := filepath.WalkDir(de, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		r, _ := filepath.Rel(de, p)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(a, r), 0o755)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(a, r), b, 0o600); err != nil {
+			return err
+		}
+		i, _ := d.Info()
+		return os.Chtimes(filepath.Join(a, r), i.ModTime(), i.ModTime())
+	}); err != nil {
+		t.Fatal(err)
 	}
 }
 

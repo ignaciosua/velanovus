@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -74,7 +75,7 @@ func agenteHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_, git := exec.LookPath("git")
 		_, bw := exec.LookPath("bwrap")
-		jsonResp(w, 200, map[string]any{"carpetas": c.Carpetas, "git": git == nil, "bwrap": bw == nil, "modos": []string{ModoPlanear, ModoPreguntar, ModoEditar, ModoAuto}, "web": webAPI != ""})
+		jsonResp(w, 200, map[string]any{"carpetas": c.Carpetas, "git": git == nil, "bwrap": bw == nil, "windows": runtime.GOOS == "windows", "modos": []string{ModoPlanear, ModoPreguntar, ModoEditar, ModoAuto}, "web": webAPI != ""})
 		return
 	}
 	if webAPI != "" { // tus archivos no salen de la computadora: el agente necesita el modo privado
@@ -433,6 +434,15 @@ func exploraAgenteHTTP(w http.ResponseWriter, r *http.Request) {
 			cs = append(cs, e.Name())
 		}
 	}
+	if runtime.GOOS == "windows" && esRaiz(ruta) { // desde C:\ se llega a los demás discos
+		for l := 'C'; l <= 'Z'; l++ {
+			if u := string(l) + `:\`; u != ruta {
+				if _, err := os.Stat(u); err == nil {
+					cs = append(cs, u)
+				}
+			}
+		}
+	}
 	jsonResp(w, 200, map[string]any{"ruta": ruta, "padre": filepath.Dir(ruta), "carpetas": cs})
 }
 
@@ -467,7 +477,7 @@ func permiteCarpeta(path, ruta string, quitar bool) (ConfAgente, error) {
 		if rh, err := filepath.EvalSymlinks(home); err == nil {
 			home = rh
 		}
-		if real == "/" || real == home {
+		if esRaiz(real) || real == home {
 			return c, errors.New("elige una carpeta concreta, no / ni toda tu carpeta personal")
 		}
 		for _, k := range c.Carpetas {

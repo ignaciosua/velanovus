@@ -93,7 +93,7 @@ func TestLAN(t *testing.T) {
 
 func TestConfigLAN(t *testing.T) {
 	c := defaultConfig()
-	c.DataDir, c.ManageModelServer = "/tmp/x", false
+	c.DataDir, c.ManageModelServer = abs("/tmp/x"), false
 	for v, ok := range map[string]bool{"": true, "0.0.0.0:8091": true, "172.16.0.5:8091": true, "127.0.0.1:8091": false, "0.0.0.0:8090": false, "8.8.8.8:8091": false, "0.0.0.0": false} {
 		c.LanListen = v
 		if err := c.validate(); (err == nil) != ok {

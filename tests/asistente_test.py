@@ -44,6 +44,11 @@ def limpia(): bajados.clear(); cfg.clear(); falla.clear(); sin.clear(); disco[0]
 assert [A.recomienda(*x) for x in ((16, 32), (8, 16), (0, 16), (0, 4), (12, 8))] == ["27b", "9b", "4b", "2b", "9b"]
 for o, x in A.OPCIONES.items(): assert all(m in M.LISTA for m in x[2]) and (x[5] is None or x[5] in A.PERMISOS), o
 assert set(A.DETALLE) <= set(A.OPCIONES)
+# Sizes: what several options share counts once, and the marked rows add up to the total.
+mb = {"imagenes", "monitos", "voz", "wikipedia_es"}; r, base, total, pico = A.cuenta("4b", mb, True)
+assert abs(base + sum(r[o] for o in mb) - total) < 1e-9 and r["monitos"] < .5 and "comparte" in A.nota("monitos", set(), "4b", mb) and 2 < r["wikipedia_es"] < 3 and pico - total == 5.9
+assert abs(total - 1 - sum(A.pesa(m) for m in A.modelos_de("4b", mb)) + 1.3) < 1e-9
+bajados.update(("e5", "imagen")); assert A.cuenta("4b", mb, True)[2] < total - 3.5; limpia()
 assert not any(A.AVANZADO & set(v) for v in A.ATAJOS.values())
 todos = {m for o in A.OPCIONES for m in A.de(o, "4b")}; assert {n for n, m in M.LISTA.items() if "tipo" not in m} <= todos, "a model is in no option"
 

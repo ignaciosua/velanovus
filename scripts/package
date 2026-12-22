@@ -5,6 +5,7 @@
 # (uncommitted changes are refused):
 #   velanovus-VERSION-src.tar.gz           source (git archive + VERSION)
 #   velanovus-VERSION-linux-amd64.tar.gz   static binary, scripts, docs, changelog, licenses
+#   velanovus-VERSION-windows-amd64.tar.gz the same for Windows (scripts/get.ps1 installs it)
 #   DEPENDENCIES.txt                       toolchain, modules and bundled files
 #   SHA256SUMS
 # Archives are reproducible: fixed order, owner and mtime (the commit time).
@@ -50,6 +51,18 @@ cp -R "$work/$src/escritorio" "$work/$bin/"   # the desktop app's code; Electron
 for s in get.sh velanovus agente app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi setup-docker start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
 cp "$(go env GOROOT)/LICENSE" "$work/$bin/licenses/GO-LICENSE"
 echo "$VERSION" >"$work/$bin/VERSION"
+# --- Windows: the same folder with its own binary; expertos/windows.py does there what the scripts do here ---
+win="velanovus-$VERSION-windows-amd64"
+mkdir -p "$work/$win"
+for f in README.md README.es.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.md SECURITY.md VERSION config docs expertos licenses; do cp -R "$work/$bin/$f" "$work/$win/"; done
+mkdir -p "$work/$win/bin" "$work/$win/scripts"
+cp "$work/$src/scripts/get.ps1" "$work/$win/scripts/"
+python3 -I -c 'import struct, sys; p = open(sys.argv[1], "rb").read(); open(sys.argv[2], "wb").write(struct.pack("<3H4B2H2I", 0, 1, 1, 192, 192, 0, 0, 1, 32, len(p), 22) + p)' \
+  "$work/$src/server/ui/icono-192.png" "$work/$win/icono.ico"   # an .ico may carry a PNG as it is
+(cd "$work/$src" && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false \
+  -ldflags "-s -w -X main.version=$VERSION" -o "$work/$win/bin/velanovus.exe" ./server)
+find "$work/$win" -exec touch -h -d "@$mtime" {} +
+pack "$win"
 find "$work/$bin" -exec touch -h -d "@$mtime" {} +
 pack "$bin"
 

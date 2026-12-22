@@ -112,7 +112,7 @@ func limpiaUnaVez(vida, vidaConv time.Duration) {
 	limpiaCompartidos("") // enlaces publicos de mas de 30 dias
 	base, _ := filepath.Abs(*dirAPI)
 	filepath.WalkDir(base, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !(strings.Contains(p, "/entrada/") || strings.Contains(p, "/tareas/")) {
+		if err != nil || d.IsDir() || !(strings.Contains(filepath.ToSlash(p), "/entrada/") || strings.Contains(filepath.ToSlash(p), "/tareas/")) {
 			return nil
 		}
 		refsMu.Lock()

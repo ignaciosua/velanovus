@@ -4,6 +4,7 @@ Solo biblioteca estándar."""
 import argparse, http.cookiejar, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 ES = not os.environ.get("LANG", "").lower().startswith("en")
+GIT = "winget install Git.Git" if os.name == "nt" else "sudo apt install git"
 MODOS = ["planear", "preguntar", "editar", "auto"]
 
 
@@ -165,7 +166,7 @@ def main(argv=None, leer=input):
     if not os.path.isdir(a.carpeta):
         raise SystemExit(t(f"error: {a.carpeta} no es una carpeta", f"error: {a.carpeta} is not a folder"))
     real = os.path.realpath(a.carpeta)
-    if real in ("/", os.path.realpath(os.path.expanduser("~"))):   # el servidor tampoco las acepta: todo tu disco o toda tu carpeta personal
+    if real in (os.path.dirname(real), os.path.realpath(os.path.expanduser("~"))):   # el servidor tampoco las acepta: todo tu disco o toda tu carpeta personal
         raise SystemExit(t(f"El agente trabaja dentro de una carpeta de proyecto, no en {real}. Entra a una: cd ~/mi-proyecto && velanovus",
                            f"The agent works inside a project folder, not in {real}. Go into one: cd ~/my-project && velanovus"))
     cli = Cliente(a.url)
@@ -186,8 +187,8 @@ def main(argv=None, leer=input):
         cs = cli.json("/v1/agente/carpeta", {"ruta": real})["carpetas"]
         k = next(c for c in cs if os.path.realpath(c["ruta"]) == real)
     if not info.get("git"):
-        print(t("aviso: falta git, así que el agente no puede hacer cambios (sudo apt install git)",
-                "warning: git is missing, so the agent cannot make changes (sudo apt install git)"))
+        print(t(f"aviso: falta git, así que el agente no puede hacer cambios ({GIT})",
+                f"warning: git is missing, so the agent cannot make changes ({GIT})"))
     modo = a.modo or k.get("modo") or "preguntar"
     print(color("1", f"Velanovus · {k['ruta']} · {t('modo', 'mode')} {modo}") + color("2", "   /ayuda"))
     mensajes, puntos, estado = [], [], {"sesion": ""}

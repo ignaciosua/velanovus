@@ -93,7 +93,7 @@ func cargaAgente(path string) (ConfAgente, error) {
 		} else if decide(k.Modo, "cambiar") == No && k.Modo != ModoPlanear {
 			return c, fmt.Errorf("%s: carpeta %q: modo %q desconocido (planear, preguntar, editar o auto)", path, k.Ruta, k.Modo)
 		}
-		if home, _ := os.UserHomeDir(); filepath.Clean(k.Ruta) == "/" || filepath.Clean(k.Ruta) == home {
+		if home, _ := os.UserHomeDir(); esRaiz(filepath.Clean(k.Ruta)) || filepath.Clean(k.Ruta) == filepath.Clean(home) {
 			return c, fmt.Errorf("%s: carpeta %q: elige una carpeta concreta, no / ni toda tu carpeta personal", path, k.Ruta)
 		}
 	}
@@ -151,20 +151,23 @@ func (e *Espacio) ruta(p string) (string, error) {
 			real = filepath.Join(r, resto)
 			break
 		}
-		if !errors.Is(err, fs.ErrNotExist) || real == "/" {
+		if !errors.Is(err, fs.ErrNotExist) || esRaiz(real) {
 			return "", err
 		}
 		resto, real = filepath.Join(filepath.Base(real), resto), filepath.Dir(real)
 	}
-	if real != e.Raiz && !strings.HasPrefix(real, e.Raiz+"/") {
+	if r, err := filepath.Rel(e.Raiz, real); err != nil || !filepath.IsLocal(r) { // IsLocal: tampoco CON, NUL ni a.txt:flujo en Windows
 		return "", fmt.Errorf("%s: %w", p, errFuera)
 	}
 	return real, nil
 }
 
-func (e *Espacio) rel(p string) string {
+// esRaiz: / o C:\
+func esRaiz(p string) bool { return filepath.Dir(p) == p }
+
+func (e *Espacio) rel(p string) string { // con / en todos los sistemas: así la ven el modelo y git
 	r, _ := filepath.Rel(e.Raiz, p)
-	return r
+	return filepath.ToSlash(r)
 }
 
 // paraCambiar: como ruta, pero nunca la carpeta misma ni dentro de un .git (el historial de la persona).
@@ -177,7 +180,7 @@ func (e *Espacio) paraCambiar(p string) (string, error) {
 		return "", errors.New("no se puede cambiar la carpeta completa")
 	}
 	for _, x := range strings.Split(e.rel(r), "/") {
-		if x == ".git" {
+		if strings.EqualFold(strings.TrimRight(x, ". "), ".git") { // Windows abre el mismo con .GIT o «.git.»
 			return "", errors.New("los archivos de .git no se tocan: usa los comandos de git")
 		}
 	}
@@ -185,12 +188,11 @@ func (e *Espacio) paraCambiar(p string) (string, error) {
 }
 
 const (
-	maxLee      = 256 << 10 // lo más que se le da al modelo de un archivo
-	maxBusca    = 200       // coincidencias
-	maxLista    = 500       // entradas
-	maxPunto    = 50 << 20  // archivos más grandes no entran a los puntos de restauración
-	lineaCorta  = 200
-	sinGitAviso = "para que el agente cambie archivos hace falta git (así todo se puede deshacer): sudo apt install git"
+	maxLee     = 256 << 10 // lo más que se le da al modelo de un archivo
+	maxBusca   = 200       // coincidencias
+	maxLista   = 500       // entradas
+	maxPunto   = 50 << 20  // archivos más grandes no entran a los puntos de restauración
+	lineaCorta = 200
 )
 
 // Herramientas: nombre -> acción para decide. Las que no son "leer" guardan antes un punto de restauración

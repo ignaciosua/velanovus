@@ -1,9 +1,7 @@
 package main
 
 import (
-	"errors"
 	"net/http"
-	"syscall"
 	"time"
 )
 
@@ -15,7 +13,7 @@ func (t reintenta) RoundTrip(r *http.Request) (*http.Response, error) {
 	fin := time.Now().Add(esperaReinicio)
 	for {
 		resp, err := t.base.RoundTrip(r)
-		if err == nil || !errors.Is(err, syscall.ECONNREFUSED) || time.Now().After(fin) || r.URL.Port() == "0" || (r.Body != nil && r.GetBody == nil) {
+		if err == nil || !rechazada(err) || time.Now().After(fin) || r.URL.Port() == "0" || (r.Body != nil && r.GetBody == nil) {
 			return resp, err
 		}
 		select {

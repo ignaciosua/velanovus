@@ -11,7 +11,26 @@ import hashlib, importlib, json, os, re, shutil, subprocess, sys, time, urllib.r
 LISTA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelos.json"), encoding="utf-8"))
 DIR = os.environ.get("VELANOVUS_MODELS") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "velanovus", "models")
 
+if os.name == "nt":   # los motores tienen otro archivo oficial en Windows
+    for _m in LISTA.values(): _m.update(_m.pop("windows", {}))
+
 def ruta(nombre, archivo=""): return os.path.join(DIR, nombre, archivo)
+def dentro(r, base):   # ¿r queda dentro de base (o es ella)? Con los enlaces resueltos, y sin distinguir mayúsculas donde el sistema no las distingue
+    r, b = (os.path.normcase(os.path.realpath(x)) for x in (r, base)); return r == b or r.startswith(os.path.join(b, ""))
+def atado(senal=9):   # para subprocess: si el trabajador muere, el motor también. En Windows de eso se encarga el job de Velanovus
+    if os.name == "nt": return {"creationflags": 0x08000000}   # sin ventana
+    import ctypes; c = ctypes.CDLL(None); return {"preexec_fn": lambda: c.prctl(1, senal)}
+def memoria():   # GiB de RAM: (total, libre)
+    if os.name == "nt":
+        import ctypes; m = (ctypes.c_ulonglong * 8)(); ctypes.cast(m, ctypes.POINTER(ctypes.c_ulong))[0] = 64   # MEMORYSTATUSEX
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(m); return m[1] / 2**30, m[2] / 2**30
+    with open("/proc/meminfo") as f: x = dict(l.split(":") for l in f)
+    return tuple(int(x[k].split()[0]) / 2**20 for k in ("MemTotal", "MemAvailable"))
+def con_numpy():   # los paquetes de los expertos piden un procesador con SSE4.2 (de 2009 en adelante)
+    if os.name == "nt": import ctypes; return bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(38))
+    try:
+        with open("/proc/cpuinfo") as f: return "sse4_2" in f.read()
+    except OSError: return True
 def instalado(nombre):   # los archivos llegan con su nombre final solo después de comprobar el SHA-256: basta el tamaño
     m = LISTA.get(nombre, {})
     if "salida" in m: return all(os.path.exists(ruta(nombre, a)) for a in m["salida"])   # catálogo: se construye aquí y se escribe completo al final
@@ -110,6 +129,11 @@ def main(args):
         print("installed", n)
     if not os.environ.get("VELANOVUS_INSTALL"): print("restart Velanovus to use the changes: ./scripts/stop && ./scripts/start"); return 0
 
+def prueba_dentro():
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        os.makedirs(f"{t}/a/b"); assert dentro(f"{t}/a/b/x", f"{t}/a") and dentro(f"{t}/a", f"{t}/a") and not dentro(f"{t}/ab", f"{t}/a") and not dentro(f"{t}/a/../z", f"{t}/a")
+        if os.name == "nt": assert dentro(f"{t}\\A\\B".upper(), f"{t}/a") and not dentro("C:\\Windows", f"{t}/a")
 def prueba():   # con un servidor local: descarga, continúa una parte y rechaza un archivo alterado
     import http.server, tempfile, threading
     global DIR
@@ -130,5 +154,5 @@ def prueba():   # con un servidor local: descarga, continúa una parte y rechaza
         with tarfile.open(fileobj=b, mode="w:gz") as z: i = tarfile.TarInfo("x-1/motor"); i.size = 3; z.addfile(i, io.BytesIO(b"abc"))
         dato = b.getvalue(); LISTA["_m"] = dict(m, archivos={"a.tar.gz": [len(dato), hashlib.sha256(dato).hexdigest()]}, extrae="v2", salida=["v2/motor"]); os.makedirs(ruta("_m", "v1"))
         assert main(["get", "_m"]) == 0 and instalado("_m") and os.access(ruta("_m", "v2/motor"), os.X_OK) and os.listdir(ruta("_m")) == ["v2"]
-    s.shutdown(); print("ok modelos")
+    prueba_dentro(); s.shutdown(); print("ok modelos")
 if __name__ == "__main__": sys.modules["modelos"] = sys.modules["__main__"]; sys.exit(prueba() if sys.argv[1:] == ["--prueba"] else main(sys.argv[1:]))

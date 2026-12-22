@@ -103,7 +103,7 @@ func TestAgenteCaja(t *testing.T) {
 }
 
 func TestAgenteGuardaRegla(t *testing.T) {
-	d := t.TempDir()
+	d := filepath.ToSlash(t.TempDir())
 	p := filepath.Join(d, "agente.json")
 	os.WriteFile(p, []byte(`{"carpetas":[{"ruta":"`+d+`","modo":"editar"}]}`), 0o600)
 	for _, x := range [][2]string{{"siempre", "npm test"}, {"siempre", "npm test"}, {"nunca", "git push"}} {

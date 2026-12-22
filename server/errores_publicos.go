@@ -12,7 +12,7 @@ const (
 )
 
 var (
-	reInterno = regexp.MustCompile(`(?i)/media/|/home/|/tmp/|/usr/|/salidas/|\.py\b|traceback|0x[0-9a-f]{4,}|dial tcp|127\.0\.0\.1|localhost|\[errno|exit status|connection refused|context deadline|\bEOF\b`)
+	reInterno = regexp.MustCompile(`(?i)/media/|\b[a-z]:\\|/home/|/tmp/|/usr/|/salidas/|\.py\b|traceback|0x[0-9a-f]{4,}|dial tcp|127\.0\.0\.1|localhost|\[errno|exit status|connection refused|context deadline|\bEOF\b`)
 	reClase   = regexp.MustCompile(`^([A-Za-z_.]*(?:Error|Exception|Iteration|Exit|Interrupt))\s*:?\s*([\s\S]*)$`)
 	reEspanol = regexp.MustCompile(`(?i)[áéíóúñ¿]|\b(no|de|la|el|que|en|falta|puedo|hay|para|con|una?|esa?|tengo|encontr[eé])\b`)
 	clasesOK  = map[string]bool{"": true, "ValueError": true, "PermissionError": true, "RuntimeError": true, "LookupError": true}

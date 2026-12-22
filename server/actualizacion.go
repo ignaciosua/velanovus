@@ -8,13 +8,11 @@ package main
 import (
 	"net/http"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -72,9 +70,9 @@ func ultimaVersion() string {
 	return nuevaVer
 }
 
-// getSh: el get.sh de una instalación hecha con el comando de un paso (~/.local/share/velanovus/app/current), si la hay.
-func getSh() string {
-	f := filepath.Join(filepath.Dir(defaultDataDir()), "app", "current", "scripts", "get.sh")
+// guionActualiza: el get.sh (get.ps1 en Windows) de una instalación hecha con el comando de un paso (~/.local/share/velanovus/app/current), si la hay.
+func guionActualiza() string {
+	f := filepath.Join(filepath.Dir(defaultDataDir()), "app", "current", "scripts", guionInstala)
 	if _, err := os.Stat(f); err != nil {
 		return ""
 	}
@@ -83,8 +81,7 @@ func getSh() string {
 
 func actualizacionHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
-		f := getSh()
-		if f == "" || !masNueva(version, ultimaVersion()) {
+		if guionActualiza() == "" || !masNueva(version, ultimaVersion()) {
 			jsonResp(w, 400, map[string]string{"error": "no hay nada que actualizar desde aquí"})
 			return
 		}
@@ -94,9 +91,9 @@ func actualizacionHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer log.Close()
-		c := exec.Command("bash", f, "--update", "--no-modify-path")
+		c := ordenActualiza()
 		c.Stdout, c.Stderr, c.Stdin = log, log, nil
-		c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // sigue vivo cuando la reinstalación detenga este servidor
+		suelto(c) // sigue vivo cuando la reinstalación detenga este servidor
 		if err := c.Start(); err != nil {
 			jsonResp(w, 500, map[string]string{"error": err.Error()})
 			return
@@ -110,6 +107,6 @@ func actualizacionHTTP(w http.ResponseWriter, r *http.Request) {
 		nueva = ultimaVersion()
 	}
 	hay := masNueva(version, nueva)
-	jsonResp(w, 200, map[string]any{"actual": version, "nueva": nueva, "hay": hay, "puede": hay && getSh() != "",
+	jsonResp(w, 200, map[string]any{"actual": version, "nueva": nueva, "hay": hay, "puede": hay && guionActualiza() != "",
 		"notas": releases + "/tag/" + nueva})
 }

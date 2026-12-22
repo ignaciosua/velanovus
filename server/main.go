@@ -113,7 +113,7 @@ func dentro(base, rel string) (string, bool) {
 	if r, err := filepath.EvalSymlinks(p); err == nil {
 		p = r
 	}
-	return p, p == b || strings.HasPrefix(p, b+string(os.PathSeparator))
+	return p, p == b || strings.HasPrefix(p, b+string(os.PathSeparator)) && filepath.IsLocal(p[len(b)+1:])
 }
 
 // ---------- SSE ----------

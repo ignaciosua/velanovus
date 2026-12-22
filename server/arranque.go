@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -115,7 +116,7 @@ func aplica(cfg Config) {
 	antes := dirBase()
 	os.Setenv("VELANOVUS_DATA", cfg.DataDir)
 	flag.VisitAll(func(f *flag.Flag) {
-		if resto, ok := strings.CutPrefix(f.DefValue, antes+"/"); ok && !strings.HasPrefix(f.DefValue, catalogo("")+"/") { // los catálogos no son datos de la persona
+		if resto, ok := strings.CutPrefix(f.DefValue, antes+string(filepath.Separator)); ok && !strings.HasPrefix(f.DefValue, catalogo("")+string(filepath.Separator)) { // los catálogos no son datos de la persona
 			f.Value.Set(filepath.Join(cfg.DataDir, resto))
 		}
 	})
@@ -130,8 +131,11 @@ func aplica(cfg Config) {
 
 func sirve(cfg Config) error {
 	log.SetFlags(log.LstdFlags | log.LUTC)
-	syscall.Umask(0o077)
+	privados()
 	sinHistorial = !cfg.History
+	if !cfg.History && runtime.GOOS == "windows" {
+		return errors.New("history=false is not available on Windows: there is no folder in memory to use")
+	}
 	if !cfg.History { // nada en el disco: carpeta en memoria (tmpfs) que se borra al salir
 		base := os.Getenv("XDG_RUNTIME_DIR")
 		if base == "" {
@@ -298,7 +302,7 @@ func vigilaTrabajador(cfg Config, claveLLM string, claves map[string]string) (al
 		cmd := exec.Command(cfg.WorkerPython, guion, "--puerto", puerto)
 		cmd.Dir = dir
 		cmd.Env = append(envWithout("LLAMA_API_KEY"), "LLAMA_API_KEY="+claveLLM, "VELANOVUS_CLAVE="+clave, "VELANOVUS_LLM="+*llmURL, "VELANOVUS_VISION="+map[bool]string{true: "1"}[cfg.Mmproj != ""],
-			"VELANOVUS_DATA="+cfg.DataDir, "VELANOVUS_MODELS="+catalogo(""), "VELANOVUS_CODIGO="+codigo, "VELANOVUS_INTERNET="+internet, "VELANOVUS_SEARCH_URL="+strings.TrimRight(cfg.SearchURL, "/"), "VELANOVUS_FINNHUB_KEY_FILE="+cfg.FinnhubKeyFile, "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1",
+			"VELANOVUS_DATA="+cfg.DataDir, "VELANOVUS_MODELS="+catalogo(""), "VELANOVUS_CODIGO="+codigo, "VELANOVUS_INTERNET="+internet, "VELANOVUS_SEARCH_URL="+strings.TrimRight(cfg.SearchURL, "/"), "VELANOVUS_FINNHUB_KEY_FILE="+cfg.FinnhubKeyFile, "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1", "PYTHONUTF8=1",
 			"VELANOVUS_LLAMA_SERVER="+cfg.LlamaServer, "VELANOVUS_TTS_MODEL="+cfg.TTSModel, "VELANOVUS_TTS_MMPROJ="+cfg.TTSMmproj,
 			"VELANOVUS_IMAGE_ENGINE="+cfg.ImageEngine, "VELANOVUS_IMAGE_MODEL="+cfg.ImageModel, "VELANOVUS_IMAGE_VAE="+cfg.ImageVAE,
 			"VELANOVUS_IMAGE_TEXT_MODEL="+cfg.ImageTextModel, fmt.Sprintf("VELANOVUS_IMAGE_SIZE=%d", cfg.ImageSize), "VELANOVUS_MUSIC_ENGINE="+cfg.MusicEngine)

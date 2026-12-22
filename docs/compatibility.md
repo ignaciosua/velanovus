@@ -35,7 +35,8 @@ says what was also tried with the real models.
 | One-command install (`get.sh`) and the `velanovus` command | Available | Tried from scratch with the v0.2.0 package in a home folder with spaces, `env -i` and `PATH` without `/sbin`: arrow-key menus, 4B chat, started and passed `smoke` in 2 min 52 s; `status`, `open`, `update`, `doctor`, `stop` and `uninstall` |
 | Remove a model's refusals (abliteration) | Optional, advanced | NVIDIA GPU. Tried with the scripts on Qwen3.5 0.8B: Heretic (30 trials, 789 s) and OBLITERATUS (147 s); both results answer correctly as Velanovus's chat model. Not yet installed through `scripts/install`; Qwen3.5 4B not tried with `--max-kl` |
 | PentAGI installer | Optional, advanced | Tried on 2026-12-21 through the setup assistant: Docker without root, the four containers up, web login, stopped and removed ([details](configuration.md#optional-tools-installed-outside-velanovus)). No security test was run with it |
-| Windows, macOS, ARM, containers | Pending | Not tried |
+| Windows 10/11 x86_64 | Available, with [differences](windows.md) | Tried on one Windows 10 PC with a 2010 processor and a GTX 1650 Super: install, 4B chat on the GPU, folder agent with undo, update from the interface and uninstall. The experts only by automated tests, without their models |
+| macOS, ARM, containers | Pending | Not tried |
 | Phone at home (`velanovus setup --lan`) | Optional | HTTPS and pairing checked with the real program on a home network for a few seconds; not tried from a real phone |
 | Use from the internet | Not supported | |
 | Telemetry, accounts, bundled models | Excluded | |

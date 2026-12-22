@@ -34,12 +34,12 @@ Opcional; cada función aparece cuando instalas lo que necesita ([docs/models.md
 - Clima, tipo de cambio, noticias y búsqueda web. Vienen apagados porque usan internet.
 - Avanzado: quitar las negativas de un modelo (abliteración) e instalar PentAGI para pruebas de seguridad autorizadas.
 
-Límites: solo Linux x86_64, con o sin GPU. Solo escucha en `127.0.0.1`, salvo que actives el uso
+Límites: Linux y Windows 10/11 de 64 bits (x86_64), con o sin GPU. En Windows faltan algunas cosas: [docs/windows.md](docs/windows.md) (en inglés). Solo escucha en `127.0.0.1`, salvo que actives el uso
 desde el celular en casa (`velanovus setup --lan`). No está hecho para abrirse a internet. [docs/compatibility.md](docs/compatibility.md) (en inglés) dice qué se ha probado.
 
 ## Requisitos
 
-- Linux x86_64, un usuario normal (no root), `bash` y `curl`.
+- Linux x86_64, un usuario normal (no root), `bash` y `curl`; o Windows 10 (1809) u 11 de 64 bits.
 - Memoria y disco: 5 GiB de RAM y 4 GiB libres para solo el chat; unos 18 GiB de disco para el conjunto
   recomendado con el modelo más grande.
 - Para compilar desde el código: Git. Si no tienes Go, el asistente de instalación lo descarga y después lo borra.
@@ -52,7 +52,8 @@ desde el celular en casa (`velanovus setup --lan`). No está hecho para abrirse 
 |---|---|---|
 | Linux x86_64 | una terminal | `curl -fsSL https://velanovus.com/install \| bash` |
 | Linux sin `curl` | una terminal | `wget -qO- https://velanovus.com/install \| bash` (te dice el comando para agregar `curl`) |
-| Windows, macOS | | todavía no funcionan |
+| Windows 10/11 | PowerShell | `irm https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.ps1 \| iex` |
+| macOS | | todavía no funciona |
 
 Descarga la versión más nueva, la comprueba contra su `SHA256SUMS`, la instala para tu usuario en
 `~/.local/share/velanovus/app` con un comando `velanovus` en `~/.local/bin`, y abre el asistente

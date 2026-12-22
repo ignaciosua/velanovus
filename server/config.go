@@ -243,8 +243,9 @@ func writeConfig(path string, flags map[string]string, reconfigure bool) (change
 // printConfig shows the effective config with the home directory shortened to ~.
 func printConfig(w io.Writer, c Config) {
 	raw, _ := json.MarshalIndent(c, "", "  ")
-	if home, err := os.UserHomeDir(); err == nil && home != "/" {
-		raw = bytes.ReplaceAll(raw, []byte(`"`+home+`/`), []byte(`"~/`))
+	if home, err := os.UserHomeDir(); err == nil && !esRaiz(home) {
+		h, _ := json.Marshal(home + string(filepath.Separator)) // en JSON, con \\ en Windows
+		raw = bytes.ReplaceAll(raw, h[:len(h)-1], []byte(`"~/`))
 	}
 	fmt.Fprintf(w, "%s\n", raw)
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7.0
+
+- **Velanovus runs on Windows 10 and 11.** One command in PowerShell installs it, with the same menus:
+  chat, folder agent and, still experimental, the experts. What is missing there: [docs/windows.md](docs/windows.md).
+  / **Velanovus funciona en Windows 10 y 11.** Se instala con un comando en PowerShell y los mismos menús.
+  Los expertos ahí todavía son experimentales.
+- The folder explorer no longer erases the path you are typing when the first folder arrives late. / El
+  explorador de carpetas ya no borra la ruta que estás escribiendo.
+- On a processor without SSE4.2 the setup assistant installs the chat and the folder agent instead of
+  failing. / En un procesador muy antiguo se instala el chat y el agente en carpetas, en vez de fallar.
+- The setup assistant shows the total size, says what each option adds to what you already checked
+  (shared models count once), and separates the final size from the temporary space. The menu also
+  works in short terminals. / El asistente de instalación muestra la suma total, cuánto agrega de
+  verdad cada opción y el espacio temporal. El menú ya funciona en terminales bajas.
+
 ## v0.6.1
 
 - The way the agent chooses among many skills is now called **Skill Caster** everywhere, with its own

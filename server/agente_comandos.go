@@ -14,13 +14,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
 )
 
 const (
 	maxSalida = 20000 // lo que se le da al modelo de lo que imprimió (el final)
-	sinBwrap  = "para que el agente ejecute comandos hace falta bubblewrap: sudo apt install bubblewrap"
 )
 
 var segComando = 120 // tiempo máximo de un comando
@@ -112,8 +110,7 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 	defer fin()
 	cmd := exec.CommandContext(ctx, "bwrap", append(e.caja(red), "bash", "-c", "umask 022\n"+c)...)
 	cmd.Env = []string{"LANG=C.UTF-8", "TERM=dumb"}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) } // todo el grupo, no solo bwrap
+	enGrupo(cmd)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()

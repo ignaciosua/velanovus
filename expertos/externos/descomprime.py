@@ -9,7 +9,7 @@ JAULA = True
 MAX_BYTES, MAX_ARCHIVOS = 2 * 2**30, 10000
 def _dentro(nombre, d):   # ruta segura dentro de d, o None si no hay nada que escribir
     n = nombre.replace("\\", "/"); p = [x for x in n.split("/") if x not in ("", ".")]
-    if "\0" in n or n.startswith("/") or ":" in n[:3] or ".." in p: raise ValueError(f"el archivo comprimido trae una ruta que sale de su carpeta: {nombre[:80]}")
+    if "\0" in n or n.startswith("/") or ":" in (n if os.name == "nt" else n[:3]) or any(not x.strip(". ") for x in p): raise ValueError(f"el archivo comprimido trae una ruta que sale de su carpeta: {nombre[:80]}")
     return os.path.join(d, *p) if p else None
 def _copia(f, destino, llevo):   # con tope: el tamaño que declara un comprimido puede mentir
     os.makedirs(os.path.dirname(destino), exist_ok=True)
@@ -70,7 +70,7 @@ if __name__ == "__main__":
         r = usa(hace("bien.zip", ("a/b.txt", "hola"), ("a/b.txt", "otra")), jaula=t)[0]; assert r["archivos"] == 2 and open(f"{r['salida']}/a/b.txt").read() == "hola", r
         with tarfile.open(f"{t}/x.tar.gz", "w:gz") as z:
             i = tarfile.TarInfo("enlace"); i.type = tarfile.SYMTYPE; i.linkname = "/etc/passwd"; z.addfile(i); i = tarfile.TarInfo("n.txt"); i.size = 4; z.addfile(i, io.BytesIO(b"hola"))
-        r = usa(f"{t}/x.tar.gz", jaula=t)[0]; assert os.listdir(r["salida"]) == ["n.txt"] and r["salida"].endswith("/x"), r
+        r = usa(f"{t}/x.tar.gz", jaula=t)[0]; assert os.listdir(r["salida"]) == ["n.txt"] and os.path.basename(r["salida"]) == "x", r
         with gzip.open(f"{t}/nota.txt.gz", "wb") as f: f.write(b"hola")
         assert open(usa(f"{t}/nota.txt.gz", jaula=t)[0]["salida"] + "/nota.txt").read() == "hola"
         MAX_BYTES = 1 << 21; open(f"{t}/roto.zip", "wb").write(b"PK\3\4nada"); antes = sorted(os.listdir(f"{t}/descomprimidos"))

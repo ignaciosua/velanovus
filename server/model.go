@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -36,7 +35,7 @@ func startModelServer(cfg Config, key, logPath string) (*modelProcess, error) {
 	if st, err := os.Stat(cfg.ModelPath); err != nil || st.IsDir() {
 		return nil, fmt.Errorf("model_path %s is not a readable file", cfg.ModelPath)
 	}
-	if st, err := os.Stat(cfg.LlamaServer); err != nil || st.IsDir() || st.Mode()&0o111 == 0 {
+	if _, err := exec.LookPath(cfg.LlamaServer); err != nil { // en Windows el permiso de ejecutar no existe: vale la extensión
 		return nil, fmt.Errorf("llama_server %s is not an executable file", cfg.LlamaServer)
 	}
 	u, _ := url.Parse(cfg.ModelURL)
@@ -66,8 +65,7 @@ func lanza(cmd *exec.Cmd, logPath string) (*modelProcess, error) {
 		return nil, err
 	}
 	cmd.Stdout, cmd.Stderr = logw, logw
-	// Pdeathsig: the kernel stops the child if Velanovus dies, even by SIGKILL.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}
+	atado(cmd)
 
 	p := &modelProcess{cmd: cmd, done: make(chan error, 1)}
 	started := make(chan error, 1)
@@ -91,7 +89,7 @@ func lanza(cmd *exec.Cmd, logPath string) (*modelProcess, error) {
 
 // stop sends SIGTERM and escalates to SIGKILL after the grace period.
 func (p *modelProcess) stop(grace time.Duration) {
-	p.cmd.Process.Signal(syscall.SIGTERM)
+	pideFin(p.cmd)
 	select {
 	case <-p.done:
 	case <-time.After(grace):

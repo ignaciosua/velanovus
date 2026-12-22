@@ -40,7 +40,7 @@ main() {
   case $(uname -s)/$(uname -m) in
     Linux/x86_64) ;;
     Darwin/*) die "$(t "Velanovus todavía no funciona en macOS: por ahora solo en Linux x86_64." "Velanovus does not run on macOS yet: for now only on Linux x86_64.")" ;;
-    MINGW*|MSYS*|CYGWIN*) die "$(t "Velanovus todavía no funciona en Windows: por ahora solo en Linux x86_64." "Velanovus does not run on Windows yet: for now only on Linux x86_64.")" ;;
+    MINGW*|MSYS*|CYGWIN*) die "$(t "en Windows, abre PowerShell y corre:" "on Windows, open PowerShell and run:") irm https://raw.githubusercontent.com/$repo/main/scripts/get.ps1 | iex" ;;
     *) die "$(t "Velanovus necesita Linux x86_64 (esto es" "Velanovus needs Linux x86_64 (this is") $(uname -s) $(uname -m))" ;;
   esac
   [[ $(id -u) != 0 ]] || die "$(t "córrelo como tu usuario normal, no como root (nunca necesita sudo)" "run it as your normal user, not as root (it never needs sudo)")"

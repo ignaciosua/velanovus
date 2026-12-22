@@ -1,6 +1,8 @@
 import os, re, sys, gc, json, time, ctypes, itertools, queue, shutil, hmac, threading, subprocess, concurrent.futures, numpy as np
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-import faulthandler, signal; faulthandler.register(signal.SIGUSR1, all_threads=True)
+import faulthandler, signal
+if hasattr(faulthandler, "register"): faulthandler.register(signal.SIGUSR1, all_threads=True)   # en Windows no existe
+from modelos import dentro
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 RAIZ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [RAIZ, RAIZ + "/externos"]
 import orquesta, llm
@@ -320,8 +322,8 @@ def salida(x, d, url, n=[0]):
     if isinstance(x, (list, tuple)): return [salida(v, d, url) for v in x]
     if isinstance(x, str) and len(x) < 4096 and "\n" not in x and os.path.exists(x):
         j = d.split("/tareas/")[0]; r = os.path.realpath(x)
-        if (r + "/").startswith(os.path.realpath(j) + "/"):   # ya esta en la carpeta del cliente: enlace en su lugar (ruta relativa, sin copiar)
-            rel = os.path.relpath(r, os.path.realpath(j)); return con_nota({"archivo": f"{url.split('/tareas/')[0]}/{rel}", "tipo": "carpeta" if os.path.isdir(r) else "archivo", "nombre": rel}, r)
+        if dentro(r, j):   # ya esta en la carpeta del cliente: enlace en su lugar (ruta relativa, sin copiar)
+            rel = os.path.relpath(r, os.path.realpath(j)).replace(os.sep, "/"); return con_nota({"archivo": f"{url.split('/tareas/')[0]}/{rel}", "tipo": "carpeta" if os.path.isdir(r) else "archivo", "nombre": rel}, r)
         if os.path.isfile(x):
             f = os.path.basename(x); shutil.copy2(x, f"{d}/{f}"); return con_nota({"archivo": f"{url}/{f}", "tipo": "archivo", "nombre": f}, x)
     if isinstance(x, (str, int, float, bool)) or x is None: return x
@@ -593,7 +595,7 @@ class H(BaseHTTPRequestHandler):
                 q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 j = jaula(q.get("cliente")); j_real = os.path.realpath(j)
                 vid = os.path.realpath(str(q.get("video", "")))
-                if not vid.startswith(j_real + "/") or not os.path.isfile(vid):
+                if not dentro(vid, j_real) or not os.path.isfile(vid):
                     return self._json({"error": "video fuera de tu carpeta"}, 403)
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
             if not KIT_SEM.acquire(timeout=15):
@@ -605,7 +607,7 @@ class H(BaseHTTPRequestHandler):
                 def a_url(p):
                     if not p: return None
                     pr = os.path.realpath(p)
-                    return f"/v1/archivos/{cli}/{os.path.relpath(pr, j_real)}" if pr.startswith(j_real + "/") else None
+                    return f"/v1/archivos/{cli}/{os.path.relpath(pr, j_real).replace(os.sep, '/')}" if dentro(pr, j_real) else None
                 for k in ("miniatura_16x9", "portada_9x16", "subtitulos", "short_9x16", "textos_archivo", "zip"):
                     res[k] = a_url(res.get(k))
                 return self._json(res)
@@ -617,7 +619,7 @@ class H(BaseHTTPRequestHandler):
             adjs = []
             for ruta in q.get("adjuntos") or ([q["adjunto"]] if q.get("adjunto") else []):   # varios: los de la conversacion que se reutilizan
                 r = os.path.realpath(ruta)
-                if not r.startswith(os.path.realpath(j) + "/") or not os.path.isfile(r): return self._json({"error": "adjunto fuera de tu carpeta"}, 400)
+                if not dentro(r, j) or not os.path.isfile(r): return self._json({"error": "adjunto fuera de tu carpeta"}, 400)
                 adjs.append(entrada(r))
             adj = junta(adjs)
         except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)

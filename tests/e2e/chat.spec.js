@@ -185,9 +185,13 @@ test.describe("agent in folders", () => {
     const dir = process.env.VELANOVUS_E2E_DIR, otra = path.join(dir, "otra");
     fs.mkdirSync(path.join(otra, "sub"), { recursive: true });
     page.on("dialog", d => d.accept());
+    const tarda = page.waitForResponse(r => r.url().endsWith("explora?ruta="));
+    await page.route("**/explora?ruta=", async r => { await new Promise(ok => setTimeout(ok, 500)); await r.continue(); });
     await page.goto("/agente.html");
     await page.getByRole("button", { name: /^(Abrir carpeta…|Open folder…)$/ }).click();
     await page.locator(".explora input").fill(dir);
+    await tarda; // the first folder arrives late: it must not erase what was typed
+    await expect(page.locator(".explora input")).toHaveValue(dir);
     await page.keyboard.press("Enter");
     await page.getByRole("button", { name: "📁 otra" }).click();
     await expect(page.locator(".explora .subs")).toContainText("sub");

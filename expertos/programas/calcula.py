@@ -1,7 +1,7 @@
 # Experto PROGRAMA calcula: expresiones matematicas en texto, exactas (sympy) o numericas: aritmetica, porcentajes, potencias, raices,
 # trigonometria, ecuaciones (resolver x), derivadas, integrales y estadistica (media, mediana, desviacion). Nombres en espanol o en ingles.
 # Seguro: no usa eval de Python sobre el texto; solo caracteres permitidos y nombres de una lista blanca (sympy.parse_expr con diccionario cerrado).
-import re, math, ast, operator as op, statistics as st
+import sys, os, re, math, ast, operator as op, statistics as st
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 DESCRIPCION = "Calculadora: resuelve expresiones y operaciones matematicas escritas como texto: porcentajes, IVA, potencias, raices, fracciones, ecuaciones (despejar x), derivadas, integrales, media, mediana y desviacion."
@@ -75,7 +75,20 @@ LIMITE_S = 3
 def _hijo(s, b):
     try: b.send(_fmt(_sympy(s)))
     except Exception as x: b.send(x)
+def _aparte(s):   # Windows no tiene fork: otro Python, que tarda más en arrancar
+    import json, subprocess, sys
+    try: r = subprocess.run([sys.executable, "-X", "utf8", os.path.abspath(__file__), "--una"], input=s, capture_output=True, encoding="utf-8", timeout=LIMITE_S + 12, creationflags=0x08000000)
+    except subprocess.TimeoutExpired: raise TimeoutError(f"la operacion tarda mas de {LIMITE_S} s") from None
+    r = json.loads(r.stdout)
+    if "tipo" in r: raise type(r["tipo"], (Exception,), {})(r["error"])   # el mismo nombre que verá la persona
+    return r["r"]
+def _una():
+    import json, sys
+    try: r = {"r": _fmt(_sympy(sys.stdin.read()))}
+    except Exception as x: r = {"tipo": type(x).__name__, "error": str(x)}
+    print(json.dumps(r))
 def _con_limite(s):
+    if os.name == "nt": return _aparte(s)
     import multiprocessing as mp, sympy   # sympy importado antes del fork: el hijo no toma el candado de importacion
     ctx = mp.get_context("fork"); a, b = ctx.Pipe(False); h = ctx.Process(target=_hijo, args=(s, b), daemon=True); h.start()
     try:
@@ -100,7 +113,8 @@ def chequea(salida, expresiones):
         if not isinstance(s, (int, float)) or abs(s - float(ref)) > 1e-9 * max(1, abs(float(ref))): return False
     return len(salida) == len(expresiones)
 if __name__ == "__main__":
-    for s in range(4): p = ejemplos(50, s); assert chequea(cpu_sympy(**p), **p) and chequea(cpu_rapido(**p), **p), s
+    if sys.argv[1:] == ["--una"]: _una(); sys.exit()
+    for s in range(4): p = ejemplos(50 if os.name != "nt" else 3, s); assert chequea(cpu_sympy(**p), **p) and chequea(cpu_rapido(**p), **p), s
     casos = {"15% de 2340": 351, "2340 * 1.16": 2714.4, "0.1 + 0.2": 0.3, "(3+4)^2/7": 7, "x^2-5x+6=0": [2, 3], "2x + 3 = 11": [4], "derivada(x^3)": "3*x^2", "raiz(16)": 4,
              "media(2, 4, 9)": 5, "mediana(3, 9, 1)": 3, "factorial(5)": 120, "5!": 120, "seno(pi/2)": 1, "integral(2x)": "x^2", "10 entre 4": 2.5, "3 al cuadrado mas 1": 10,
              "2,340 + 10": 2350}

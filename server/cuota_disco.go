@@ -141,10 +141,11 @@ func podaDiscoGlobal(base string, tope int64) int64 {
 		if err != nil || d.IsDir() {
 			return nil
 		}
-		if strings.Contains(p, "/entrada/.adjuntos-") {
+		q := filepath.ToSlash(p)
+		if strings.Contains(q, "/entrada/.adjuntos-") {
 			return nil
 		}
-		if strings.Contains(p, "/pregenera3d/") || !(strings.Contains(p, "/entrada/") || strings.Contains(p, "/tareas/")) {
+		if strings.Contains(q, "/pregenera3d/") || !(strings.Contains(q, "/entrada/") || strings.Contains(q, "/tareas/")) {
 			return nil
 		}
 		refsMu.Lock()

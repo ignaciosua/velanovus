@@ -7,44 +7,49 @@ sys.path.insert(0, AQUI)
 import modelos
 
 DATOS = os.path.dirname(modelos.DIR)
-GIB = 2 ** 30
+GIB = 2 ** 30; EXE = ".exe" if os.name == "nt" else ""
 ES = [True]
 def _(es, en): return es if ES[0] else en
 def orden(x):   # cómo se llama cada comando: el lanzador si se instaló con get.sh, si no el script
-    return f"{'velanovus' if shutil.which('velanovus') else '~/.local/bin/velanovus'} {x}" if RAIZ.startswith(f"{DATOS}/app/") else f"./scripts/{'install' if x == 'setup' else x}"
+    return f"{'velanovus' if shutil.which('velanovus') else os.path.join(DATOS, 'cmd', 'velanovus') if NT else '~/.local/bin/velanovus'} {x}" if RAIZ.startswith(os.path.join(DATOS, "app", "")) else f"./scripts/{'install' if x == 'setup' else x}"
 
-# clave: nombre es, nombre en, modelos, extra GiB (paquetes y espacio de trabajo), programas, licencia
+# clave: nombre es, nombre en, modelos, extra GiB (lo que queda aparte de los modelos, lo temporal mientras se instala), programas, licencia
+# Wikipedia queda más chica que su descarga (medido en español: 3.8 -> 2.5; en inglés, la misma proporción)
 OPCIONES = {
-    "vision": ("Que el chat vea imágenes", "Let the chat see images", [], 0, [], None),
+    "vision": ("Que el chat vea imágenes", "Let the chat see images", [], (0, 0), [], None),
     "voz": ("Voz y audio: dictado, transcripción, lectura en voz alta, subtítulos", "Voice and audio: dictation, transcripts, reading aloud, subtitles",
-            ["futo_es", "futo_en", "kokoro", "vad", "sonidos_ast", "idioma", "hablantes", "limpia_voz"], 0, ["ffmpeg"], "futo"),
+            ["futo_es", "futo_en", "kokoro", "vad", "sonidos_ast", "idioma", "hablantes", "limpia_voz"], (0, 0), ["ffmpeg"], "futo"),
     "fotos": ("Fotos: leer texto, describir, buscar, quitar el fondo, ampliar a 4K", "Photos: read text, describe, search, remove the background, enlarge to 4K",
-              ["ocr", "describe", "objetos", "segmenta", "sin_fondo", "escala", "profundidad", "rostros", "busca_imagen"], 0, [], None),
+              ["ocr", "describe", "objetos", "segmenta", "sin_fondo", "escala", "profundidad", "rostros", "busca_imagen"], (0, 0), [], None),
     "documentos": ("Buscar en tus documentos, traducir, lugares y mapas", "Search your documents, translate, places",
-                   ["e5", "traduce", "reordena", "extrae", "lugares"], 0, [], None),
+                   ["e5", "traduce", "reordena", "extrae", "lugares"], (0, 0), [], None),
     "imagenes": ("Dibujar y editar imágenes (siempre con filtro)", "Draw and edit pictures (always with a filter)",
-                 ["sdcpp", "imagen", "filtro_imagen"], 0, [], None),
-    "juegos": ("Juegos: sprites, sonidos y catálogo 3D", "Games: sprites, sounds and 3D catalog", ["e5", "sprites", "sonidos", "modelos3d"], 0, ["git", "node", "ffmpeg"], None),
+                 ["sdcpp", "imagen", "filtro_imagen"], (0, 0), [], None),
+    "juegos": ("Juegos: sprites, sonidos y catálogo 3D", "Games: sprites, sounds and 3D catalog", ["e5", "sprites", "sonidos", "modelos3d"], (0, 0), ["git", "node", "ffmpeg"], None),
     "monitos": ("Videos de monitos (incluye imágenes)", "Stick figure videos (includes pictures)",
-                ["sdcpp", "imagen", "filtro_imagen", "monitos", "kokoro", "sin_fondo"], 0, ["ffmpeg"], None),
-    "musica": ("Canciones con ACE Music", "Songs with ACE Music", ["audiocpp", "musica", "separa_musica"], 0, ["ffmpeg"], "ace"),
-    "3d": ("Modelos 3D desde una foto", "3D models from a photo", ["idol", "dinov3"], 12, ["nvidia-smi"], "dinov3"),
-    "wikipedia_es": ("Wikipedia en español, sin internet", "Wikipedia in Spanish, offline", ["wikipedia_es"], 4.6, [], None),
-    "wikipedia_en": ("Wikipedia en inglés, sin internet", "Wikipedia in English, offline", ["wikipedia_en"], 16.1, [], None),
-    "internet": ("Clima, tipo de cambio y noticias (contacta esos sitios)", "Weather, exchange rates and news (contacts those sites)", ["e5", "lugares"], 0, [], None),
-    "habilidades": ("Skill Caster más preciso: solo si le escribes muchas guías al agente", "More precise Skill Caster: only if you write many guides for the agent", ["qwen3_emb"], 0, [], None),
-    "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], 0, ["bwrap"], None),
-    "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], 19, ["curl", "nvidia-smi"], None),
-    "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], 19, ["curl", "git", "nvidia-smi"], None),
-    "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], 20, ["git"], "pentagi"),
+                ["sdcpp", "imagen", "filtro_imagen", "monitos", "kokoro", "sin_fondo"], (0, 0), ["ffmpeg"], None),
+    "musica": ("Canciones con ACE Music", "Songs with ACE Music", ["audiocpp", "musica", "separa_musica"], (0, 0), ["ffmpeg"], "ace"),
+    "3d": ("Modelos 3D desde una foto", "3D models from a photo", ["idol", "dinov3"], (8, 4), ["nvidia-smi"], "dinov3"),
+    "wikipedia_es": ("Wikipedia en español, sin internet", "Wikipedia in Spanish, offline", ["wikipedia_es"], (-1.3, 5.9), [], None),
+    "wikipedia_en": ("Wikipedia en inglés, sin internet", "Wikipedia in English, offline", ["wikipedia_en"], (-4.6, 20.7), [], None),
+    "internet": ("Clima, tipo de cambio y noticias (contacta esos sitios)", "Weather, exchange rates and news (contacts those sites)", ["e5", "lugares"], (0, 0), [], None),
+    "habilidades": ("Skill Caster más preciso: solo si le escribes muchas guías al agente", "More precise Skill Caster: only if you write many guides for the agent", ["qwen3_emb"], (0, 0), [], None),
+    "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], (0, 0), ["bwrap"], None),
+    "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], (7, 12), ["curl", "nvidia-smi"], None),
+    "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], (7, 12), ["curl", "git", "nvidia-smi"], None),
+    "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], (7, 13), ["git"], "pentagi"),
 }
 DETALLE = {"habilidades": (   # las que no se entienden solas: para qué sirven y a quién
     "Una habilidad es una guía tuya (un archivo SKILL.md) que le explica al agente en carpetas cómo hacer algo. El Skill Caster ya viene incluido y elige la que toca. "
     "Esto lo hace acertar más si tienes más de 30, aunque pidas con otras palabras o en otro idioma. Si no tienes guías, déjalo sin marcar: puedes agregarlo después.",
     "A skill is a guide of yours (a SKILL.md file) that tells the folder agent how to do something. Skill Caster is already included and picks the right one. "
     "This makes it more accurate if you have more than 30, even if you ask with other words or in another language. If you have no guides, leave it unchecked: you can add it later.")}
+NT = os.name == "nt"
+if NT:   # en Windows, lo que de verdad funciona; sin SSE4.2 los expertos no corren y queda el chat con el agente en carpetas
+    for _o in ("codigo", "abliteracion", "obliteratus", "pentagi", "3d", *([] if modelos.con_numpy() else [o for o in OPCIONES if o != "vision"])): OPCIONES.pop(_o, None)
+PAQUETES = {"ffmpeg": "Gyan.FFmpeg", "git": "Git.Git", "node": "OpenJS.NodeJS.LTS"} if NT else {"bwrap": "bubblewrap", "node": "nodejs"}
 AVANZADO = {"abliteracion", "obliteratus", "pentagi"}
-ATAJOS = {"esencial": [], "recomendado": ["vision", "voz", "fotos", "documentos", "imagenes"],
+ATAJOS = {"esencial": [], "recomendado": [o for o in ("vision", "voz", "fotos", "documentos", "imagenes") if o in OPCIONES],
           "completo": [o for o in OPCIONES if o not in AVANZADO | {"wikipedia_en", "internet", "codigo"}]}
 PERMISOS = {   # lo que la persona debe aceptar, con su enlace
     "futo": ("Voz: los modelos de FUTO permiten uso comercial, pero no vigilancia masiva, perfilar personas ni fines parecidos.",
@@ -73,11 +78,17 @@ def vram():   # GiB de la GPU con más memoria; 0 sin GPU o sin Vulkan
         v += [float(x) / 1024 for x in salida("nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits").split() if x.replace(".", "").isdigit()]
     for f in glob.glob("/sys/class/drm/card*/device/mem_info_vram_total"):
         with open(f) as g: v.append(int(g.read()) / GIB)
+    if NT:   # la memoria de cada tarjeta, en el registro de su controlador (también AMD e Intel)
+        import winreg
+        for k in range(16):
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, rf"SYSTEM\CurrentControlSet\Control\Class\{{4d36e968-e325-11ce-bfc1-08002be10318}}\{k:04}") as r: v.append(winreg.QueryValueEx(r, "HardwareInformation.qwMemorySize")[0] / GIB)
+            except (OSError, TypeError): pass
+        return max(v) if os.path.exists(os.path.expandvars(r"%SystemRoot%\System32\vulkan-1.dll")) else 0.0
     try: vulkan = "libvulkan.so.1" in salida(shutil.which("ldconfig") or "/sbin/ldconfig", "-p")   # /sbin puede faltar en el PATH
     except OSError: vulkan = False
     return max(v) if vulkan else 0.0
-def ram():
-    with open("/proc/meminfo") as f: return next(int(x.split()[1]) for x in f if x.startswith("MemTotal")) / 2 ** 20
+def ram(): return modelos.memoria()[0]
 def recomienda(v, r): return "27b" if v >= 11.5 and r >= 12 else "9b" if v >= 3.5 and r >= 7 else "4b" if r >= 5 else "2b"
 def libre(d):
     while not os.path.isdir(d): d = os.path.dirname(d)
@@ -93,19 +104,26 @@ def pesa(n):
     m = modelos.LISTA[n]; return (m.get("mib") or sum(t for t, _s in m["archivos"].values()) / 2 ** 20) / 1024
 def de(o, chat): return ([f"vision_{chat}"] if f"vision_{chat}" in modelos.LISTA else []) if o == "vision" else OPCIONES[o][2]
 def modelos_de(chat, opciones): return list(dict.fromkeys([*([f"chat_{chat}", "llama"] if chat in CHATS else []), *(m for o in opciones for m in de(o, chat))]))
-def espacio(chat, opciones, primera):
-    falta = sum(pesa(n) for n in modelos_de(chat, opciones) if not modelos.instalado(n))
-    return falta + sum(OPCIONES[o][3] for o in opciones if not puesta(o, chat, {})) + (1.5 if primera else 0.5)
+def cuenta(chat, marcadas, primera):
+    """GiB que ocupa cada opción (lo que comparten varias marcadas se cuenta una vez, en la primera; lo ya instalado, nunca),
+    la base (chat y programa), el total cuando termine y el máximo mientras se instala (una cosa a la vez)."""
+    pide = lambda ms: sum(pesa(m) for m in ms if not modelos.instalado(m)); vistos = set(modelos_de(chat, [])); r = {}
+    base = pide(vistos) + (1 if primera else 0); nuevas = [o for o in OPCIONES if o in marcadas and not puesta(o, chat, {})]
+    for o in [*(x for x in OPCIONES if x in marcadas), *(x for x in OPCIONES if x not in marcadas)]:
+        r[o] = pide(m for m in de(o, chat) if m not in vistos) + (0 if puesta(o, chat, {}) else OPCIONES[o][3][0])
+        if o in marcadas: vistos.update(de(o, chat))
+    total = base + sum(r[o] for o in OPCIONES if o in marcadas)
+    return r, base, total, total + max([.5, *(OPCIONES[o][3][1] for o in nuevas)])
 
 def config():   # la configuración que ya existe, o {}
-    b = os.environ.get("VELANOVUS_BIN") or f"{DATOS}/bin/velanovus"; c = ruta_config()
+    b = os.environ.get("VELANOVUS_BIN") or os.path.join(DATOS, "bin", "velanovus" + EXE); c = ruta_config()
     if not (os.access(b, os.X_OK) and os.path.isfile(c)): return {}
     r = subprocess.run([b, "-config", c, "-config-values"], capture_output=True, text=True)
     if r.returncode: raise Error(r.stderr.strip())
     return dict(x.split("=", 1) for x in r.stdout.splitlines() if "=" in x)
 def ruta_config():
     x = os.environ.get("XDG_CONFIG_HOME", "")
-    return os.environ.get("VELANOVUS_CONFIG") or os.path.join(x if x.startswith("/") else os.path.expanduser("~/.config"), "velanovus", "local.json")
+    return os.environ.get("VELANOVUS_CONFIG") or os.path.join(x if os.path.isabs(x) else os.path.expanduser("~/.config"), "velanovus", "local.json")
 def puesta(o, chat, c):   # ¿ya está instalada?
     if o == "internet": return c.get("internet") == "true"
     if o == "codigo": return c.get("execute_code") == "true"
@@ -116,13 +134,18 @@ def puesta(o, chat, c):   # ¿ya está instalada?
     if o == "3d" and not os.path.exists(f"{DATOS}/tresd/bin/python"): return False
     ms = de(o, chat); return bool(ms) and all(modelos.instalado(m) for m in ms)
 
+def ruta_nueva():   # lo recién instalado con winget: el PATH del registro, que esta terminal todavía no tiene
+    if not NT: return
+    import winreg
+    for r, k in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
+        with winreg.OpenKey(r, k) as h: os.environ["PATH"] += os.pathsep + os.path.expandvars(winreg.QueryValueEx(h, "Path")[0])
 def pregunta(t, defecto=""):
     try: return input(t).strip() or defecto
     except EOFError: raise Error(_("se cerró la entrada; no se cambió nada más", "input closed; nothing else was changed")) from None
 def si(t): return pregunta(t + _(" [s/N]: ", " [y/N]: ")).lower()[:1] in ("s", "y")
 
 def teclado():   # ¿una terminal de verdad? Sin ella (tuberías, pruebas) se pregunta por líneas
-    try: return os.isatty(sys.stdin.fileno()) and os.environ.get("TERM", "dumb") != "dumb"
+    try: return os.isatty(sys.stdin.fileno()) and (NT or os.environ.get("TERM", "dumb") != "dumb")
     except (AttributeError, OSError, ValueError): return False
 def color(t, k): return f"\033[{k}m{t}\033[0m" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else t
 
@@ -136,35 +159,62 @@ def portada():   # el logo (expertos/banner.txt, hecho de los SVG de la interfaz
     except OSError: ver = "dev"
     print("\n" + "\n".join(color(x, "1") for x in b) + "\n" + color(f"{ver} · " + _("tu chat privado, en tu computadora", "your private chat, on your own computer"), "2") + "\n")
 
-def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos=None, detalle=None):
-    """Menú con flechas. filas: [(clave, texto, nota)]. Sin marcadas elige una y devuelve su clave; con marcadas, devuelve las marcadas."""
+def teclas():   # -> (lee una tecla, deja la terminal como estaba)
+    if NT:
+        import msvcrt; os.system("")   # enciende los colores y movimientos de la consola
+        def lee():
+            k = msvcrt.getwch()
+            if k == "\x03": raise KeyboardInterrupt
+            return {"H": "\033[A", "P": "\033[B"}.get(msvcrt.getwch(), "?") if k in "\0\xe0" else k
+        return lee, lambda: None
     import termios, tty
-    fd = sys.stdin.fileno(); viejo = termios.tcgetattr(fd); n = 0; multi = marcadas is not None; m = set(marcadas or ())
+    fd = sys.stdin.fileno(); viejo = termios.tcgetattr(fd); tty.setcbreak(fd)
+    return lambda: os.read(fd, 16).decode(errors="ignore"), lambda: termios.tcsetattr(fd, termios.TCSADRAIN, viejo)
+
+def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos=None, detalle=None):
+    """Menú con flechas. filas: [(clave, texto, nota)]; nota puede ser una función de las marcadas. Sin marcadas elige una y devuelve su clave; con marcadas, devuelve las marcadas."""
+    lee, suelta = teclas(); n = 0; multi = marcadas is not None; m = set(marcadas or ())
     ayuda = _("↑↓ mover · espacio marcar · Enter seguir", "↑↓ move · space toggle · Enter continue") if multi else _("↑↓ mover · Enter elegir", "↑↓ move · Enter choose")
     try:
-        tty.setcbreak(fd); sys.stdout.write("\033[?25l")
+        sys.stdout.write("\033[?25l")
         while True:
-            w = shutil.get_terminal_size().columns - 1; lineas = [color(titulo, "1")]
-            for k, (clave, texto, nota) in enumerate(filas):
+            w, h = shutil.get_terminal_size(); w -= 1; lineas = [color(titulo[:w], "1")]
+            pies = [x[:w] for x in [*(pie(m).splitlines() if pie else []), ayuda + (atajos[""] if atajos else "")]]
+            det = textwrap.wrap((detalle or {}).get(filas[i][0], ""), max(20, w - 4), initial_indent="    ", subsequent_indent="    ")
+            sitio = h - 2 - len(pies)   # lo que no cabe a lo alto no se puede volver a dibujar: se ve una parte de la lista alrededor de la actual
+            det = det[:max(0, sitio - min(len(filas), 7))]; sitio -= len(det); ini, fin = 0, len(filas)
+            if fin > sitio: sitio = max(1, sitio - 2); ini = min(max(0, i - sitio // 2), fin - sitio); fin = ini + sitio
+            if ini or fin < len(filas): lineas.append(color(f"   ↑ {ini}" if ini else "", "2"))
+            for k, (clave, texto, nota) in list(enumerate(filas))[ini:fin]:
+                if callable(nota): nota = nota(m)
                 t = f" {'›' if k == i else ' '} {('[x] ' if clave in m else '[ ] ') if multi else ''}{texto}  {nota}"[:w]
                 lineas.append(color(t, "1;36") if k == i else color(t, "32") if clave in m else t)
-            lineas += textwrap.wrap((detalle or {}).get(filas[i][0], ""), w - 4, initial_indent="    ", subsequent_indent="    ")
-            lineas += [color(x[:w], "2") for x in [*(pie(m).splitlines() if pie else []), ayuda + (atajos[""] if atajos else "")]]
+            if ini or fin < len(filas): lineas.append(color(f"   ↓ {len(filas) - fin}" if fin < len(filas) else "", "2"))
+            lineas += det + [color(x, "2") for x in pies]; n = min(n, h - 1)
             sys.stdout.write((f"\033[{n}F" if n else "") + "\033[J" + "\n".join(lineas) + "\n"); sys.stdout.flush(); n = len(lineas)
-            k = os.read(fd, 16).decode(errors="ignore")
+            k = lee()
             if not k: raise Error(_("se cerró la entrada; no se cambió nada más", "input closed; nothing else was changed"))
             if k in ("\033[A", "\033OA", "k"): i = (i - 1) % len(filas)
             elif k in ("\033[B", "\033OB", "j"): i = (i + 1) % len(filas)
             elif k == " " and multi and filas[i][0] not in fijas: m ^= {filas[i][0]}
             elif k in ("\n", "\r"): return [f[0] for f in filas if f[0] in m] if multi else filas[i][0]
             elif atajos and k.lower() in atajos: m = atajos[k.lower()]() | set(fijas)
-    finally: termios.tcsetattr(fd, termios.TCSADRAIN, viejo); sys.stdout.write("\033[?25h"); sys.stdout.flush()
+    finally: suelta(); sys.stdout.write("\033[?25h"); sys.stdout.flush()
 
-def nota(o, ya, chat):
-    peso = sum(pesa(m) for m in de(o, chat)) + OPCIONES[o][3]; falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]
-    return (_("ya instalado", "installed") if o in ya else f"{peso:.1f} GiB" if peso >= .05 else "") + (_("  (falta: ", "  (missing: ") + ", ".join(falta) + ")" if falta and o not in ya else "")
+def nota(o, ya, chat, marcadas):
+    falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]; v = cuenta(chat, marcadas, False)[0][o]; solo = cuenta(chat, set(), False)[0][o]
+    if o in ya: return _("ya instalado", "installed")
+    if solo < .05: t = _("sin descarga", "no download")
+    elif solo - v < .05: t = f"{v:.1f} GiB"
+    elif v < .05: t = _("nada más: ya viene con lo marcado", "nothing more: comes with what is checked")
+    else: t = f"+{v:.1f} GiB" + _(f" (comparte {solo - v:.1f})", f" (shares {solo - v:.1f})")
+    return t + (_("  (falta: ", "  (missing: ") + ", ".join(falta) + ")" if falta else "")
 def cabe(chat, marcadas, ya):
-    nec = espacio(chat, marcadas, not ya); return _(f"Espacio necesario: hasta {nec:.0f} GiB de {libre(DATOS):.0f} libres.", f"Space needed: up to {nec:.0f} GiB of {libre(DATOS):.0f} free.")
+    r, base, total, pico = cuenta(chat, marcadas, not ya); hay = libre(DATOS)
+    t = _(f"Total: {total:.1f} GiB = chat y programa {base:.1f} + opciones {total - base:.1f}. Tienes {hay:.0f} libres.", f"Total: {total:.1f} GiB = chat and program {base:.1f} + options {total - base:.1f}. You have {hay:.0f} free.")
+    if pico - total > 1: t += "\n" + _(f"Mientras se instala usa hasta {pico:.0f} GiB; {pico - total:.0f} son temporales y se borran solos.", f"While installing it uses up to {pico:.0f} GiB; {pico - total:.0f} are temporary and are removed.")
+    if pico > hay: t += "\n" + _(f"NO CABE: quita opciones o libera {pico - hay:.0f} GiB.", f"DOES NOT FIT: uncheck options or free {pico - hay:.0f} GiB.")
+    return t
 
 def menu(marcadas, ya, chat):
     claves = list(OPCIONES)
@@ -172,10 +222,10 @@ def menu(marcadas, ya, chat):
         atajos = {k: (lambda a=a: set(ATAJOS[a])) for k, a in (("e", "esencial"), ("r", "recomendado"), ("c", "completo"))}
         atajos[""] = _(" · e/r/c esencial, recomendado, completo", " · e/r/c essential, recommended, complete")
         print(); return elige(_("¿Qué más quieres? (lo instalado se quita con --remove)", "What else do you want? (remove installed things with --remove)"),
-                              [(o, OPCIONES[o][0 if ES[0] else 1], nota(o, ya, chat)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos, detalle={o: _(*d) for o, d in DETALLE.items()})
+                              [(o, OPCIONES[o][0 if ES[0] else 1], lambda m, o=o: nota(o, ya, chat, m)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos, detalle={o: _(*d) for o, d in DETALLE.items()})
     while True:
         print()
-        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat)}" + (f"\n          {_(*DETALLE[o])}" if o in DETALLE else ""))
+        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat, set(marcadas))}" + (f"\n          {_(*DETALLE[o])}" if o in DETALLE else ""))
         print("\n" + cabe(chat, marcadas, ya))
         r = pregunta(_("Números para marcar o quitar; e = esencial, r = recomendado, c = completo; Enter = seguir: ", "Numbers to toggle; e = essential, r = recommended, c = complete; Enter = continue: ")).lower()
         if not r: return [o for o in claves if o in marcadas]
@@ -187,7 +237,12 @@ def menu(marcadas, ya, chat):
 def corre(*cmd):
     print("\n$ " + " ".join(shlex.quote(c) for c in cmd), flush=True)
     return subprocess.run(cmd).returncode
-def script(n, *a): return corre(f"{RAIZ}/scripts/{n}", *a)
+def script(n, *a):
+    if NT: return corre(sys.executable, "-X", "utf8", os.path.join(AQUI, "windows.py"), "_setup" if n == "setup" else n, *a)
+    return corre(f"{RAIZ}/scripts/{n}", *a)
+def gestor():   # el instalador de paquetes de este sistema
+    if NT: return "winget install"
+    return next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')
 
 def prepara_go():   # compilar desde el código: el Go que ya exista si alcanza; si no, el oficial, solo para esto
     with open(f"{RAIZ}/go.mod") as f: pide = next(tuple(map(int, x.split()[1].split(".")[:2])) for x in f if x.startswith("go "))
@@ -202,12 +257,14 @@ def py_obliteratus():   # solo funciona con 3.12 o 3.13
 def archivo(n, k=0): return modelos.ruta(n, (modelos.LISTA[n].get("salida") or list(modelos.LISTA[n]["archivos"]))[k])
 def banderas(chat, opciones, c, args):   # las opciones de scripts/setup
     a = ["--non-interactive", "--python", sys.executable]
-    a += ["--binary", f"{RAIZ}/bin/velanovus"] if os.access(f"{RAIZ}/bin/velanovus", os.X_OK) else ["--build"]
+    a += ["--binary", f"{RAIZ}/bin/velanovus{EXE}"] if os.access(f"{RAIZ}/bin/velanovus{EXE}", os.X_OK) else ["--build"]
     if c: a += ["--reconfigure", *(["--private"] if c.get("web_api") else [])]   # de Velanovus Web a privado
     else:
         w, m = puertos(); a += ["--listen", f"127.0.0.1:{w}", "--model-url", f"http://127.0.0.1:{m}"]
         if w != 8090: print(_(f"El puerto normal está ocupado por otro programa: usaré el {w}.", f"The usual port is taken by another program: using {w}."))
     if args.lang: a += ["--lang", args.lang]
+    if not modelos.con_numpy():   # procesador anterior a 2009: chat y agente en carpetas, sin expertos
+        a.append("--no-experts"); print(_("Este procesador es muy antiguo para los expertos (no tiene SSE4.2): se instalan el chat y el agente en carpetas.", "This processor is too old for the experts (no SSE4.2): installing the chat and the folder agent."))
     if chat in CHATS:
         a += ["--model", archivo(f"chat_{chat}"), "--llama-server", archivo("llama")]
         if "vision" in opciones: a += ["--mmproj", archivo(f"vision_{chat}")]
@@ -228,7 +285,7 @@ def instala(chat, opciones, c, args):
         if not modelos.instalado(m) and modelos.main(["get", m]):
             if m.startswith(("chat_", "vision_")) or m == "llama": raise Error(_(f"no se pudo descargar {m}. Vuelve a correr el mismo comando: sigue donde iba.", f"could not download {m}. Run the same command again: it continues where it was."))
             fallas.append(m)
-    go = not os.access(f"{RAIZ}/bin/velanovus", os.X_OK) and prepara_go()
+    go = not NT and not os.access(f"{RAIZ}/bin/velanovus{EXE}", os.X_OK) and prepara_go()
     if c: script("stop")
     try:
         if script("setup", *banderas(chat, opciones, c, args)): raise Error(_("falló la instalación (ver arriba)", "the installation failed (see above)"))
@@ -259,7 +316,7 @@ def instala_web(c, args):   # Velanovus Web: una llave de la API pública de vel
     if not k.startswith("vn-"): raise Error(_(f"{WEB} no dio una llave", f"{WEB} did not give a key"))
     llave = os.path.join(os.path.dirname(ruta_config()), "web-key"); os.makedirs(os.path.dirname(llave), exist_ok=True)
     with os.fdopen(os.open(llave, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(k + "\n")
-    a = ["--non-interactive", "--no-experts", "--web", llave, *(["--binary", f"{RAIZ}/bin/velanovus"] if os.access(f"{RAIZ}/bin/velanovus", os.X_OK) else ["--build"])]
+    a = ["--non-interactive", "--no-experts", "--web", llave, *(["--binary", f"{RAIZ}/bin/velanovus{EXE}"] if os.access(f"{RAIZ}/bin/velanovus{EXE}", os.X_OK) else ["--build"])]
     if c: a.append("--reconfigure"); script("stop")
     else: w, m = puertos(); a += ["--listen", f"127.0.0.1:{w}", "--model-url", f"http://127.0.0.1:{m}"]
     if args.lang: a += ["--lang", args.lang]
@@ -363,15 +420,14 @@ def main(argv):
 
     nuevas = [o for o in opciones if o not in ya]
     if falta := sorted({p for o in nuevas for p in OPCIONES[o][4] if not shutil.which(p)}):
-        paq = {"bwrap": "bubblewrap", "node": "nodejs"}; apt = [paq.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
-        pm = next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')
-        if apt and habla and falta == [p for p in falta if p not in ("nvidia-smi", "docker")] and si(_(f"\nFalta: {', '.join(falta)}. ¿Lo instalo ahora con «{pm} {' '.join(apt)}»? sudo te pedirá tu contraseña; Velanovus no la ve ni la guarda.",
-                                                                                                  f"\nMissing: {', '.join(falta)}. Install it now with “{pm} {' '.join(apt)}”? sudo asks for your password; Velanovus never sees or stores it.")):
-            subprocess.run([*pm.split(), *apt]); falta = [p for p in falta if not shutil.which(p)]
+        apt = [PAQUETES.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]; pm = gestor()
+        if apt and habla and falta == [p for p in falta if p not in ("nvidia-smi", "docker")] and si(_(f"\nFalta: {', '.join(falta)}. ¿Lo instalo ahora con «{pm} {' '.join(apt)}»? " + ("" if NT else "sudo te pedirá tu contraseña; Velanovus no la ve ni la guarda."),
+                                                                                                  f"\nMissing: {', '.join(falta)}. Install it now with “{pm} {' '.join(apt)}”? " + ("" if NT else "sudo asks for your password; Velanovus never sees or stores it."))):
+            subprocess.run([*pm.split(), *apt]); ruta_nueva(); falta = [p for p in falta if not shutil.which(p)]
     if falta:
-        paq = {"bwrap": "bubblewrap", "node": "nodejs"}; apt = [paq.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
-        raise Error(_("primero falta: ", "install first: ") + ", ".join(falta) + (f"\n  {next((c for b, c in (('zypper', 'sudo zypper install'), ('pacman', 'sudo pacman -S'), ('dnf', 'sudo dnf install')) if shutil.which(b)), 'sudo apt install')} {' '.join(apt)}" if apt else "") + ("\n  NVIDIA: https://ubuntu.com/server/docs/nvidia-drivers-installation" if "nvidia-smi" in falta else "") + ("\n  Docker: https://docs.docker.com/engine/install/" if "docker" in falta else ""))
-    nec, hay = espacio(chat, opciones, not c), libre(DATOS)
+        apt = [PAQUETES.get(p, p) for p in falta if p not in ("nvidia-smi", "docker")]
+        raise Error(_("primero falta: ", "install first: ") + ", ".join(falta) + (f"\n  {gestor()} {' '.join(apt)}" if apt else "") + ("\n  NVIDIA: https://ubuntu.com/server/docs/nvidia-drivers-installation" if "nvidia-smi" in falta else "") + ("\n  Docker: https://docs.docker.com/engine/install/" if "docker" in falta else ""))
+    total, nec = cuenta(chat, opciones, not c)[2:]; hay = libre(DATOS)
     if nec > hay: raise Error(_(f"no alcanza el disco: hacen falta hasta {nec:.0f} GiB en {DATOS} y hay {hay:.0f}. Elige menos cosas.", f"not enough disk: up to {nec:.0f} GiB are needed in {DATOS} and there are {hay:.0f}. Choose fewer things."))
     acepta = {x.strip() for x in args.accept.split(",")}
     for p in dict.fromkeys(OPCIONES[o][5] for o in nuevas if OPCIONES[o][5]):
@@ -385,7 +441,7 @@ def main(argv):
     for m in modelos_de(chat, opciones):
         if not modelos.instalado(m): print(f"      {m}: {modelos.LISTA[m]['origen']} ({modelos.LISTA[m]['licencia']})")
     if args.dry_run: return 0
-    if habla and not si(_(f"Se descargará de esas fuentes oficiales (hasta {espacio(chat, opciones, not c):.0f} GiB). ¿Empiezo?", f"It will be downloaded from those official sources (up to {espacio(chat, opciones, not c):.0f} GiB). Start?")): print(_("No se cambió nada.", "Nothing was changed.")); return 1
+    if habla and not si(_(f"Se descargará de esas fuentes oficiales (ocupará {total:.1f} GiB). ¿Empiezo?", f"It will be downloaded from those official sources (it will take {total:.1f} GiB). Start?")): print(_("No se cambió nada.", "Nothing was changed.")); return 1
     try: fallas = instala(chat, opciones, c, args)
     except Error as e:
         if not habla: raise
@@ -397,9 +453,10 @@ def main(argv):
     if args.no_start: print(color(_(f"\nListo. Arráncalo con {orden('start')}", f"\nDone. Start it with {orden('start')}"), "1;32"))
     else:
         url = f"http://{config().get('listen', '127.0.0.1:8090')}"; print(color(_(f"\nListo. Ábrelo en {url}", f"\nDone. Open it at {url}"), "1;32"))
-        if teclado() and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"): subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if NT and teclado(): script("open")
+        elif teclado() and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"): subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(_(f"Después: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} para añadir o quitar cosas", f"Later: {orden('status')} · {orden('stop')} · {orden('start')} · {orden('setup')} to add or remove things")
-          + (_(f" · {orden('update')} para la versión nueva", f" · {orden('update')} for the newest version") if RAIZ.startswith(f"{DATOS}/app/") else ""))
+          + (_(f" · {orden('update')} para la versión nueva", f" · {orden('update')} for the newest version") if RAIZ.startswith(os.path.join(DATOS, "app", "")) else ""))
     return 0
 
 if __name__ == "__main__":

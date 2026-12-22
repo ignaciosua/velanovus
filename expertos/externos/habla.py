@@ -29,8 +29,8 @@ def _arranca():   # con _uno tomado
     with socket.socket() as k: k.bind(("127.0.0.1", 0)); puerto = k.getsockname()[1]
     clave = secrets.token_hex(24); cmd = [os.environ["VELANOVUS_LLAMA_SERVER"], "--host", "127.0.0.1", "--port", str(puerto), "-m", m, "--mmproj", v, "--no-webui", "-c", "512", "-np", "1", "-ngl", "0"]
     def corre():   # este hilo vive lo que el proceso: si el trabajador muere, el núcleo apaga al hijo (PDEATHSIG va ligado al hilo que lo creó)
-        import ctypes; c = ctypes.CDLL(None)
-        try: _s["p"] = subprocess.Popen(cmd, env={**os.environ, "LLAMA_API_KEY": clave}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=lambda: c.prctl(1, 15))
+        import modelos
+        try: _s["p"] = subprocess.Popen(cmd, env={**os.environ, "LLAMA_API_KEY": clave}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **modelos.atado(15))
         finally: listo.set()
         _s["p"].wait()
     threading.Thread(target=corre, daemon=True).start(); listo.wait(); _s.update(url=f"http://127.0.0.1:{puerto}", clave=clave)

@@ -10,9 +10,18 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+// abs: una ruta absoluta del sistema donde corre la prueba
+func abs(p string) string {
+	if runtime.GOOS == "windows" {
+		return "C:" + p
+	}
+	return p
+}
 
 func TestConfigValidation(t *testing.T) {
 	dir := t.TempDir()
@@ -21,8 +30,8 @@ func TestConfigValidation(t *testing.T) {
 		os.WriteFile(p, []byte(s), 0o600)
 		return p
 	}
-	base := `"schema_version":1,"manage_model_server":false,"data_dir":"/tmp/x"`
-	for _, extra := range []string{"", `,"history":false`, `,"worker_python":"/p","execute_code":true`, `,"worker_python":"/p","internet":true,"search_url":"http://127.0.0.1:8888","finnhub_key_file":"/k"`} {
+	base := `"schema_version":1,"manage_model_server":false,"data_dir":"` + abs("/tmp/x") + `"`
+	for _, extra := range []string{"", `,"history":false`, `,"worker_python":"` + abs("/p") + `","execute_code":true`, `,"worker_python":"` + abs("/p") + `","internet":true,"search_url":"http://127.0.0.1:8888","finnhub_key_file":"` + abs("/k") + `"`} {
 		if _, err := loadConfig(write(`{`+base+extra+`}`), true, nil); err != nil {
 			t.Fatalf("valid config rejected: %v", err)
 		}
@@ -40,8 +49,8 @@ func TestConfigValidation(t *testing.T) {
 		"code, no worker":  `{` + base + `,"execute_code":true}`,
 		"net, no worker":   `{` + base + `,"internet":true}`,
 		"search, no net":   `{` + base + `,"search_url":"http://127.0.0.1:8888"}`,
-		"search, bad":      `{` + base + `,"worker_python":"/p","internet":true,"search_url":"file:///etc/passwd"}`,
-		"managed no model": `{"manage_model_server":true,"data_dir":"/tmp/x"}`,
+		"search, bad":      `{` + base + `,"worker_python":"` + abs("/p") + `","internet":true,"search_url":"file:///etc/passwd"}`,
+		"managed no model": `{"manage_model_server":true,"data_dir":"` + abs("/tmp/x") + `"}`,
 		"newline in path":  `{` + base + `,"model_path":"/a\nb"}`,
 	} {
 		if _, err := loadConfig(write(body), true, nil); err == nil {
@@ -55,7 +64,7 @@ func TestConfigValidation(t *testing.T) {
 
 func TestConfigPrecedence(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "local.json")
-	os.WriteFile(p, []byte(`{"manage_model_server":false,"language":"es","listen":"127.0.0.1:9001","data_dir":"/tmp/x"}`), 0o600)
+	os.WriteFile(p, []byte(`{"manage_model_server":false,"language":"es","listen":"127.0.0.1:9001","data_dir":"`+abs("/tmp/x")+`"}`), 0o600)
 	t.Setenv("VELANOVUS_LANGUAGE", "en")
 	t.Setenv("VELANOVUS_LISTEN", "127.0.0.1:9002")
 	cfg, err := loadConfig(p, true, map[string]string{"listen": "127.0.0.1:9003"})
@@ -73,11 +82,11 @@ func TestConfigPrecedence(t *testing.T) {
 
 func TestWriteConfigIsIdempotentAndSafe(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "sub", "local.json")
-	flags := map[string]string{"model_path": "/m.gguf", "llama_server": "/bin/llama-server", "language": "es", "data_dir": "/tmp/d"}
+	flags := map[string]string{"model_path": abs("/m.gguf"), "llama_server": abs("/bin/llama-server"), "language": "es", "data_dir": abs("/tmp/d")}
 	if changed, err := writeConfig(p, flags, false); err != nil || !changed {
 		t.Fatalf("first write: changed=%v err=%v", changed, err)
 	}
-	if st, _ := os.Stat(p); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(p); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Fatalf("perms %v", st.Mode().Perm())
 	}
 	if changed, err := writeConfig(p, flags, false); err != nil || changed {
@@ -163,10 +172,10 @@ func TestAplicaMueveCarpetas(t *testing.T) {
 		t.Error("la memoria empieza apagada y se enciende y apaga a mano")
 	}
 	flag.VisitAll(func(f *flag.Flag) {
-		if strings.HasPrefix(f.DefValue, catalogo("")+"/") && f.Value.String() != antes[f.Name] {
+		if strings.HasPrefix(f.DefValue, catalogo("")+string(filepath.Separator)) && f.Value.String() != antes[f.Name] {
 			t.Errorf("-%s: el catálogo no se mueve con data_dir: %s", f.Name, f.Value)
 		}
-		if strings.HasPrefix(f.DefValue, viejo+"/") && !strings.HasPrefix(f.DefValue, catalogo("")+"/") && !strings.HasPrefix(f.Value.String(), d+"/") {
+		if strings.HasPrefix(f.DefValue, viejo+string(filepath.Separator)) && !strings.HasPrefix(f.DefValue, catalogo("")+string(filepath.Separator)) && !strings.HasPrefix(f.Value.String(), d+string(filepath.Separator)) {
 			t.Errorf("-%s se quedo en %s", f.Name, f.Value)
 		}
 	})

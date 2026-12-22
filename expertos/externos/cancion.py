@@ -26,8 +26,8 @@ def modelo():
 def disponible(): return os.access(MOTOR, os.X_OK) and os.path.isfile(modelo())
 
 def _corre(d, args):
-    import ctypes; c = ctypes.CDLL(None); b = os.path.dirname(MOTOR); e = {**os.environ, "LD_LIBRARY_PATH": f"{b}:{os.path.dirname(b)}/lib"}
-    r = subprocess.run([MOTOR, *args], cwd=d, env=e, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=PLAZO, preexec_fn=lambda: c.prctl(1, 9))   # si el trabajador muere, el motor también
+    import modelos; b = os.path.dirname(MOTOR); e = {**os.environ, "LD_LIBRARY_PATH": f"{b}:{os.path.dirname(b)}/lib"}
+    r = subprocess.run([MOTOR, *args], cwd=d, env=e, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=PLAZO, **modelos.atado())   # si el trabajador muere, el motor también
     if r.returncode == 0 and os.path.exists(f"{d}/musica.wav"): return None
     return next((l for l in reversed(r.stdout.decode("utf-8", "replace").splitlines()) if "failed" in l or "rror" in l), f"salida {r.returncode}")[:200]
 def toca(estilo, letra, seg, semilla, idioma, d):   # -> WAV en la carpeta d

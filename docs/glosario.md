@@ -100,7 +100,8 @@ Guía completa: [skill-caster.md](skill-caster.md).
 
 | Nombre | English name | Qué es | Dónde |
 |---|---|---|---|
-| **Instalador** | Installer | El comando de una línea. Descarga el programa y abre el asistente de instalación | `scripts/get.sh` |
+| **Instalador** | Installer | El comando de una línea. Descarga el programa y abre el asistente de instalación | `scripts/get.sh`, `scripts/get.ps1` (Windows) |
+| **Orden `velanovus`** | The `velanovus` command | Arrancar, detener, ver el estado, actualizar… | `scripts/velanovus`; en Windows, `expertos/windows.py` |
 | **Asistente de instalación** | Setup assistant | Los menús donde eliges modelo y opciones: `velanovus setup` | `expertos/asistente.py`, `scripts/install` |
 | **Conjunto** | Preset | Un grupo de opciones ya elegido: `esencial`, `recomendado`, `completo` | `ATAJOS` en `expertos/asistente.py` |
 | **Configuración** | Settings | `~/.config/velanovus/local.json`. Los permisos del agente van en `agente.json`, al lado | `server/config.go`, [configuration.md](configuration.md) |

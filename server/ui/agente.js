@@ -46,7 +46,7 @@ const AYUDA = { planear: "Planear: lee y propone, no cambia nada", preguntar: "P
   editar: "Editar: cambia archivos solo; pregunta los comandos", auto: "Auto: cambia y ejecuta solo, en la caja sin internet" };
 const ICONO = { listar: "📂", leer: "📄", buscar: "🔎", escribir: "✏️", editar: "✏️", mover: "↪️", borrar: "🗑️", ejecutar: "▶️", recordar: "🧠", habilidad: "📘" };
 let info = null, hist = [], corriendo = null, carpeta = "", sesion = new URLSearchParams(location.search).get("sesion") || "";
-const corto = r => r.replace(/^\/home\/[^/]+/, "~");
+const corto = r => r.replace(/^(\/home\/[^/]+|[A-Z]:\\Users\\[^\\]+)/, "~");
 const marcaSesion = () => { const u = new URL(location); sesion ? u.searchParams.set("sesion", sesion) : u.searchParams.delete("sesion"); history.replaceState(null, "", u); };
 
 async function post(url, cuerpo, señal) {
@@ -221,11 +221,12 @@ function explorador() {   // navega por las carpetas de esta computadora y permi
       if (esta !== vez) return;
       actual = ruta.value = j.ruta; padre = j.padre; subir.disabled = j.ruta === j.padre;
       subs.replaceChildren(...(j.carpetas.length ? j.carpetas.map(n => {
-        const b = el("button", "", "📁 " + n); b.type = "button"; b.onclick = () => ve(j.ruta.replace(/\/$/, "") + "/" + n); return b;
+        const b = el("button", "", "📁 " + n); b.type = "button"; b.onclick = () => ve(/^[A-Z]:\\$/.test(n) ? n : j.ruta.replace(/\/$/, "") + "/" + n); return b;
       }) : [el("div", "aviso", T("No hay subcarpetas."))]));
     } catch (e) { if (esta === vez) err.textContent = e.message; }
   };
   f.onsubmit = e => { e.preventDefault(); ve(ruta.value.trim()); };
+  ruta.oninput = () => { vez++; };   // la persona ya escribe: una respuesta que venía en camino no le borra lo escrito
   subir.onclick = () => ve(padre);
   cancelar.onclick = elegir;
   usar.onclick = () => usa(actual).catch(e => { err.textContent = e.message; });
@@ -255,8 +256,8 @@ async function inicio() {
   m.value = k.modo || "preguntar"; m.title = T(AYUDA[m.value]);
   m.onchange = () => { m.title = T(AYUDA[m.value]); };
   restaura();
-  if (!info.git) aviso(T("Sin git, el agente solo puede leer:"), "sudo apt install git");
-  if (!info.bwrap) aviso(T("Sin bubblewrap, el agente no ejecuta comandos:"), "sudo apt install bubblewrap");
+  if (!info.git) aviso(T("Sin git, el agente solo puede leer:"), info.windows ? "winget install Git.Git" : "sudo apt install git");
+  if (!info.bwrap && !info.windows) aviso(T("Sin bubblewrap, el agente no ejecuta comandos:"), "sudo apt install bubblewrap");
   $("#texto").focus();
 }
 

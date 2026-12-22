@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func TestClaveSesiones(t *testing.T) { // la clave se crea una vez (0600) y se r
 	cargaClave()
 	f := filepath.Join(*dirAPI, ".clave")
 	st, err := os.Stat(f)
-	if err != nil || st.Mode().Perm() != 0o600 || len(clave) != 32 {
+	if err != nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) || len(clave) != 32 {
 		t.Fatalf("%v %v", err, st)
 	}
 	a := string(clave)
