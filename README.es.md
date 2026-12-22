@@ -46,6 +46,14 @@ desde el celular en casa (`velanovus setup --lan`). No está hecho para abrirse 
 - Python 3.12–3.14 con `venv` (en Ubuntu 24.04 o posterior: `sudo apt install python3-venv`). La instalación con un comando trae uno propio si no lo hay.
 - `ffmpeg` para audio y video. La GPU es opcional.
 
+## Instalar con doble clic
+
+- **Windows 10/11:** descarga [Velanovus-Setup.cmd](https://github.com/ignaciosua/velanovus/releases/latest/download/Velanovus-Setup.cmd) y ábrelo.
+- **Ubuntu, Debian, Linux Mint:** descarga [velanovus-setup.deb](https://github.com/ignaciosua/velanovus/releases/latest/download/velanovus-setup.deb), instálalo y abre **Velanovus** en el menú de aplicaciones.
+
+Se abre una ventana que te pregunta qué quieres instalar. Si Windows avisa que no conoce al editor: *Más información*
+y *Ejecutar de todas formas*. Qué hace cada archivo: [docs/installers.md](docs/installers.md) (en inglés).
+
 ## Instalación rápida: un comando
 
 | Sistema | Abre | Corre |

@@ -75,6 +75,11 @@ sed -i '/# velanovus: PATH/d' "$GH/.bashrc"
 check "get.sh --update leaves PATH as it was" bash -c "${G[*]@Q} --update >/dev/null 2>&1; ! grep -q '# velanovus: PATH' '$GH/.bashrc'"
 check "get.sh hands its options to the assistant" bash -c "${G[*]@Q} --yes --preset esencial </dev/null | grep -q 'assistant --yes --preset esencial'"
 check "velanovus setup runs the assistant; update with nothing newer stops" bash -c "'$GH/.local/bin/velanovus' setup --dry-run | grep -q 'assistant --dry-run' && HOME='$GH' XDG_DATA_HOME= VELANOVUS_VERSION=v9.9.9 '$GH/.local/bin/velanovus' update | grep -q 'already the newest'"
+check "the installer of the .deb runs get.sh and says how to go on" bash -c "env HOME='$GH' LANG=en XDG_DATA_HOME= VELANOVUS_RELEASES='file://${R// /%20}' VELANOVUS_GET='file://${S// /%20}/get.sh' '$ROOT/instalador/velanovus-setup' --version v9.9.9 --no-onboard </dev/null | grep -q '^Done. From now on'"
+check "the installer of the .deb fails if the download fails" fails_with 1 env LANG=en VELANOVUS_GET="file://$T/no-such-file" "$ROOT/instalador/velanovus-setup"
+mkdir -p "$T/term" && printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s"\n' "$T/term/args" >"$T/term/xdg-terminal-exec" && chmod +x "$T/term/xdg-terminal-exec"
+check "the Velanovus icon goes on with an unfinished installation, in a terminal" bash -c "PATH='$T/term':\$PATH VELANOVUS_BIN='$T/none' '$S/velanovus' app </dev/null && grep -qx '$S/install' '$T/term/args'"
+check "the Windows installer is ASCII with CRLF line ends" python3 -c "b = open('$ROOT/instalador/Velanovus-Setup.cmd', 'rb').read(); b.decode('ascii'); assert b.count(b'\n') == b.count(b'\r\n') > 20"
 check "velanovus rejects an unknown command (exit 2)" fails_with 2 "$S/velanovus" nope
 check "setup-ablitera rejects an unknown engine (exit 2)" fails_with 2 "$S/setup-ablitera" --engine nope
 check "setup-pentagi --help" "$S/setup-pentagi" --help

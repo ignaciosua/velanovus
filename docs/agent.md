@@ -151,7 +151,8 @@ Velanovus if it is not running and opens its window. The window has no access to
 navigates inside the local Velanovus (other links open in your browser) and allows the
 microphone only for it.
 
-On Ubuntu 23.10 and newer, Chromium's sandbox needs an AppArmor rule for this Electron.
+On Ubuntu 23.10 and newer, Chromium's sandbox needs an AppArmor rule for this Electron. The
+[.deb installer](installers.md) adds it. If you installed with the command instead,
 `velanovus app` in a terminal prints the two `sudo` commands; until then it opens Velanovus
 in the browser. `velanovus doctor` says whether the rule is needed.
 

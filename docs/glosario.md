@@ -30,6 +30,7 @@ El trabajador también usa el modelo de chat, para hacer planes, redactar y resu
 | **Agente en carpetas** | Folder agent | Trabaja dentro de una carpeta tuya: lee, crea y edita archivos y corre comandos, con permiso. Botón: *Agente en carpetas* / *Agent in folders* | `server/agente*.go`, `server/ui/agente.html`, [agent.md](agent.md) |
 | **Interfaz web** | Web interface | Las páginas que abre el navegador | `server/ui/` |
 | **App de escritorio** | Desktop app | La misma interfaz en su propia ventana (Electron): `velanovus app` | `scripts/app` |
+| **Instalador de doble clic** | Double-click installer | `Velanovus-Setup.cmd` (Windows) y `velanovus-setup.deb` (Ubuntu, Debian, Mint): abren una ventana y corren lo mismo que el comando de instalación | `instalador/`, [installers.md](installers.md) |
 | **Terminal** | Terminal | El agente en carpetas en texto: `velanovus` dentro de una carpeta | `scripts/agente`, `expertos/agente_cli.py` |
 | **Celular en casa** | Phone at home | Usar el chat desde un aparato emparejado en tu red, por HTTPS. Apagado de fábrica: `velanovus setup --lan` | `server/lan.go` |
 | **API compatible** | Compatible API | Para tus programas, con el formato de OpenAI y una llave: `/api/v1` | `server/api_publica.go`, [api.md](api.md) |

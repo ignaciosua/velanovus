@@ -6,6 +6,8 @@
 #   velanovus-VERSION-src.tar.gz           source (git archive + VERSION)
 #   velanovus-VERSION-linux-amd64.tar.gz   static binary, scripts, docs, changelog, licenses
 #   velanovus-VERSION-windows-amd64.tar.gz the same for Windows (scripts/get.ps1 installs it)
+#   Velanovus-Setup.cmd, velanovus-setup.deb  double-click installers (docs/installers.md); no version in the name, so
+#                                          releases/latest/download/NAME always works
 #   DEPENDENCIES.txt                       toolchain, modules and bundled files
 #   SHA256SUMS
 # Archives are reproducible: fixed order, owner and mtime (the commit time).
@@ -16,6 +18,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 case ${1:-} in -h|--help) help_from_header; exit 0 ;; v[0-9]*) VERSION=$1 ;; *) die "usage: scripts/package vX.Y.Z" 2 ;; esac
 cd "$VN_ROOT" || exit 1
 command -v go >/dev/null || die "Go is required" 1
+command -v dpkg-deb >/dev/null || die "dpkg-deb is required" 1
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "commit your changes first" 1
 umask 022
 export GOTOOLCHAIN=local LC_ALL=C TZ=UTC
@@ -66,6 +69,34 @@ pack "$win"
 find "$work/$bin" -exec touch -h -d "@$mtime" {} +
 pack "$bin"
 
+# --- double-click installers: small files that run get.ps1 and get.sh ---
+cp "$work/$src/instalador/Velanovus-Setup.cmd" "$dist/"
+deb="$work/deb"
+install -Dm755 "$work/$src/instalador/velanovus-setup" "$deb/usr/lib/velanovus-setup/velanovus-setup"
+install -Dm644 "$work/$src/instalador/velanovus.desktop" "$deb/usr/share/applications/velanovus.desktop"
+install -Dm644 "$work/$src/server/ui/icono-512.png" "$deb/usr/share/icons/hicolor/512x512/apps/velanovus-setup.png"
+install -Dm644 "$work/$src/NOTICE" "$deb/usr/share/doc/velanovus-setup/copyright"
+printf '\nLicense: Apache-2.0, in /usr/share/common-licenses/Apache-2.0\n' >>"$deb/usr/share/doc/velanovus-setup/copyright"
+install -Dm644 "$work/$src/instalador/apparmor" "$deb/usr/lib/velanovus-setup/apparmor"
+install -Dm755 -t "$deb/DEBIAN" "$work/$src/instalador/postinst" "$work/$src/instalador/prerm"
+cat >"$deb/DEBIAN/control" <<EOF
+Package: velanovus-setup
+Version: ${VERSION#v}
+Architecture: amd64
+Maintainer: ignaciosua <33705876+ignaciosua@users.noreply.github.com>
+Depends: ca-certificates, curl
+Recommends: bubblewrap, git
+Section: utils
+Priority: optional
+Homepage: https://github.com/ignaciosua/velanovus
+Description: installer of Velanovus, a local and private assistant
+ Adds a "Velanovus" icon to the applications menu. The first time, it opens a
+ terminal with the guided assistant, which installs Velanovus for your user.
+ Removing this package does not remove Velanovus: velanovus uninstall does.
+EOF
+find "$deb" -exec touch -h -d "@$mtime" {} +
+SOURCE_DATE_EPOCH=$mtime dpkg-deb --root-owner-group -Zxz --build "$deb" "$dist/velanovus-setup.deb" >/dev/null
+
 # --- dependency inventory ---
 {
   echo "Velanovus $VERSION (commit $commit)"
@@ -86,6 +117,6 @@ pack "$bin"
   echo "Not bundled (setup-pentagi installs it, optional): PentAGI v2.3.0 (MIT); setup-docker: Docker Engine 29.10.2 and Compose v5.8.1 (Apache-2.0)"
 } >"$dist/DEPENDENCIES.txt"
 
-(cd "$dist" && sha256sum -- *.tar.gz DEPENDENCIES.txt >SHA256SUMS && sha256sum -c --quiet SHA256SUMS)
+(cd "$dist" && sha256sum -- *.tar.gz *.cmd *.deb DEPENDENCIES.txt >SHA256SUMS && sha256sum -c --quiet SHA256SUMS)
 echo "release files in $dist:"
 (cd "$dist" && ls -l)

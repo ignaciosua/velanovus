@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Velanovus
+Comment=Install Velanovus, a local and private assistant
+Comment[es]=Instala Velanovus, un asistente local y privado
+Exec=/usr/lib/velanovus-setup/velanovus-setup
+Icon=velanovus-setup
+Terminal=true
+Categories=Utility;

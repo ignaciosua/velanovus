@@ -1,0 +1,8 @@
+#!/bin/sh
+# The rule goes in only where it is understood (AppArmor 4) and if you have not added one by hand.
+set -e
+r=/etc/apparmor.d/velanovus-app
+if [ "$1" = configure ] && [ -e /etc/apparmor.d/abi/4.0 ] && [ ! -e $r ]; then
+  cp /usr/lib/velanovus-setup/apparmor $r
+  apparmor_parser -r $r 2>/dev/null || true   # not loaded inside a container: it will be at the next start
+fi

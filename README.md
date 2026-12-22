@@ -46,6 +46,14 @@ use from your phone at home (`velanovus setup --lan`). It is not made to be open
 - Python 3.12–3.14 with `venv` (on Ubuntu 24.04 or newer: `sudo apt install python3-venv`). The one-command install brings its own if there is none.
 - `ffmpeg` for audio and video. A GPU is optional.
 
+## Install with a double click
+
+- **Windows 10/11:** download [Velanovus-Setup.cmd](https://github.com/ignaciosua/velanovus/releases/latest/download/Velanovus-Setup.cmd) and open it.
+- **Ubuntu, Debian, Linux Mint:** download [velanovus-setup.deb](https://github.com/ignaciosua/velanovus/releases/latest/download/velanovus-setup.deb), install it and open **Velanovus** in the applications menu.
+
+A window opens and asks what you want to install. What each file does, and the warning Windows may show:
+[docs/installers.md](docs/installers.md).
+
 ## Quick install: one command
 
 | System | Open | Run |
@@ -201,6 +209,7 @@ and never contain your messages.
 
 ## More
 
+- [docs/installers.md](docs/installers.md): the double-click installers.
 - [docs/configuration.md](docs/configuration.md): every setting.
 - [docs/models.md](docs/models.md): model recipe, measurements, offline install.
 - [docs/privacy.md](docs/privacy.md): what is stored, where, and how deletion works.

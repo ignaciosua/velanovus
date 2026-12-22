@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.1
+
+- **Install with a double click:** `Velanovus-Setup.cmd` for Windows and `velanovus-setup.deb` for Ubuntu, Debian and Mint
+  open a window where you choose what to install ([docs/installers.md](docs/installers.md)). / **Instalar con doble
+  clic:** se abre una ventana donde eliges qué instalar.
+- The Velanovus icon goes on with an installation that did not finish. / El ícono de Velanovus continúa una instalación
+  que quedó a medias.
+
 ## v0.8.0
 
 - **Built-in skills.** Seven short guides for the folder agent, adapted from community projects. The model loads one

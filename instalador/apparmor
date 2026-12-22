@@ -1,0 +1,7 @@
+# The desktop app of Velanovus (Electron) needs user namespaces for its own sandbox. Ubuntu 23.10 and newer only
+# allow them to the programs that have a rule, like this one; Ubuntu ships the same rule for Chrome.
+abi <abi/4.0>,
+include <tunables/global>
+profile velanovus-app "@{HOME}/.local/share/velanovus/escritorio/electron-v*/electron" flags=(unconfined) {
+  userns,
+}

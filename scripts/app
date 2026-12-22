@@ -2,6 +2,7 @@
 # Usage: velanovus app
 #
 # Opens Velanovus as a desktop app (its own window, folder picker of the system).
+# If the installation did not finish, it opens a terminal and goes on with it.
 # The first time it downloads Electron (MIT, ~110 MB) from its official release,
 # checked against a pinned SHA-256; it starts Velanovus if it is not running.
 # Where Ubuntu restricts user namespaces and the AppArmor rule is missing, it
@@ -18,6 +19,17 @@ avisa() { # message; in a terminal it is printed, from the applications menu it 
   printf '%s\n' "$1" >&2
   [[ -t 2 ]] || { command -v notify-send >/dev/null && notify-send -i "$VN_ROOT/icono.png" Velanovus "$1" 2>/dev/null; } || true
 }
+
+if [[ ! -x $VN_BIN || ! -f $CONFIG_PATH ]]; then   # the installation did not finish: go on with it, in a terminal
+  [[ -t 0 && -t 1 ]] && exec "$VN_ROOT/scripts/install"
+  # shellcheck disable=SC2016 # $1 is for the inner bash
+  sigue=(bash -c '"$1"; echo; read -rp "Enter "' _ "$VN_ROOT/scripts/install")
+  for x in xdg-terminal-exec "gnome-terminal --" "ptyxis --" "konsole -e" "xfce4-terminal -x" "x-terminal-emulator -e" "xterm -e"; do
+    # shellcheck disable=SC2086 # the program and its option
+    command -v ${x%% *} >/dev/null && exec $x "${sigue[@]}"
+  done
+  avisa "Falta terminar la instalación. En una terminal: velanovus setup / The installation is not finished. In a terminal: velanovus setup"; exit 1
+fi
 
 if [[ ! -x $dir/electron ]]; then
   avisa "Descargando la app de escritorio (Electron $ver, ~110 MB), solo esta vez… / Downloading the desktop app, only this time…"

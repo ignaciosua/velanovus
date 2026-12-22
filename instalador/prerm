@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+r=/etc/apparmor.d/velanovus-app
+if [ "$1" = remove ] && cmp -s /usr/lib/velanovus-setup/apparmor $r; then
+  apparmor_parser -R $r 2>/dev/null || true
+  rm -f $r
+fi

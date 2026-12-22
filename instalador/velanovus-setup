@@ -1,0 +1,20 @@
+#!/bin/bash
+# Usage: velanovus-setup [options for the assistant]
+#
+# What the "Velanovus" icon of velanovus-setup.deb runs, in a terminal: the same as the command in the README. It
+# downloads scripts/get.sh from https://github.com/ignaciosua/velanovus and runs it for your user, without sudo.
+# Once installed, Velanovus puts its own icon in the place of this one.
+#
+# Exit codes: those of get.sh; 1 if it cannot be downloaded.
+
+case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in es*) t() { printf '%s\n' "$1"; } ;; *) t() { printf '%s\n' "$2"; } ;; esac
+f=$(mktemp) || exit 1
+trap 'rm -f -- "$f"' EXIT
+t "Preparando la instalación de Velanovus… Aquí mismo eliges qué quieres instalar." "Getting Velanovus ready… You choose what to install in this window."
+if curl -fsSL -o "$f" "${VELANOVUS_GET:-https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.sh}"; then bash "$f" "$@"; rc=$?
+else rc=1; t "No se pudo descargar. Revisa tu conexión a internet." "The download failed. Check your internet connection."; fi
+echo
+if ((rc == 0)); then t "Listo. Desde ahora, abre Velanovus en tu menú de aplicaciones." "Done. From now on, open Velanovus from your applications menu."
+else t "No se terminó. Abre Velanovus otra vez: sigue donde iba." "It did not finish. Open Velanovus again: it continues where it was."; fi
+if [[ -t 0 ]]; then read -rp "$(t "Enter para cerrar esta ventana " "Enter to close this window ")"; fi
+exit "$rc"

@@ -201,6 +201,9 @@ def agente(a=()):
     if not corriendo() and start(): return 1
     return _py(os.path.join(AQUI, "agente_cli.py"), "--url", "http://" + c["listen"], *a)
 def open_(a=()):
+    if not (os.path.isfile(BIN) and os.path.isfile(CONF)):   # la instalación quedó a medias: la sigue, en su propia ventana
+        if sys.stdin and sys.stdin.isatty(): return setup()
+        subprocess.Popen(f'cmd /c ""{os.path.join(DATOS, "cmd", "velanovus.cmd")}" setup & pause"', creationflags=subprocess.CREATE_NEW_CONSOLE); return 0
     c = config(); u = "http://" + c["listen"]
     if not corriendo() and start(): return 1
     e = next((x for v in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData") for y in ("Microsoft\\Edge\\Application\\msedge.exe", "Google\\Chrome\\Application\\chrome.exe") if os.path.isfile(x := os.path.join(os.environ.get(v, "?"), y))), None)

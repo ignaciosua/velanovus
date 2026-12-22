@@ -27,7 +27,7 @@ or configuration.
 | The page looks old after an update | Compare `~/.local/share/velanovus/bin/velanovus -version` with the version in `./scripts/status`; restart, then reload the page |
 | A checksum does not match | Do not install it. Download again from the official page and compare again |
 | Disk full or permission denied | `doctor` shows free space and `data_dir` permissions (must be `0700`). Free space or move `data_dir` (see `docs/configuration.md`); your existing files are not modified |
-| The desktop app opens in the browser instead, or says it needs an AppArmor rule | Ubuntu 23.10 and newer restrict Chromium's sandbox. Run `velanovus app` in a terminal: it prints the two `sudo` commands that allow its Electron, once |
+| The desktop app opens in the browser instead, or says it needs an AppArmor rule | Ubuntu 23.10 and newer restrict Chromium's sandbox. Run `velanovus app` in a terminal: it prints the two `sudo` commands that allow its Electron, once. The [.deb installer](installers.md) adds the same rule |
 | "esa carpeta no está permitida" in the folder agent | Open the folder from the agent page (*Open folder…*) or with `velanovus agente FOLDER`; `/` and the whole home folder are never allowed |
 | "bubblewrap could not create the sandbox" (running code, or agent commands) | Ubuntu 24.04 and newer block it with AppArmor. Allow it once: `printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' \| sudo tee /etc/apparmor.d/bwrap && sudo systemctl reload apparmor` |
 | `config … unknown field` or another config error | The message names the key. Fix `~/.config/velanovus/local.json` or rerun `./scripts/setup --reconfigure` |

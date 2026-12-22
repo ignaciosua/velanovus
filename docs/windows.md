@@ -1,8 +1,9 @@
 # Velanovus on Windows
 
-Español: abre PowerShell y pega el comando de abajo. Trae los mismos menús que en Linux, en español.
+Español: descarga [Velanovus-Setup.cmd](https://github.com/ignaciosua/velanovus/releases/latest/download/Velanovus-Setup.cmd) y haz doble clic, o abre PowerShell y pega el
+comando de abajo. Trae los mismos menús que en Linux, en español.
 
-Open PowerShell (a normal one, not as administrator) and run:
+Download [Velanovus-Setup.cmd](https://github.com/ignaciosua/velanovus/releases/latest/download/Velanovus-Setup.cmd) and double-click it ([what it does](installers.md)). Or open PowerShell (a normal one, not as administrator) and run:
 
 ```powershell
 irm https://raw.githubusercontent.com/ignaciosua/velanovus/main/scripts/get.ps1 | iex
