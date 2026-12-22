@@ -125,7 +125,7 @@ func TestPlanAntes(t *testing.T) { // la UI ve los pasos ANTES de que terminen l
 	srv := httptest.NewServer(rutas())
 	defer srv.Close()
 	_, ev := pideChat(t, srv, "ana", "", "genera una imagen de un faro")
-	if nombresEv(ev) != "conversacion,barra,entendido,estado,resultado,fin" || !strings.Contains(string(ev[3].dato), "genera_imagen") || strings.Join(rutasVistas, ",") != "/plan,/tarea" {
+	if nombresEv(ev) != "conversacion,razona,barra,entendido,estado,resultado,fin" || !strings.Contains(string(ev[4].dato), "genera_imagen") || strings.Join(rutasVistas, ",") != "/plan,/tarea" {
 		t.Fatalf("eventos %s, estado %s, rutas %v", nombresEv(ev), ev[3].dato, rutasVistas)
 	}
 }

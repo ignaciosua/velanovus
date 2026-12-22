@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -59,10 +60,16 @@ type Carpeta struct {
 	Modo    string   `json:"modo"`
 	Siempre []string `json:"siempre,omitempty"` // comandos que se permiten sin preguntar en esta carpeta ("npm test")
 	Nunca   []string `json:"nunca,omitempty"`   // comandos que nunca se permiten, en ningún modo ("git push")
+	// los comandos pueden bajar dependencias de los repositorios conocidos sin preguntar (agente_red.go)
+	Descargas bool `json:"descargas,omitempty"`
+	// false: no guarda ni usa lecciones de esta carpeta (agente_lecciones.go)
+	Aprender *bool `json:"aprender,omitempty"`
 }
 
 type ConfAgente struct {
-	Carpetas []Carpeta `json:"carpetas"`
+	Carpetas  []Carpeta `json:"carpetas"`
+	Incluidas string    `json:"habilidades,omitempty"`          // las que trae Velanovus: "", "momento" o "no" (agente_incluidas.go)
+	Apagadas  []string  `json:"habilidades_apagadas,omitempty"` // de esas, las que no
 }
 
 func rutaConfAgente(configPath string) string {
@@ -115,7 +122,20 @@ type Espacio struct {
 	Raiz           string // ruta real, sin enlaces
 	Modo           string
 	Siempre, Nunca []string
-	git            string      // --git-dir de los puntos (en el estado de Velanovus, no en la carpeta)
+	Descargas      bool     // los comandos pueden bajar de los repositorios conocidos sin preguntar (agente_red.go)
+	soloRepos      bool     // el internet de este paso es solo el de los repositorios conocidos
+	protege        []string // rutas de solo lectura para el comando de este paso (agente_copias.go)
+	git            string   // --git-dir de los puntos (en el estado de Velanovus, no en la carpeta)
+	NoAprende      bool     // "aprender": false en agente.json (agente_lecciones.go)
+	ctx            context.Context
+	encargo        *encargo         // el trabajo en marcha (agente_encargo.go); lo de abajo es de este turno
+	guarda         func([]*mensaje) // deja la conversación en el disco después de cada paso
+	pendientes     []pendiente      // lo que necesita permiso, para preguntarlo junto al final
+	preguntaYa     bool
+	primerPunto    string // cómo estaba todo antes del primer cambio: «Deshacer todo»
+	plan, cliente  string
+	Incluidas      string
+	Apagadas       []string
 	habs           []habilidad // las de este turno (agente_habilidades.go)
 	habTotal       int         // si hay más de maxHabilidades: cuántas; habs son las que vienen al caso
 	habPedido      string      // y con qué pedido se buscaron
@@ -130,7 +150,7 @@ func abreEspacio(c Carpeta, estado string) (*Espacio, error) {
 		return nil, fmt.Errorf("%s no es una carpeta", c.Ruta)
 	}
 	h := sha256.Sum256([]byte(r))
-	return &Espacio{Raiz: r, Modo: c.Modo, Siempre: c.Siempre, Nunca: c.Nunca, git: filepath.Join(estado, "agente", "puntos", hex.EncodeToString(h[:8])+".git")}, nil
+	return &Espacio{Raiz: r, Modo: c.Modo, Siempre: c.Siempre, Nunca: c.Nunca, Descargas: c.Descargas, NoAprende: c.Aprender != nil && !*c.Aprender, git: filepath.Join(estado, "agente", "puntos", hex.EncodeToString(h[:8])+".git")}, nil
 }
 
 // ruta: la ruta real de p (relativa a la carpeta o absoluta) si queda dentro; los enlaces se resuelven
@@ -198,7 +218,7 @@ const (
 // Herramientas: nombre -> acción para decide. Las que no son "leer" guardan antes un punto de restauración
 // (también los comandos: lo que cambien dentro de la carpeta se puede deshacer).
 var herramientas = map[string]string{"listar": "leer", "leer": "leer", "buscar": "leer", "escribir": "cambiar", "editar": "cambiar", "mover": "cambiar", "borrar": "cambiar", "ejecutar": "comando",
-	"habilidad": "leer", "buscar_habilidad": "leer", "recordar": "memoria"}
+	"habilidad": "leer", "buscar_habilidad": "leer", "recordar": "memoria", "plan": "leer", "experto": "cambiar"}
 
 func texto(a map[string]any, k string) string { s, _ := a[k].(string); return s }
 
@@ -237,6 +257,8 @@ func (e *Espacio) usa(h string, a map[string]any) (res, punto string, err error)
 		res, err = e.mover(texto(a, "de"), texto(a, "a"))
 	case "borrar":
 		res, err = e.borrar(texto(a, "ruta"))
+	case "experto":
+		res, err = e.experto(e.cliente, texto(a, "pedido"), strings.Split(texto(a, "archivos"), ","), a["red"] == true)
 	case "ejecutar":
 		red, _ := a["red"].(bool)
 		res, err = e.ejecutar(texto(a, "comando"), red)
@@ -458,7 +480,7 @@ func (e *Espacio) borrar(p string) (string, error) {
 	if err := os.RemoveAll(r); err != nil {
 		return "", err
 	}
-	return "borré " + e.rel(r) + " (se puede deshacer)", nil
+	return "borré " + e.rel(r), nil
 }
 
 // --- Puntos de restauración: un git propio de Velanovus con la carpeta como árbol de trabajo ---
@@ -475,7 +497,7 @@ func (e *Espacio) g(args ...string) (string, error) {
 	return strings.TrimSpace(out.String()), nil
 }
 
-// Punto guarda cómo está la carpeta (respeta su .gitignore; sin los archivos de más de 50 MB) y devuelve su id.
+// Punto guarda cómo está la carpeta (qué entra y qué no: agente_copias.go) y devuelve su id.
 func (e *Espacio) Punto(mensaje string) (string, error) {
 	if _, err := os.Stat(e.git); err != nil {
 		if err := os.MkdirAll(filepath.Dir(e.git), 0o700); err != nil {
@@ -485,24 +507,26 @@ func (e *Espacio) Punto(mensaje string) (string, error) {
 			return "", err
 		}
 	}
-	var grandes []string // ponytail: recorre la carpeta en cada punto; con carpetas enormes, usar git status --porcelain
-	filepath.WalkDir(e.Raiz, func(f string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.IsDir() && d.Name() == ".git" {
-			return filepath.SkipDir
-		}
-		if i, err := d.Info(); err == nil && i.Mode().IsRegular() && i.Size() > maxPunto {
-			grandes = append(grandes, "/"+e.rel(f))
-		}
-		return nil
-	})
-	if err := os.WriteFile(filepath.Join(e.git, "info", "exclude"), []byte(strings.Join(grandes, "\n")+"\n"), 0o600); err != nil {
+	sin, guarda := e.revisaCopias() // ponytail: recorre la carpeta en cada punto; con carpetas enormes, usar git status --porcelain
+	var fuera strings.Builder
+	for _, r := range sin {
+		fuera.WriteString("/" + escapaIgnora(r) + "\n")
+	}
+	if err := os.WriteFile(filepath.Join(e.git, "info", "exclude"), []byte(fuera.String()), 0o600); err != nil {
 		return "", err
 	}
 	if _, err := e.g("add", "-A"); err != nil {
 		return "", err
+	}
+	if len(guarda) > 0 { // lo ignorado que cabe: por un archivo, que la lista puede ser larga
+		if err := e.conRutas(guarda, "add", "-f"); err != nil {
+			return "", err
+		}
+	}
+	if len(sin) > 0 { // lo que antes cabía y ya no: que deje de seguirse, sin tocar el archivo
+		if err := e.conRutas(sin, "rm", "-r", "-q", "--cached", "--ignore-unmatch"); err != nil {
+			return "", err
+		}
 	}
 	head, _ := e.g("rev-parse", "-q", "--verify", "HEAD")
 	if _, err := e.g("diff", "--cached", "--quiet"); err == nil && head != "" {
@@ -514,8 +538,23 @@ func (e *Espacio) Punto(mensaje string) (string, error) {
 	return e.g("rev-parse", "HEAD")
 }
 
+// escapaIgnora: una ruta literal para un archivo de exclusiones de git.
+func escapaIgnora(r string) string {
+	return regexp.MustCompile(`([\\*?\[\]! #])`).ReplaceAllString(r, `\$1`)
+}
+
+func (e *Espacio) conRutas(rutas []string, args ...string) error {
+	f := filepath.Join(e.git, "velanovus-rutas")
+	if err := os.WriteFile(f, []byte(strings.Join(rutas, "\x00")), 0o600); err != nil {
+		return err
+	}
+	defer os.Remove(f)
+	_, err := e.g(append([]string{"--literal-pathspecs"}, append(args, "--pathspec-from-file="+f, "--pathspec-file-nul")...)...)
+	return err
+}
+
 // Vuelve deja la carpeta como en el punto id: restaura lo cambiado y lo borrado, y quita lo creado después
-// (lo ignorado por .gitignore y los archivos grandes no se tocan). Antes guarda cómo estaba, para rehacer.
+// (lo que no entra a los puntos no se toca). Antes guarda cómo estaba, para rehacer.
 func (e *Espacio) Vuelve(id string) (antes string, err error) {
 	defer e.cerrojo()()
 	if _, err := e.g("cat-file", "-e", id+"^{commit}"); err != nil {
@@ -523,6 +562,29 @@ func (e *Espacio) Vuelve(id string) (antes string, err error) {
 	}
 	if antes, err = e.Punto("antes de volver a " + id[:min(len(id), 12)]); err != nil {
 		return "", err
+	}
+	// Lo ignorado que ese punto no tenía (de antes de que se guardara, o creado después) se queda: deshacer no lo borra.
+	s, err := e.g("ls-files", "-z", "-c", "-i", "--exclude-per-directory=.gitignore")
+	if err != nil {
+		return "", err
+	}
+	if guarda := strings.Split(strings.Trim(s, "\x00"), "\x00"); guarda[0] != "" {
+		if s, err := e.g("ls-tree", "-r", "-z", "--name-only", id); err != nil {
+			return "", err
+		} else {
+			tenia := strings.Split(s, "\x00")
+			var deja []string
+			for _, r := range guarda {
+				if !tocaRuta(tenia, r) {
+					deja = append(deja, r)
+				}
+			}
+			if len(deja) > 0 {
+				if err := e.conRutas(deja, "rm", "-r", "-q", "--cached", "--ignore-unmatch"); err != nil {
+					return "", err
+				}
+			}
+		}
 	}
 	if _, err := e.g("read-tree", "-u", "--reset", id); err != nil {
 		return "", err

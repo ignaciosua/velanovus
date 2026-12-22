@@ -18,9 +18,9 @@ Works after the install below:
 - Attach PDF, Word, Excel, PowerPoint, text and code; create Word, PDF, Excel and PowerPoint files.
 - Exact experts: calculator, units, dates, QR codes, file formats, compress and unpack.
 - Games, simulations and web pages that run inside the chat. A 27B model is recommended for these.
-- A folder agent that reads and edits files and runs commands in a folder of yours, asking first
+- A folder agent that works in a folder of yours until the task is done, and checks it: files, commands, experts
   ([docs/agent.md](docs/agent.md)), with [Skill Caster](docs/skill-caster.md) to choose among your skills.
-- Scheduled tasks: «every evening at 9 …».
+- Scheduled tasks: «every evening at 9 …», «every Monday at 8 …».
 - A local API compatible with OpenAI ([docs/api.md](docs/api.md)).
 
 Optional; each one appears when you install what it needs ([docs/models.md](docs/models.md)):

@@ -24,7 +24,7 @@ main() {
       --version) [[ $# -ge 2 ]] || { echo "error: --version needs a value" >&2; return 2; }; ver=$2; shift ;;
       --no-onboard) onboard=0 ;;
       --no-modify-path) ruta=0 ;;
-      --update) update=1 ;;
+      --update) update=1 ruta=0 ;;   # an update leaves PATH as you had it
       -h|--help) sed -n '2,/^$/{s/^# \{0,1\}//p}' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null || echo "see https://github.com/$repo"; return 0 ;;
       *) a+=("$1") ;;
     esac

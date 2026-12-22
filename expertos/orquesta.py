@@ -53,6 +53,9 @@ def _plantillas():   # plantillas cuyo plan solo usa expertos instalados
         P = {f: v for f, v in E.P.items() if set(re.findall(r"=(\w+)\(", v[1])) <= set(registro())}
         _pl.update(reg=registro(), E=types.SimpleNamespace(P=P, ejemplo=lambda r, val, fam: E.ejemplo(r, val, fam, fams=list(P))))
     return _pl["E"]
+CON_RED = ("clima", "tipo_cambio", "noticias", "busca_web", "acciones")   # los expertos que salen a internet
+SIN_RED = set()   # peticiones del agente en carpetas sin permiso de internet
+def usa_red(plan): return bool(re.search(r"\b(" + "|".join(CON_RED) + r")\(", plan or ""))
 def lista(): return {k: {c: e.get(c) for c in ("tipo", "perfil", "descripcion", "entrada", "salida", "ubicacion", "ubicacion_gpu")} for k, e in registro().items()} | {k: {"tipo": "funcion"} for k in FUNCIONES if not faltan(k)}
 
 
@@ -734,6 +737,7 @@ def con_error(t, pl, e):   # la peticion con lo que fallo, para el nivel 2
     return f"{t}\n[El plan anterior fallo. Plan: {' ; '.join(l for l in pl.strip().splitlines() if l)} -> error: {type(e).__name__}: {str(e)[:240]}. Haz otro plan que si funcione: corrige el valor o usa otro experto.]"
 def replanea(textos, planes, errores, adjuntos):   # nivel 2 con el error a la vista + las mismas reglas fijas de enruta
     nuevos = [ajusta_adjunto(pl, a) for pl, a in zip(planea([con_error(t, pl, e) for t, pl, e in zip(textos, planes, errores)], adjuntos), adjuntos)]
+    nuevos = [pl if t in SIN_RED and usa_red(n) else n for t, pl, n in zip(textos, planes, nuevos)]   # sin permiso de internet, un plan corregido tampoco sale
     return ajusta(textos, nuevos, adjuntos)
 
 def resuelve(textos, adjuntos=None, log=None, jaulas=None, planes=None, vueltas=None):   # planes: ya enrutados (la API decide antes si un mensaje del chat es conversacion o tarea)   # jaulas: una carpeta por peticion (API); las rutas no salen de ahi y los expertos con JAULA trabajan dentro

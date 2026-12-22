@@ -1,5 +1,62 @@
 # Changelog
 
+## v0.8.0
+
+- **Built-in skills.** Seven short guides for the folder agent, adapted from community projects. The model loads one
+  when it needs it; Skill Caster can also give them by itself, off by default. / **Habilidades incluidas.** Siete
+  guías cortas para el agente, que carga cuando las necesita; el Skill Caster también puede darlas solo, apagado de
+  fábrica.
+- The agent and its checker are told which files use what was changed and were left untouched, before finishing. / Al
+  agente y a su revisor se les dice, antes de terminar, qué archivos sin tocar usan lo que cambió.
+- If the graphics card runs out of memory, the chat and the agent say so instead of an empty answer or a "500". / Si la
+  tarjeta de video se queda sin memoria, el chat y el agente lo dicen, en lugar de una respuesta vacía o un «500».
+- Updating leaves your PATH and shortcuts as you had them. / Actualizar deja tu PATH y tus accesos directos como los tenías.
+- The check at the end of the installation answers without reasoning, so a slow computer finishes it. / La comprobación al
+  final de la instalación contesta sin razonar, para que una computadora lenta la termine.
+- If other programs left no room for the model in the graphics card, Velanovus says that answers will be slow. / Si otros
+  programas no dejaron lugar para el modelo en la tarjeta de video, Velanovus avisa que irá lento.
+- The agent in the terminal says when it lost the connection, instead of showing a Python error. / El agente en la
+  terminal avisa si se perdió la conexión, en lugar de mostrar un error de Python.
+- The checker no longer leaves work as unchecked when it ran out of room to think, and it knows what you did not
+  approve. / El revisor ya no deja trabajos sin revisar por falta de espacio, y sabe qué no aprobaste.
+- Reloading the page at the instant the folder agent finishes no longer hides its answer. / Recargar la página justo
+  cuando el agente termina ya no esconde su respuesta.
+- Windows: the agent's conversation is saved even if the page is reading it at that moment. / En Windows, la
+  conversación del agente se guarda aunque la página la esté leyendo en ese momento.
+- The setup menu has short names in a column and explains the option you are on. / El menú de instalación tiene
+  nombres cortos en columna y explica la opción donde estás.
+- **Longer conversations.** The context is now chosen from the memory that is free, from 12,288 to 65,536 tokens
+  per conversation (before, always 12,288). Set `context` to fix it. / **Conversaciones más largas.** El contexto se
+  elige según la memoria libre, de 12,288 a 65,536 tokens por conversación (antes, siempre 12,288).
+- **Bonsai reasons before answering, by default**, with the settings its authors recommend for each mode and
+  size (`server/muestreo.go`). Answers take longer; the *Reason* button turns it off for the chat and stays as
+  you left it. Voice, summaries and the experts reason too. If reasoning runs out of room, it answers directly instead of leaving the answer empty. /
+  **Bonsai razona antes de contestar, de fábrica**, con los ajustes que recomiendan sus autores. Tarda más; el
+  botón *Razonar* lo apaga y se queda como lo dejes. También razonan la voz,
+  los resúmenes y los expertos.
+- **The folder agent finishes on its own.** An assignment keeps going if you close the page and, in autonomous
+  mode, after a restart. It stops when it is stuck instead of after 20 steps, checks the result against your
+  request before saying it is done, and asks everything that needs your permission together at the end. / **El
+  agente en carpetas termina solo.** Sigue aunque cierres la página, comprueba el resultado y junta sus
+  preguntas al final.
+- One question when you add a folder: how much it decides on its own. The mode is remembered. / Una sola
+  pregunta al agregar una carpeta: cuánto decide solo.
+- **Safer undo.** Small ignored files such as `.env` are now saved; before, deleting one could not be undone.
+  What cannot be restored (`.git`, very large files) asks first in every mode, and commands that run without
+  asking see it as read-only. *Undo everything* reverts the whole request. / **Deshacer más seguro:** ahora
+  también guarda archivos ignorados como `.env`, y lo que no se pueda recuperar siempre se pregunta.
+- The agent can use the installed experts, download packages from known repositories if you allow it in that
+  folder, and learn from work that was checked. You can see and delete what it learned. / El agente usa los
+  expertos, baja paquetes si lo permites y aprende de lo que comprobó.
+- Scheduled tasks: every Monday, weekdays, every 2 hours… and assignments of the folder agent. / Tareas
+  programadas por día de la semana o cada tantas horas, y encargos del agente.
+- Skill Caster finds English skills better when you ask in Spanish: it searches with the request translated
+  by the chat model. / Skill Caster encuentra mejor habilidades en inglés cuando pides en español.
+- The model server keeps at most 1 GB of past prompts in RAM; before, up to 8 GB. / El servidor del modelo guarda
+  como mucho 1 GB de pedidos anteriores en la RAM; antes, hasta 8.
+- *Delete all my data* also deletes the folder agent's conversations. / *Borrar todos mis datos* también borra
+  las conversaciones del agente en carpetas.
+
 ## v0.7.0
 
 - **Velanovus runs on Windows 10 and 11.** One command in PowerShell installs it, with the same menus:

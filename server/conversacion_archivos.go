@@ -512,7 +512,7 @@ func resumenResultado(res map[string]any) string {
 var (
 	descs           sync.Map
 	describeSubidas = true // las pruebas con trabajadores de imitacion lo apagan (TestMain)
-	descHTTP        = &http.Client{Timeout: 60 * time.Second}
+	descHTTP        = &http.Client{Timeout: 10 * time.Minute}
 )
 
 func archivoDesc(ruta string) string {

@@ -31,7 +31,7 @@ func TestTextoAntesDeLlamadaObligada(t *testing.T) {
 	*llmURL = l.URL
 	for m, quiere := range map[string]string{"¿qué día de la semana cae el 24 de diciembre de 2026?": "", "hola": "Cae en un lunes."} {
 		toks, txt := make(chan string, 10), ""
-		ll, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: "x"}, {Role: "user", Content: m}}, 50, true, "", toks)
+		ll, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: "x"}, {Role: "user", Content: m}}, 50, true, "", toks, false)
 		for s := range toks {
 			txt += s
 		}

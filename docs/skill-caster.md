@@ -27,7 +27,7 @@ description: Make the monthly sales report in Excel from the CSV files of the st
 - `name`: lowercase letters, digits and hyphens, up to 64 characters.
 - `description`: required, on one line. Say *what it does and when to use it*: it counts more than
   the text of the skill when searching, and it is what the model reads to decide.
-- Velanovus comes with no skills and never creates one by itself. A skill never changes the
+- Velanovus comes with a few short skills (below) and never creates one by itself. A skill never changes the
   permissions of the agent's mode. Read a skill from someone else before you install it.
 
 ## What happens with each request
@@ -42,6 +42,36 @@ description: Make the monthly sales report in Excel from the CSV files of the st
    the last skill it loaded in that folder.
 
 You see these steps in the conversation, like any other tool.
+
+## Built-in skills
+
+Seven short guides come with Velanovus, in Spanish: `depurar` (debugging), `otra-suposicion` (when the same fix keeps
+failing), `que-puede-romper` (what else a change breaks), `pruebas` (tests that catch errors), `tarea-grande` (large
+requests), `revisar-cambios` (review) and `codigo-minimo` (the smallest solution). They are adapted from MIT projects:
+see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+The model can load them like yours. With `"habilidades": "momento"` in `agente.json`, the first three also arrive on
+their own when something happens:
+
+| What happens | Guide |
+|---|---|
+| A command fails | `depurar` |
+| It fails the same way after a change | `otra-suposicion` |
+| The third existing file is edited | `que-puede-romper` |
+
+The program detects the moment, not the model. Each guide is given once, and two at most per assignment. A skill of
+yours with the same name replaces the built-in one. `"habilidades": "no"` turns them all off and
+`"habilidades_apagadas": ["depurar"]` turns off some.
+
+Arriving on their own is off by default because it did not help. On 8 hard tasks, twice each, on 2026-12-22
+(`tests/agente_banco.py --dificil ajuste`), tasks done right:
+
+| Model | No guides | The model asks for them | They also arrive on their own |
+|---|---|---|---|
+| Bonsai 2.5 27B | 15 of 16 | 16 of 16 | 15 of 16 |
+| Bonsai 2 4B | 2 of 16 | 4 of 16 | 0 of 16 |
+
+The differences are small enough to be chance.
 
 ## What you need
 

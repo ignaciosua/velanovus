@@ -58,6 +58,7 @@ if command -v python3 >/dev/null; then
 fi
 check "links of the docs and files of the glossary" python3 -B "$ROOT/tests/docs_test.py"
 check "the installation assistant (simulated computer)" python3 "$ROOT/tests/asistente_test.py"
+check "the terminal agent when the connection is lost" python3 "$ROOT/tests/agente_cli_test.py"
 # The one-line installer, with a stand-in release served from disk (no network).
 R="$T/release dir" P="$T/release dir/download/v9.9.9/p/velanovus-v9.9.9-linux-amd64"
 mkdir -p "$P/scripts" && cp "$S/get.sh" "$S/velanovus" "$P/scripts/" && printf '#!/bin/sh\necho "assistant $*"\n' >"$P/scripts/install" && chmod +x "$P/scripts/install"
@@ -70,6 +71,8 @@ check "get.sh refuses a download that does not match SHA256SUMS" bash -c "rc=0; 
 check "get.sh installs the release and the velanovus command" bash -c "${G[*]@Q} --no-onboard && '$GH/.local/bin/velanovus' help | grep -q update"
 check "get.sh adds Velanovus to the applications menu" grep -qx "Exec=\"$GH/.local/bin/velanovus\" app" "$GH/.local/share/applications/velanovus.desktop"
 check "get.sh adds ~/.local/bin to PATH in .bashrc once" test "$(grep -c '# velanovus: PATH' "$GH/.bashrc")" = 1
+sed -i '/# velanovus: PATH/d' "$GH/.bashrc"
+check "get.sh --update leaves PATH as it was" bash -c "${G[*]@Q} --update >/dev/null 2>&1; ! grep -q '# velanovus: PATH' '$GH/.bashrc'"
 check "get.sh hands its options to the assistant" bash -c "${G[*]@Q} --yes --preset esencial </dev/null | grep -q 'assistant --yes --preset esencial'"
 check "velanovus setup runs the assistant; update with nothing newer stops" bash -c "'$GH/.local/bin/velanovus' setup --dry-run | grep -q 'assistant --dry-run' && HOME='$GH' XDG_DATA_HOME= VELANOVUS_VERSION=v9.9.9 '$GH/.local/bin/velanovus' update | grep -q 'already the newest'"
 check "velanovus rejects an unknown command (exit 2)" fails_with 2 "$S/velanovus" nope
@@ -104,8 +107,8 @@ check "velanovus is its own session leader (survives terminal close)" bash -c "t
 check "listeners only on 127.0.0.1" bash -c "! ss -ltn | grep -E ':(18190|18198)\b' | grep -v '127.0.0.1:'"
 check "smoke with hostile proxy variables" env HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 "$S/smoke"
 P="$HOME/mi proyecto"; mkdir -p "$P"
-agente_aplica() { # a folder not allowed yet: yes, a message, apply
-  local out; out=$(printf 's\ncrea hola.txt\na\n/salir\n' | "$S/velanovus" agente "$P") &&
+agente_aplica() { # a folder not allowed yet: option 2 (asks), a message, apply
+  local out; out=$(printf '2\ncrea hola.txt\na\n/salir\n' | "$S/velanovus" agente "$P") &&
     grep -q '+hola desde el agente' <<<"$out" && grep -q 'Listo: creé hola.txt.' <<<"$out" &&
     [[ -f $P/hola.txt ]] && grep -q '"preguntar"' "$XDG_CONFIG_HOME/velanovus/agente.json"
 }

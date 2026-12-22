@@ -27,7 +27,7 @@ func TestLlamadaXMLComoTexto(t *testing.T) {
 	*llmURL = l.URL
 	corre := func(lista string) (*llamada, string) {
 		toks := make(chan string, 64)
-		ll, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "cuanto cuesta la leche"}}, 100, true, lista, toks)
+		ll, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "cuanto cuesta la leche"}}, 100, true, lista, toks, false)
 		if err != nil {
 			t.Fatal(err)
 		}

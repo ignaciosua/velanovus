@@ -64,7 +64,9 @@ Guía completa: [skill-caster.md](skill-caster.md).
 
 | Nombre | English name | Qué es | Dónde |
 |---|---|---|---|
-| **Habilidad** | Skill | Una guía tuya para el agente: una carpeta con `SKILL.md`. Velanovus no trae ninguna | `~/.config/velanovus/skills/`, `.agents/skills/` |
+| **Habilidad** | Skill | Una guía tuya para el agente: una carpeta con `SKILL.md` | `~/.config/velanovus/skills/`, `.agents/skills/` |
+| **Habilidad incluida** | Built-in skill | Una guía corta que viene en Velanovus. Una tuya con el mismo nombre gana, y se pueden apagar | `server/habilidades/`, `server/agente_incluidas.go` |
+| **Guía por momento** | Guide at the right moment | Apagada de fábrica. La habilidad incluida que el Skill Caster da a media tarea: cuando algo falla, cuando vuelve a fallar igual o cuando el cambio toca varios archivos | `momentos`, ahí mismo |
 | **Skill Caster** | Skill Caster | Elige, entre muchas habilidades, las que sirven para cada pedido, y aprende | `expertos/habilidades.py`, `server/agente_habilidades.go` |
 | **Búsqueda por palabras** | Search by words | Compara las palabras del pedido con las de la habilidad | `palabras()` |
 | **Búsqueda por significado** | Search by meaning | Compara lo que quieren decir, también entre idiomas. Necesita `e5` o `qwen3_emb` | `densa()`, `carga_modelo()` |
@@ -75,9 +77,14 @@ Guía completa: [skill-caster.md](skill-caster.md).
 
 | Nombre | English name | Qué es | Dónde |
 |---|---|---|---|
-| **Modos** | Modes | Cuánto puede hacer sin preguntar: `planear`, `preguntar` (normal), `editar`, `auto` | `server/agente.go` |
-| **Herramienta** | Tool | Cada acción del agente: `leer`, `buscar`, `editar`, `ejecutar`, `habilidad`… | `server/agente.go`, `agente_http.go` |
-| **Punto de restauración** | Restore point | La copia que guarda antes de cada cambio, para *Deshacer* y *Rehacer* | `~/.local/state/velanovus/agente/puntos/` |
+| **Modos** | Modes | Cuánto decide solo: `planear`, `preguntar`, `editar` y `auto`, que en pantalla se llama *autónomo*. Se elige al agregar la carpeta | `server/agente.go` |
+| **Encargo** | Assignment | Un pedido que el agente trabaja hasta terminar, aunque cierres la página | `server/agente_encargo.go` |
+| **Revisor** | Checker | Compara el pedido con lo que cambió de verdad antes de decir «listo» | `server/agente_revisor.go` |
+| **Lo pendiente** | Pending questions | En modo autónomo, lo que necesita tu permiso: se junta y se pregunta al final | `server/agente_encargo.go` |
+| **Lecciones** | Lessons | Lo que el agente aprendió en una carpeta, con la prueba que lo demuestra. Se ven y borran en *Lo aprendido* | `server/agente_lecciones.go` |
+| **Descargas permitidas** | Allowed downloads | Los repositorios de paquetes a los que un comando puede salir sin preguntar, si lo permitiste en esa carpeta | `server/agente_red.go` |
+| **Herramienta** | Tool | Cada acción del agente: `leer`, `buscar`, `editar`, `ejecutar`, `experto`, `plan`, `habilidad`… | `server/agente.go`, `agente_http.go` |
+| **Punto de restauración** | Restore point | La copia que guarda antes de cada cambio, para *Deshacer*, *Deshacer todo* y *Rehacer*. Lo que no cabe: `agente_copias.go` | `~/.local/state/velanovus/agente/puntos/` |
 | **`AGENTS.md`** | `AGENTS.md` | Las reglas del proyecto, que el agente lee al empezar | en la carpeta del proyecto |
 | **Resumen automático** | Compaction | Acorta lo anterior cuando la conversación ya no cabe en el modelo | `server/agente_contexto.go`; en el chat, `memoria_chat.go` |
 
@@ -87,7 +94,7 @@ Guía completa: [skill-caster.md](skill-caster.md).
 |---|---|---|---|
 | **Memoria** | Memory | Datos sobre ti que recuerda entre conversaciones. Apagada hasta que la enciendas | `server/memoria.go` |
 | **Notas** | Notes | Lo que tú escribes y guardas. El chat las consulta solo si lo pides | `server/notas.go` |
-| **Tareas programadas** | Scheduled tasks | «Cada mañana a las 7…»: lo hace a diario en una conversación nueva | `server/programadas.go` |
+| **Tareas programadas** | Scheduled tasks | «Cada mañana a las 7…», «cada lunes…», «cada 2 horas…»: lo hace en una conversación nueva, o como encargo si lo pides en el agente en carpetas | `server/programadas.go` |
 | **Modo tutor** | Tutor mode | Guía paso a paso sin dar la respuesta de entrada. Es por conversación | `server/tutor.go` |
 | **Modo escolar** | School mode | Respuestas para niños y adolescentes, con filtro estricto y sin memoria | `server/escolar.go` |
 | **Simulación** | Simulation | Un juego, una página o una animación que corre dentro del chat, aislada | `server/simulacion.go` |
@@ -122,7 +129,8 @@ desarrolla, `scripts/verify` corre todas las pruebas y `scripts/package` arma un
 | **Agente en carpetas** y **asistente de instalación** | Uno trabaja en tus archivos. El otro solo son los menús para instalar. No digas «el asistente» a secas |
 | **Chat** y **modelo de chat** | El chat es la función. El modelo es el archivo que lo hace pensar, y se puede cambiar |
 | **Memoria** y **RAM** | La memoria es lo que Velanovus recuerda de ti. Para la de la computadora, di RAM |
-| **Memoria**, **notas** y **habilidades** | Lo que recuerda de ti; lo que tú apuntas; cómo hacer una tarea |
+| **Memoria**, **notas**, **habilidades** y **lecciones** | Lo que recuerda de ti; lo que tú apuntas; cómo hacer una tarea, escrito por ti; lo que aprendió solo en una carpeta |
+| **Encargo** y **tarea programada** | El encargo es un trabajo del agente en marcha. La tarea programada es a qué hora empieza algo |
 | **Afinado** y **entrenar un modelo** | El afinado solo ajusta la búsqueda del Skill Caster |
 | **Modelo**, **motor** y **catálogo** | Lo aprendido; el programa que lo hace funcionar; datos para buscar |
 | **Receta de juego** y **receta de modelo** | Reglas de un juego; pasos para instalar un modelo en [models.md](models.md) |

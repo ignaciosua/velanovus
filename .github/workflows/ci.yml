@@ -83,6 +83,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: ../../scripts/assets
       - run: npx playwright test # fake model server; no GPU, no network beyond loopback
+      - if: failure() # what the page showed
+        run: cat test-results/*/error-context.md
 
   experts:
     runs-on: ubuntu-24.04

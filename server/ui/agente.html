@@ -21,6 +21,7 @@
   header .ruta { font-family:ui-monospace, monospace; font-size:14px; background:var(--acs); padding:4px 8px; border-radius:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:40vw; }
   .elige h2 { font-size:18px; margin:8px 0; }
   .fila { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .opcion { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; text-align:left; margin:8px 0; padding:10px 14px; }
   .fila .abre { flex:1; text-align:left; font-family:ui-monospace, monospace; }
   .explora { border:1px solid var(--bd); border-radius:10px; padding:10px; margin:12px 0; }
   .explora input { font:14px ui-monospace, monospace; color:var(--tx); background:var(--bg); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; flex:1; min-width:0; }
@@ -62,6 +63,7 @@
   <a id="cambiar" href="/agente.html" hidden data-t="Cambiar carpeta">Cambiar carpeta</a>
   <label id="modo-l" hidden><span data-t="Modo">Modo</span> <select id="modo" aria-label="Modo"></select></label>
   <button id="nueva" hidden data-t="Nueva conversación">Nueva conversación</button>
+  <button id="aprendido" hidden data-t="Lo aprendido">Lo aprendido</button>
   <a class="chat" href="/" data-t="← Chat">← Chat</a>
   <button id="tema" class="tema">🌗</button>
 </header>

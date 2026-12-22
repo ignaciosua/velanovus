@@ -207,7 +207,7 @@ func TestChat(t *testing.T) {
 	for _, e := range ev {
 		nombres = append(nombres, e.nombre)
 	}
-	if strings.Join(nombres, ",") != "conversacion,barra,token,token,token,fin" || id.ID == "" {
+	if strings.Join(nombres, ",") != "conversacion,razona,barra,token,token,token,fin" || id.ID == "" {
 		t.Fatalf("eventos: %v", nombres)
 	}
 	// otro cliente no ve la conversacion
@@ -462,7 +462,7 @@ func TestChatConExpertos(t *testing.T) {
 	srv := httptest.NewServer(rutas())
 	defer srv.Close()
 	_, ev := pideChat(t, srv, "ana", "", "genera una imagen de un faro")
-	if nombresEv(ev) != "conversacion,barra,entendido,estado,resultado,fin" || !strings.Contains(string(ev[4].dato), "faro.png") {
+	if nombresEv(ev) != "conversacion,razona,barra,entendido,estado,resultado,fin" || !strings.Contains(string(ev[5].dato), "faro.png") {
 		t.Fatalf("tarea en el chat: %s", nombresEv(ev))
 	}
 	var id struct{ ID string }

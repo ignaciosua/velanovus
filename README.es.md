@@ -18,7 +18,7 @@ Funciona con la instalación de abajo:
 - Adjunta PDF, Word, Excel, PowerPoint, texto y código; crea archivos Word, PDF, Excel y PowerPoint.
 - Expertos exactos: calculadora, unidades, fechas, códigos QR, formatos, comprimir y descomprimir.
 - Juegos, simulaciones y páginas web que corren dentro del chat. Para esto conviene un modelo de 27B.
-- Un agente en carpetas: lee y edita archivos y corre comandos en una carpeta tuya, preguntando antes
+- Un agente en carpetas que trabaja hasta terminar la tarea y la comprueba: archivos, comandos y expertos
   ([docs/agent.md](docs/agent.md), en inglés), con [Skill Caster](docs/skill-caster.md) para elegir entre tus habilidades.
 - Tareas programadas: «cada mañana a las 7 …».
 - Una API local compatible con OpenAI ([docs/api.md](docs/api.md), en inglés).

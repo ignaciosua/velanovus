@@ -4,7 +4,9 @@
 //	contains "SLOW"    -> streams one token per 200 ms until the client disconnects
 //	contains "LOADING" -> HTTP 503 (model loading)
 //	tools are offered and the message has a "%"  -> a call to usar_expertos
+//	the message says "full graphics card" -> llama-server's out-of-memory error
 //	the agent's tools are offered (not streaming) -> a call to write hola.txt; after its result, "Listo: creé hola.txt."
+//	the agent's checker asks                     -> {"completo": true}
 //	not streaming, asked for a plan of experts   -> a plan with the calculator
 //	anything else      -> reasoning_content (must be hidden) + "Echo: <message>"
 package main
@@ -33,9 +35,16 @@ func main() {
 	flag.String("c", "", "context (ignored)")
 	flag.String("np", "", "parallel (ignored)")
 	flag.String("t", "", "threads (ignored)")
+	flag.String("cache-ram", "", "prompt cache (ignored)")
 	flag.Bool("jinja", false, "(ignored)")
+	devs := flag.Bool("list-devices", false, "")
+	flag.Bool("kv-unified", false, "(ignored)")
 	flag.Bool("no-webui", false, "(ignored)")
 	flag.Parse()
+	if *devs {
+		fmt.Println("Available devices:")
+		return
+	}
 	if *ver {
 		fmt.Println("version: 0 (fakellama)")
 		return
@@ -86,6 +95,11 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", 400)
 		return
 	}
+	if strings.Contains(string(req.Messages[len(req.Messages)-1].Content), "full graphics card") { // like llama-server when the memory runs out
+		w.WriteHeader(500)
+		fmt.Fprint(w, `{"error":{"code":500,"message":"decode() failed: vk::Device::allocateMemory: ErrorOutOfDeviceMemory","type":"server_error"}}`)
+		return
+	}
 	if t, _ := json.Marshal(req.Tools); strings.Contains(string(t), `"escribir"`) && !req.Stream { // the agent in folders
 		msg := map[string]any{"role": "assistant", "content": "Listo: creé hola.txt."}
 		if req.Messages[len(req.Messages)-1].Role != "tool" {
@@ -107,6 +121,11 @@ func chat(w http.ResponseWriter, r *http.Request) {
 				last += p.Text + " "
 			}
 		}
+	}
+	if first := string(req.Messages[0].Content); strings.Contains(first, "Revisas el trabajo de otro") { // the agent's checker
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"role": "assistant", "content": `{"completo": true}`}}}})
+		return
 	}
 	if strings.Contains(last, "LOADING") {
 		http.Error(w, `{"error":{"code":503,"message":"Loading model"}}`, 503)

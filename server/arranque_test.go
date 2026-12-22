@@ -218,7 +218,7 @@ func TestSinExpertosSinHerramienta(t *testing.T) {
 	for _, tr := range []string{sinExpertos, "http://127.0.0.1:8"} {
 		*trabajador = tr
 		toks := make(chan string, 10)
-		flujo(context.Background(), []*mensaje{{Role: "system", Content: "x"}, {Role: "user", Content: "cuanto es 15% de 840"}}, 50, true, "", toks)
+		flujo(context.Background(), []*mensaje{{Role: "system", Content: "x"}, {Role: "user", Content: "cuanto es 15% de 840"}}, 50, true, "", toks, false)
 		if con := strings.Contains(cuerpo, `"tools"`); con != (tr != sinExpertos) {
 			t.Errorf("%s: herramienta ofrecida = %v", tr, con)
 		}

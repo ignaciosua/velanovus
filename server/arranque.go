@@ -122,7 +122,10 @@ func aplica(cfg Config) {
 	})
 	*escucha, *llmURL, *codigoLocal = cfg.Listen, strings.TrimRight(cfg.ModelURL, "/"), cfg.ExecuteCode
 	*dirBorrados = defaultStateDir()
-	ContextoMax = cfg.Context
+	ContextoMax, paralelo = cfg.Context, cfg.Parallel
+	if ContextoMax == 0 {
+		ContextoMax = contextoMin
+	}
 	if cfg.Language != "auto" {
 		idiomaUI = cfg.Language
 	}
@@ -159,6 +162,10 @@ func sirve(cfg Config) error {
 		return err
 	}
 	defer ln.Close()
+	if cfg.Context == 0 || cfg.Context == contextoMin { // las instalaciones anteriores guardaron el 12288 de fábrica
+		cfg.Context = contextoAuto(cfg)
+		log.Printf("context: %d tokens per conversation (automatic)", cfg.Context)
+	}
 	aplica(cfg)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -221,6 +228,7 @@ func sirve(cfg Config) error {
 	go limpieza()
 	go func() { <-prepara; memorias() }()
 	go programadas()
+	go func() { <-prepara; retomaEncargos() }()
 	go func() { errc <- srv.Serve(ln) }()
 	if cfg.LanListen != "" {
 		l, err := sirveLAN(cfg.LanListen, errc)

@@ -32,7 +32,7 @@ pass "session"
 ids=()
 chat() { # language message
   code=$(CURL_TIMEOUT=300 c -N -o "$out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
-    -d "{\"mensaje\":\"$2\",\"idioma\":\"$1\"}" "$url/v1/chat") || fail "chat $1: request failed"
+    -d "{\"mensaje\":\"$2\",\"idioma\":\"$1\",\"razonar\":false}" "$url/v1/chat") || fail "chat $1: request failed"
   [[ $code == 200 ]] || fail "chat $1: HTTP $code"
   grep -q '^event: error' "$out" && fail "chat $1: $(grep -A1 '^event: error' "$out" | tail -n 1)"
   grep -q '^event: fin' "$out" || fail "chat $1: stream did not finish"

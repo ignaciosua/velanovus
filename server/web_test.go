@@ -52,7 +52,7 @@ func TestChatWeb(t *testing.T) {
 	if b := pide("/v1/chat", `{"mensaje":"hola","max_tokens":64}`); !strings.Contains(b, `data: "Ho"`) || !strings.Contains(b, "event: fin") {
 		t.Fatalf("sin stream: %s", b)
 	}
-	if vio.auth != "Bearer vn-prueba" || vio.cuerpo["model"] != "velanovus" {
+	if vio.auth != "Bearer vn-prueba" || vio.cuerpo["model"] != "velanovus-razona" {
 		t.Fatalf("pedido: %q %v", vio.auth, vio.cuerpo)
 	}
 	codigo = 429

@@ -64,7 +64,7 @@ func kitRedesHTTP(w http.ResponseWriter, r *http.Request) {
 		"incluir_short": q.IncluirShort,
 		"idioma":        q.Idioma,
 	})
-	ctx, fin := context.WithTimeout(r.Context(), 3*time.Minute)
+	ctx, fin := context.WithTimeout(r.Context(), 30*time.Minute)
 	defer fin()
 	req, err := http.NewRequestWithContext(ctx, "POST", *trabajador+"/kit_redes", bytes.NewReader(cuerpo))
 	if err != nil {
@@ -72,7 +72,7 @@ func kitRedesHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 3 * time.Minute}).Do(req)
+	resp, err := (&http.Client{Timeout: 30 * time.Minute}).Do(req)
 	if err != nil {
 		jsonResp(w, 503, map[string]string{"error": "el trabajador no respondió al preparar el kit"})
 		return

@@ -16,34 +16,52 @@ def orden(x):   # cómo se llama cada comando: el lanzador si se instaló con ge
 # clave: nombre es, nombre en, modelos, extra GiB (lo que queda aparte de los modelos, lo temporal mientras se instala), programas, licencia
 # Wikipedia queda más chica que su descarga (medido en español: 3.8 -> 2.5; en inglés, la misma proporción)
 OPCIONES = {
-    "vision": ("Que el chat vea imágenes", "Let the chat see images", [], (0, 0), [], None),
-    "voz": ("Voz y audio: dictado, transcripción, lectura en voz alta, subtítulos", "Voice and audio: dictation, transcripts, reading aloud, subtitles",
+    "vision": ("Ver imágenes en el chat", "See images in the chat", [], (0, 0), [], None),
+    "voz": ("Voz y audio", "Voice and audio",
             ["futo_es", "futo_en", "kokoro", "vad", "sonidos_ast", "idioma", "hablantes", "limpia_voz"], (0, 0), ["ffmpeg"], "futo"),
-    "fotos": ("Fotos: leer texto, describir, buscar, quitar el fondo, ampliar a 4K", "Photos: read text, describe, search, remove the background, enlarge to 4K",
+    "fotos": ("Herramientas para fotos", "Photo tools",
               ["ocr", "describe", "objetos", "segmenta", "sin_fondo", "escala", "profundidad", "rostros", "busca_imagen"], (0, 0), [], None),
-    "documentos": ("Buscar en tus documentos, traducir, lugares y mapas", "Search your documents, translate, places",
+    "documentos": ("Documentos, traducción y lugares", "Documents, translation and places",
                    ["e5", "traduce", "reordena", "extrae", "lugares"], (0, 0), [], None),
-    "imagenes": ("Dibujar y editar imágenes (siempre con filtro)", "Draw and edit pictures (always with a filter)",
+    "imagenes": ("Crear y editar imágenes", "Create and edit pictures",
                  ["sdcpp", "imagen", "filtro_imagen"], (0, 0), [], None),
-    "juegos": ("Juegos: sprites, sonidos y catálogo 3D", "Games: sprites, sounds and 3D catalog", ["e5", "sprites", "sonidos", "modelos3d"], (0, 0), ["git", "node", "ffmpeg"], None),
-    "monitos": ("Videos de monitos (incluye imágenes)", "Stick figure videos (includes pictures)",
+    "juegos": ("Material para juegos", "Game assets", ["e5", "sprites", "sonidos", "modelos3d"], (0, 0), ["git", "node", "ffmpeg"], None),
+    "monitos": ("Videos de monitos", "Stick figure videos",
                 ["sdcpp", "imagen", "filtro_imagen", "monitos", "kokoro", "sin_fondo"], (0, 0), ["ffmpeg"], None),
-    "musica": ("Canciones con ACE Music", "Songs with ACE Music", ["audiocpp", "musica", "separa_musica"], (0, 0), ["ffmpeg"], "ace"),
+    "musica": ("Crear canciones", "Create songs", ["audiocpp", "musica", "separa_musica"], (0, 0), ["ffmpeg"], "ace"),
     "3d": ("Modelos 3D desde una foto", "3D models from a photo", ["idol", "dinov3"], (8, 4), ["nvidia-smi"], "dinov3"),
-    "wikipedia_es": ("Wikipedia en español, sin internet", "Wikipedia in Spanish, offline", ["wikipedia_es"], (-1.3, 5.9), [], None),
-    "wikipedia_en": ("Wikipedia en inglés, sin internet", "Wikipedia in English, offline", ["wikipedia_en"], (-4.6, 20.7), [], None),
-    "internet": ("Clima, tipo de cambio y noticias (contacta esos sitios)", "Weather, exchange rates and news (contacts those sites)", ["e5", "lugares"], (0, 0), [], None),
-    "habilidades": ("Skill Caster más preciso: solo si le escribes muchas guías al agente", "More precise Skill Caster: only if you write many guides for the agent", ["qwen3_emb"], (0, 0), [], None),
-    "codigo": ("Ejecutar código Python, aislado y sin red", "Run Python code, isolated and without network", [], (0, 0), ["bwrap"], None),
-    "abliteracion": ("AVANZADO · Quitar las negativas de un modelo, con Heretic", "ADVANCED · Remove the refusals of a model, with Heretic", [], (7, 12), ["curl", "nvidia-smi"], None),
-    "obliteratus": ("AVANZADO · Lo mismo, con OBLITERATUS", "ADVANCED · The same, with OBLITERATUS", [], (7, 12), ["curl", "git", "nvidia-smi"], None),
-    "pentagi": ("AVANZADO · PentAGI: pruebas de penetración con agentes", "ADVANCED · PentAGI: penetration testing with agents", [], (7, 13), ["git"], "pentagi"),
+    "wikipedia_es": ("Wikipedia en español", "Wikipedia in Spanish", ["wikipedia_es"], (-1.3, 5.9), [], None),
+    "wikipedia_en": ("Wikipedia en inglés", "Wikipedia in English", ["wikipedia_en"], (-4.6, 20.7), [], None),
+    "internet": ("Clima, monedas y noticias", "Weather, currencies and news", ["e5", "lugares"], (0, 0), [], None),
+    "habilidades": ("Skill Caster más preciso", "More precise Skill Caster", ["qwen3_emb"], (0, 0), [], None),
+    "codigo": ("Ejecutar código Python", "Run Python code", [], (0, 0), ["bwrap"], None),
+    "abliteracion": ("Modelo sin negativas (Heretic)", "Model without refusals (Heretic)", [], (7, 12), ["curl", "nvidia-smi"], None),
+    "obliteratus": ("Modelo sin negativas (OBLITERATUS)", "Model without refusals (OBLITERATUS)", [], (7, 12), ["curl", "git", "nvidia-smi"], None),
+    "pentagi": ("Pruebas de seguridad (PentAGI)", "Security testing (PentAGI)", [], (7, 13), ["git"], "pentagi"),
 }
-DETALLE = {"habilidades": (   # las que no se entienden solas: para qué sirven y a quién
-    "Una habilidad es una guía tuya (un archivo SKILL.md) que le explica al agente en carpetas cómo hacer algo. El Skill Caster ya viene incluido y elige la que toca. "
-    "Esto lo hace acertar más si tienes más de 30, aunque pidas con otras palabras o en otro idioma. Si no tienes guías, déjalo sin marcar: puedes agregarlo después.",
-    "A skill is a guide of yours (a SKILL.md file) that tells the folder agent how to do something. Skill Caster is already included and picks the right one. "
-    "This makes it more accurate if you have more than 30, even if you ask with other words or in another language. If you have no guides, leave it unchecked: you can add it later.")}
+DETALLE = {   # para qué sirve cada una, en una o dos frases: en el menú se ve la de la opción donde estás
+    "vision": ("Adjunta una foto o una captura y pregunta sobre ella.", "Attach a photo or a screenshot and ask about it."),
+    "voz": ("Dicta en lugar de escribir, transcribe grabaciones, crea subtítulos y escucha las respuestas en voz alta.", "Dictate instead of typing, transcribe recordings, make subtitles and listen to the answers."),
+    "fotos": ("Lee el texto de una foto, la describe, le quita el fondo, la amplía hasta 4K y busca entre tus fotos.", "Reads the text in a photo, describes it, removes its background, enlarges it up to 4K and searches your photos."),
+    "documentos": ("Pregunta por el contenido de tus archivos, traduce textos y consulta ciudades y distancias.", "Ask about the contents of your files, translate texts and look up cities and distances."),
+    "imagenes": ("Crea imágenes a partir de una descripción y cambia las que ya tienes. Un filtro de contenido está siempre encendido.", "Creates pictures from a description and changes the ones you have. A content filter is always on."),
+    "juegos": ("Dibujos, sonidos y modelos 3D ya hechos, para los juegos que le pidas al chat.", "Ready-made drawings, sounds and 3D models for the games you ask the chat to make."),
+    "monitos": ("Convierte una historia en un video animado con figuras de palitos, voces y música.", "Turns a story into an animated video with stick figures, voices and music."),
+    "musica": ("Compone canciones con letra y voz, o solo música, con ACE Music.", "Composes songs with lyrics and voice, or only music, with ACE Music."),
+    "3d": ("Convierte la foto de un objeto en un modelo 3D. Necesita una tarjeta NVIDIA.", "Turns the photo of an object into a 3D model. Needs an NVIDIA card."),
+    "wikipedia_es": ("Consulta datos en las introducciones de Wikipedia guardadas en tu computadora, sin internet.", "Looks up facts in the introductions of Wikipedia saved on your computer, without internet."),
+    "wikipedia_en": ("Lo mismo, con los artículos en inglés: son más, y ocupa más espacio.", "The same, with the articles in English: there are more, and it takes more space."),
+    "internet": ("Usa internet: para contestar, consulta los sitios que publican esos datos.", "Uses the internet: to answer, it contacts the sites that publish those data."),
+    "habilidades": ("El Skill Caster, que ya viene incluido, elige qué guía usa el agente en carpetas. Esto lo mejora si tú agregas más de 30 guías; si no, no lo necesitas.",
+        "Skill Caster, already included, chooses which guide the folder agent uses. This improves it if you add more than 30 guides of your own; otherwise you do not need it."),
+    "codigo": ("El chat puede correr programas de Python para hacer cálculos y gráficas. Corren aislados y sin internet.", "The chat can run Python programs to calculate and draw charts. They run isolated and without internet."),
+    "abliteracion": ("Avanzado. A veces la IA contesta «no puedo ayudarte con eso». Instala un programa para crear una copia de un modelo (Qwen, no Bonsai) que casi no se niega. Puede contestar peor. Si no sabes si lo necesitas, no lo marques.",
+        "Advanced. Sometimes the AI answers “I cannot help with that”. Installs a program to make a copy of a model (Qwen, not Bonsai) that rarely refuses. It may answer worse. If you are not sure you need it, leave it unchecked."),
+    "obliteratus": ("Avanzado. Hace lo mismo que Heretic con otro método: una copia de un modelo que casi no se niega a contestar. Con uno de los dos basta.",
+        "Advanced. Does the same as Heretic with another method: a copy of a model that rarely refuses to answer. One of the two is enough."),
+    "pentagi": ("Avanzado, para profesionales de seguridad. Una IA intenta entrar a un sistema, como lo haría un atacante, para encontrar sus fallas. Úsalo solo en sistemas tuyos o con permiso.",
+        "Advanced, for security professionals. An AI tries to break into a system, as an attacker would, to find its weak points. Use it only on your own systems or with permission."),
+}
 NT = os.name == "nt"
 if NT:   # en Windows, lo que de verdad funciona; sin SSE4.2 los expertos no corren y queda el chat con el agente en carpetas
     for _o in ("codigo", "abliteracion", "obliteratus", "pentagi", "3d", *([] if modelos.con_numpy() else [o for o in OPCIONES if o != "vision"])): OPCIONES.pop(_o, None)
@@ -190,7 +208,7 @@ def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos
                 t = f" {'›' if k == i else ' '} {('[x] ' if clave in m else '[ ] ') if multi else ''}{texto}  {nota}"[:w]
                 lineas.append(color(t, "1;36") if k == i else color(t, "32") if clave in m else t)
             if ini or fin < len(filas): lineas.append(color(f"   ↓ {len(filas) - fin}" if fin < len(filas) else "", "2"))
-            lineas += det + [color(x, "2") for x in pies]; n = min(n, h - 1)
+            lineas += ([""] + det if det and len(lineas) + len(det) + len(pies) + 1 < h else det) + [color(x, "2") for x in pies]; n = min(n, h - 1)
             sys.stdout.write((f"\033[{n}F" if n else "") + "\033[J" + "\n".join(lineas) + "\n"); sys.stdout.flush(); n = len(lineas)
             k = lee()
             if not k: raise Error(_("se cerró la entrada; no se cambió nada más", "input closed; nothing else was changed"))
@@ -202,12 +220,10 @@ def elige(titulo, filas, i=0, marcadas=None, fijas=frozenset(), pie=None, atajos
     finally: suelta(); sys.stdout.write("\033[?25h"); sys.stdout.flush()
 
 def nota(o, ya, chat, marcadas):
-    falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]; v = cuenta(chat, marcadas, False)[0][o]; solo = cuenta(chat, set(), False)[0][o]
+    falta = [p for p in OPCIONES[o][4] if not shutil.which(p)]; v = cuenta(chat, marcadas, False)[0][o]
     if o in ya: return _("ya instalado", "installed")
-    if solo < .05: t = _("sin descarga", "no download")
-    elif solo - v < .05: t = f"{v:.1f} GiB"
-    elif v < .05: t = _("nada más: ya viene con lo marcado", "nothing more: comes with what is checked")
-    else: t = f"+{v:.1f} GiB" + _(f" (comparte {solo - v:.1f})", f" (shares {solo - v:.1f})")
+    if v < .05: t = _("sin descarga", "no download")   # no baja nada, o ya viene con lo marcado
+    else: t = f"{v:.1f} GiB"   # lo que suma a lo ya marcado: lo compartido se cuenta una vez
     return t + (_("  (falta: ", "  (missing: ") + ", ".join(falta) + ")" if falta else "")
 def cabe(chat, marcadas, ya):
     r, base, total, pico = cuenta(chat, marcadas, not ya); hay = libre(DATOS)
@@ -217,15 +233,16 @@ def cabe(chat, marcadas, ya):
     return t
 
 def menu(marcadas, ya, chat):
-    claves = list(OPCIONES)
+    claves = list(OPCIONES); nombres = [OPCIONES[o][0 if ES[0] else 1] for o in claves]; ancho = max(map(len, nombres)); nombres = [n.ljust(ancho) for n in nombres]
+    tam = lambda o, m: (lambda t: t.rjust(8) if t.endswith("GiB") else t)(nota(o, ya, chat, m))
     if teclado():
         atajos = {k: (lambda a=a: set(ATAJOS[a])) for k, a in (("e", "esencial"), ("r", "recomendado"), ("c", "completo"))}
         atajos[""] = _(" · e/r/c esencial, recomendado, completo", " · e/r/c essential, recommended, complete")
-        print(); return elige(_("¿Qué más quieres? (lo instalado se quita con --remove)", "What else do you want? (remove installed things with --remove)"),
-                              [(o, OPCIONES[o][0 if ES[0] else 1], lambda m, o=o: nota(o, ya, chat, m)) for o in claves], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos, detalle={o: _(*d) for o, d in DETALLE.items()})
+        print(); return elige(_("¿Qué quieres que pueda hacer Velanovus? (para quitar algo instalado: --remove)", "What do you want Velanovus to be able to do? (to remove something installed: --remove)"),
+                              [(o, n, lambda m, o=o: tam(o, m)) for o, n in zip(claves, nombres)], marcadas=marcadas, fijas=ya, pie=lambda m: cabe(chat, m, ya), atajos=atajos, detalle={o: _(*d) for o, d in DETALLE.items()})
     while True:
         print()
-        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {OPCIONES[o][0 if ES[0] else 1]}  {nota(o, ya, chat, set(marcadas))}" + (f"\n          {_(*DETALLE[o])}" if o in DETALLE else ""))
+        for i, o in enumerate(claves, 1): print(f" [{'x' if o in marcadas else ' '}] {i:2}  {nombres[i - 1]}  {tam(o, set(marcadas))}\n" + textwrap.fill(_(*DETALLE[o]), 90, initial_indent=" " * 10, subsequent_indent=" " * 10))
         print("\n" + cabe(chat, marcadas, ya))
         r = pregunta(_("Números para marcar o quitar; e = esencial, r = recomendado, c = completo; Enter = seguir: ", "Numbers to toggle; e = essential, r = recommended, c = complete; Enter = continue: ")).lower()
         if not r: return [o for o in claves if o in marcadas]

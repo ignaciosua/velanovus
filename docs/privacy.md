@@ -77,6 +77,7 @@ Everything is under `~/.local/share/velanovus/data/`, readable only by your user
 | Conversations, the files you attach and the files Velanovus creates | Until you delete them, or 30 days without using the conversation |
 | Memory: facts about you, noted by the model after a conversation is idle for 5 minutes | **Off until you turn it on** in *Memory*. 30 days. The folder agent reads it too, and saves a fact only when you approve it |
 | Notes: the title and text you save | Until you delete them |
+| Folder agent: its last 20 conversations per folder, and the lessons it learned there ([agent.md](agent.md#what-it-learns)) | Until you delete them. *Delete all my data* on this computer erases both |
 | Scheduled tasks: what to do and at what time | Until you delete them in *Scheduled*. Each run is a normal conversation |
 | Links you create with *Share* | 30 days, or until you remove them. They open only where this app can be reached |
 | `install.key`, which signs your session | Until you delete the folder |
@@ -87,6 +88,8 @@ Outside that folder:
   skills. An index of your skills and, for 30 days, the requests with which the agent loaded one, to
   learn which skills serve you. *Delete all my data* on this computer erases those requests and what
   was learned from them; with `--no-history` they are never saved.
+- **Restore points:** `~/.local/state/velanovus/agente/puntos/`. Copies of the folders where the agent worked, including small
+  ignored files such as `.env`, readable only by you. *Undo* needs them, so *Delete all my data* leaves them: delete that folder yourself.
 - **Settings:** `~/.config/velanovus/local.json`. Paths and options, no secrets.
 - **Logs:** `~/.local/state/velanovus/`. Starts, stops, timings and error types, never the text of
   messages. An automated test sends a marked message and checks that it appears only in its

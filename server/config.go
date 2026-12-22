@@ -57,7 +57,7 @@ func defaultConfig() Config {
 		Listen:            "127.0.0.1:8090",
 		ModelURL:          "http://127.0.0.1:8098",
 		ManageModelServer: true,
-		Context:           12288,
+		Context:           0, // automatic: contexto.go
 		Parallel:          2,
 		StartupTimeoutSec: 120,
 		History:           true,
@@ -309,8 +309,8 @@ func (c Config) validate() error {
 			return bad("lan_listen", `must be "" (off) or 0.0.0.0:<port> (or a home network IP), with its own port`)
 		}
 	}
-	if c.Context < 8192 || c.Context > 1<<20 {
-		return bad("context", "must be between 8192 and 1048576 (tokens per conversation)")
+	if c.Context != 0 && (c.Context < 8192 || c.Context > 1<<20) {
+		return bad("context", "must be 0 (automatic) or between 8192 and 1048576 (tokens per conversation)")
 	}
 	if c.Threads < 0 || c.Threads > 1024 {
 		return bad("threads", "must be between 0 (auto) and 1024")

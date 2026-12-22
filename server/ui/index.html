@@ -42,7 +42,7 @@
         <button class="ico" data-nec="futo" id="mic" title="Micrófono: dicta y lo escribo en la caja, sin enviar (clic para empezar, otro clic para terminar)" aria-label="Dictar" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="ico" data-nec="futo" id="conv" title="Modo conversación: te escucho todo el tiempo y contesto con texto y voz, con todo lo demás igual (otra vez para salir)" aria-label="Modo conversación" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
         <button class="ico" data-nec="futo" id="alerta" title="Modo «Velanovus»: espero a que digas «Velanovus» y lo que necesites; suena un tono y lo hago (otra vez para salir)" aria-label="Modo Velanovus" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg></button>
-        <button class="ico" id="razona" title="Razonar: pienso con calma antes de contestar tu próximo mensaje (más preciso en preguntas difíciles, tarda más)" aria-label="Razonar" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+        <button class="ico" id="razona" title="Razonar: pienso con calma antes de contestar. Es lo normal y lo más preciso; apágalo si prefieres respuestas rápidas" aria-label="Razonar" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
         <button class="ico" id="notas-on" title="Usar mis notas: la IA consulta tus notas guardadas y te dice de cuál sacó el dato" aria-label="Usar mis notas" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></button><button class="ico" id="tutor" title="Modo tutor: te guío paso a paso para que lo resuelvas tú, sin darte la respuesta de entrada (queda en esta conversación)" aria-label="Modo tutor" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg></button>
         <textarea id="txt" rows="1" placeholder="Pide algo o conversa" title="Enter envía · Shift+Enter nueva línea" aria-label="Mensaje"></textarea>
         <button id="env" disabled>Enviar</button>
@@ -1142,8 +1142,8 @@ async function* sse(resp) {
 }
 function activa() { $("#env").disabled = !!corriendo || !$("#txt").value.trim() || $("#txt").readOnly; }   // readOnly: el dictado sigue escribiendo
 function ocupado(on) { $("#log").setAttribute("aria-busy", on); $("#env").style.display = on ? "none" : ""; $("#stop").style.display = on ? "flex" : "none"; activa(); }
-let razonar = false; const botonRazona = () => { $("#razona").classList.toggle("on", razonar); $("#razona").setAttribute("aria-pressed", String(razonar)); };
-$("#razona").onclick = () => { razonar = !razonar; botonRazona(); $("#txt").focus(); };
+let razonar = localStorage.razonar !== "0"; const botonRazona = () => { $("#razona").classList.toggle("on", razonar); $("#razona").setAttribute("aria-pressed", String(razonar)); };
+botonRazona(); $("#razona").onclick = () => { razonar = !razonar; localStorage.razonar = razonar ? "1" : "0"; botonRazona(); $("#txt").focus(); };
 $("#tutor").onclick = () => { if (tutorOn()) delete localStorage["tutor:" + conv]; else localStorage["tutor:" + conv] = "1"; botonTutor(); 
   aviso(t(tutorOn() ? "Modo tutor: te guío paso a paso para que lo resuelvas tú" : "Modo tutor apagado")); $("#txt").focus(); }; botonTutor();
 function detiene() {
@@ -1169,16 +1169,16 @@ async function enviar(o = {}) { movioVista = false;
     if (!txt) { d.appendChild(el("div", "burbuja txt", LANG === "en" ? "There's no answer to save yet. Write «note: …» with what you want to save." : "Todavía no hay una respuesta que guardar. Escribe «anota: …» con lo que quieres guardar.")); return; }
     const ok = await guardaNota(txt, on.texto == null ? preguntaDe(d) : ""); d.appendChild(el("div", "burbuja txt", LANG === "en" ? (ok ? "📌 Done, it's in your notes." : "Couldn't save the note.") : ok ? "📌 Listo, quedó en tus notas." : "No se pudo guardar la nota."));
     if (ok) { const b = el("button", "accion", "Ver mis notas"); b.onclick = () => $('[data-hoja="h-notas"]').click(); d.appendChild(b); } abajo(); return; }
-  if (!fs.length && !o.voz && /^\s*(cada|todos los|todas las|every)\s/i.test(t)) {   // «cada mañana a las 7 …»: el servidor dice si es una tarea programada (422 = no, va al chat)
+  if (!fs.length && !o.voz && /^\s*(cada|todos los|todas las|de lunes a|entre semana|d[ií]as h[aá]biles|every|weekdays)\s/i.test(t)) {   // «cada mañana a las 7 …»: el servidor dice si es una tarea programada (422 = no, va al chat)
     const p = await programadas("POST", "", { texto: t, idioma: LANG });
     if (p.codigo && p.codigo !== 422 && p.codigo !== 404) { if (!o.texto) $("#txt").value = ""; $(".vacio")?.remove(); msgUsuario(t); const d = msgBot();
-      d.appendChild(el("div", "burbuja txt", p.programada ? (LANG === "en" ? `⏰ Done: every day at ${p.programada.hora} I'll do «${p.programada.pedido}» and let you know.` : `⏰ Listo: cada día a las ${p.programada.hora} haré «${p.programada.pedido}» y te aviso.`) : (p.error || "No se pudo programar.")));
+      d.appendChild(el("div", "burbuja txt", p.programada ? (LANG === "en" ? `⏰ Done: ${cuandoProg(p.programada)} I'll do «${p.programada.pedido}» and let you know.` : `⏰ Listo: ${cuandoProg(p.programada)} haré «${p.programada.pedido}» y te aviso.`) : (p.error || "No se pudo programar.")));
       const b = el("button", "accion", "Ver programadas"); b.onclick = () => $('[data-hoja="h-prog"]').click(); d.appendChild(b); abajo(); return; } }
   if (!o.texto) $("#txt").value = ""; if (!o.archivos) { sel = []; subir = []; } pintaChips(); auto();
  
   $(".vacio")?.remove(); document.querySelectorAll("#log .siguientes").forEach(x => x.remove());
   msgUsuario(t, [...ns.map(porN).filter(Boolean).map(a => ({ tipo: a.tipo, nombre: `#${a.n} ${a.nombre}`, url: q(a.url) })), ...fs.map(f => ({ tipo: tipoDe(f.name), nombre: f.name, url: URL.createObjectURL(f) }))]);
-  const rz = razonar && !o.voz; razonar = false; botonRazona();
+  const rz = razonar;
   const d = msgBot(), est = el("div", "estado"); const e0 = rz ? "Razonando" : fs.length ? "Leyendo tus archivos" : "Pensando", et = el("span", "puntos", tr(e0) ?? e0), seg = el("span", "seg"); est.append(et, seg); d.appendChild(est);
   const t0 = Date.now(), reloj = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (s >= 8) est.dataset.s = s, seg.textContent = `${s} s`; }, 1000);
   const fija = s => { s = amable(s); s = tr(s) ?? s; if (et.textContent !== s) et.textContent = s; };
@@ -1186,7 +1186,7 @@ async function enviar(o = {}) { movioVista = false;
     const p = parcial(txt, t), ya = performance.now();   // el texto con formato mientras llega (antes se veian los # y ** del Markdown hasta el final)
     if (ya - ultMd > 120 || p.haciendo) { ultMd = ya; burb.innerHTML = md(p.texto); } if (p.haciendo) { fija(p.haciendo); est.classList.add("codigo"); d.appendChild(est); } else if (p.texto) est.remove(); sigue(d); };   // sin texto todavia (un token vacio antes de los expertos): el indicador se queda   // el codigo no se ve mientras se escribe: un texto fijo con puntos
   let cuerpo, cab = { ...H };
-  if (fs.length) { cuerpo = new FormData(); cuerpo.append("mensaje", t); cuerpo.append("conversacion", conv); cuerpo.append("idioma", LANG); if (o.voz) cuerpo.append("voz", "1"); if (o.dirigido) cuerpo.append("dirigido", "1"); if (rz) cuerpo.append("razonar", "1"); if (tutorOn()) cuerpo.append("tutor", "1"); if (notasOn()) cuerpo.append("notas", "1"); cuerpo.append("zona", ZONA); cuerpo.append("ciudad", localStorage.ciudad || ""); cuerpo.append("archivos", ns.join(",")); fs.forEach(f => cuerpo.append("archivo", f)); }
+  if (fs.length) { cuerpo = new FormData(); cuerpo.append("mensaje", t); cuerpo.append("conversacion", conv); cuerpo.append("idioma", LANG); if (o.voz) cuerpo.append("voz", "1"); if (o.dirigido) cuerpo.append("dirigido", "1"); cuerpo.append("razonar", rz ? "1" : "0"); if (tutorOn()) cuerpo.append("tutor", "1"); if (notasOn()) cuerpo.append("notas", "1"); cuerpo.append("zona", ZONA); cuerpo.append("ciudad", localStorage.ciudad || ""); cuerpo.append("archivos", ns.join(",")); fs.forEach(f => cuerpo.append("archivo", f)); }
   else { cuerpo = JSON.stringify({ conversacion: conv, mensaje: t, archivos: ns, idioma: LANG, voz: !!o.voz, dirigido: !!o.dirigido, razonar: rz, tutor: tutorOn(), notas: notasOn(), zona: ZONA, ciudad: localStorage.ciudad || "", dibujo: dibujoUltimaSim(), origen: o.origen || "" }); cab["Content-Type"] = "application/json"; }
   const mia = vista, ctl = corriendo = new AbortController(); ocupado(true);
   const aqui = () => vista === mia;   // se cambio de conversacion: la respuesta sigue en el servidor (queda en su conversacion) pero no se pinta aqui
@@ -1548,12 +1548,18 @@ async function memoria(metodo = "GET", ruta = "", cuerpo) {   // GET /v1/memoria
     const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Olvidar esta nota"; b.onclick = () => memoria("DELETE", "/" + n.n); li.appendChild(b); L.appendChild(li); });
   const D = $("#mdesp"); D.innerHTML = ""; (m.despertar || []).forEach(x => D.appendChild(el("li", "", x)));
 }
+function cuandoProg(p) {   // «cada lunes a las 08:00»
+  const en = LANG === "en", D = en ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] : ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  if (p.horas) return en ? (p.horas > 1 ? `every ${p.horas} hours` : "every hour") : (p.horas > 1 ? `cada ${p.horas} horas` : "cada hora");
+  const d = !p.dias ? (en ? "every day" : "cada día") : p.dias === "12345" ? (en ? "every weekday" : "de lunes a viernes") : (en ? "every " : "cada ") + [...p.dias].map(x => D[x]).join(en ? " and " : " y ");
+  return d + (en ? " at " : " a las ") + p.hora;
+}
 async function programadas(metodo = "GET", ruta = "", cuerpo) {   // GET /v1/programadas; DELETE una (api/programadas.go)
   const r = await fetch("/v1/programadas" + ruta, { method: metodo, headers: { ...H, "Content-Type": "application/json" }, body: cuerpo && JSON.stringify(cuerpo) }).catch(() => null);
   const m = r && await r.json().catch(() => null); if (metodo === "POST") return { codigo: r ? r.status : 0, ...m };
   const L = $("#plist"); L.innerHTML = ""; if (!m || !m.programadas) return aviso("No se pudieron leer las tareas programadas");
   if (!m.programadas.length) L.appendChild(el("li", "mu", "No hay tareas programadas."));
-  m.programadas.forEach(p => { const li = el("li", "nota", `${LANG === "en" ? "Every day at" : "Cada día a las"} ${p.hora}: ${p.pedido} `);
+  m.programadas.forEach(p => { const li = el("li", "nota", `${cuandoProg(p).replace(/^./, c => c.toUpperCase())}: ${p.pedido}${p.carpeta ? " · 📂 " + p.carpeta.split(/[\\/]/).pop() : ""} `);
     if (p.conversacion) { const a = el("button", "ico", "↗"); a.title = a.ariaLabel = "Ver la última"; a.onclick = () => { cierraHojas(); abre(p.conversacion); }; li.appendChild(a); }
     const b = el("button", "ico", "×"); b.title = b.ariaLabel = "Borrar esta tarea"; b.onclick = () => programadas("DELETE", "/" + p.id); li.appendChild(b); L.appendChild(li); });
 }

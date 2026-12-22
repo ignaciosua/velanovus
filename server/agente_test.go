@@ -134,7 +134,7 @@ func TestAgenteNoTocaElGitDeLaCarpeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	id, _ := e.Punto("después")
-	if s, _ := e.g("ls-tree", "-r", "--name-only", id); strings.Contains(s, "ignorado.log") || strings.Contains(s, ".git/") || !strings.Contains(s, "c.txt") {
+	if s, _ := e.g("ls-tree", "-r", "--name-only", id); !strings.Contains(s, "ignorado.log") || strings.Contains(s, ".git/") || !strings.Contains(s, "c.txt") {
 		t.Fatalf("archivos del punto: %q", s)
 	}
 	if got := git("log", "--oneline") + git("status", "--porcelain"); got != antes+"?? c.txt\n" {

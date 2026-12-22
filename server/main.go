@@ -315,33 +315,33 @@ func completaAux(mensajes []*mensaje, maxTok int) (string, error) {
 	return completa(mensajes, maxTok)
 }
 
-// completaPiensa: como completaT pero con razonamiento (temperatura 1, hasta 4096 tokens de razonamiento aparte)
 func completaPiensa(mensajes []*mensaje, maxTok int) (string, error) {
-	var r struct {
-		Choices []struct{ Message struct{ Content string } }
-	}
-	q := map[string]any{"messages": mensajes, "temperature": 1.0, "max_tokens": maxTok + 4096, "chat_template_kwargs": map[string]bool{"enable_thinking": true}}
-	if err := postJSON(*llmURL+"/v1/chat/completions", q, &r); err != nil || len(r.Choices) == 0 {
-		return "", fmt.Errorf("sin respuesta: %v", err)
-	}
-	t := r.Choices[0].Message.Content
-	if i := strings.LastIndex(t, "</think>"); i >= 0 { // por si el servidor no separa el razonamiento
-		t = t[i+len("</think>"):]
-	}
-	return strings.TrimSpace(t), nil
+	return completaT(mensajes, maxTok, 1)
 }
 
+// completaT: razona con los ajustes oficiales (muestreo.go); temp es para los modelos que no son Bonsai.
 func completaT(mensajes []*mensaje, maxTok int, temp float64) (string, error) {
-	var r struct {
-		Choices []struct{ Message struct{ Content string } }
+	for _, piensa := range []bool{chatPiensa, false} { // si se le acabó el espacio pensando, otra vez directo
+		var r struct {
+			Choices []struct{ Message struct{ Content string } }
+		}
+		q := map[string]any{"messages": mensajes, "temperature": temp, "max_tokens": maxTok, "chat_template_kwargs": map[string]bool{"enable_thinking": false}}
+		if chatBonsai {
+			ajusta(q, piensa, maxTok)
+		}
+		conLora(q, mensajes)
+		if err := postJSON(*llmURL+"/v1/chat/completions", q, &r); err != nil || len(r.Choices) == 0 {
+			return "", errors.Join(err, errors.New("sin respuesta"))
+		}
+		t := r.Choices[0].Message.Content
+		if i := strings.LastIndex(t, "</think>"); i >= 0 { // por si el servidor no separa el razonamiento
+			t = t[i+len("</think>"):]
+		}
+		if t = strings.TrimSpace(t); t != "" || !piensa {
+			return t, nil
+		}
 	}
-	q := map[string]any{"messages": mensajes, "temperature": temp, "max_tokens": maxTok, "chat_template_kwargs": map[string]bool{"enable_thinking": false}}
-	conLora(q, mensajes)
-	err := postJSON(*llmURL+"/v1/chat/completions", q, &r)
-	if err != nil || len(r.Choices) == 0 {
-		return "", errors.Join(err, errors.New("sin respuesta"))
-	}
-	return strings.TrimSpace(r.Choices[0].Message.Content), nil
+	return "", nil
 }
 
 func (c *conversacion) compacta() error {
@@ -381,23 +381,10 @@ func (c *conversacion) compacta() error {
 }
 
 var chatBonsai = entorno("CHAT_MOTOR", "bonsai") == "bonsai"
-var chatPiensa = chatBonsai && os.Getenv("CHAT_PIENSA") == "1"
-var piensaMax = func() int {
-	if n, err := strconv.Atoi(os.Getenv("BONSAI_PIENSA_MAX")); err == nil {
-		return n
-	}
-	return 1024
-}()
+var chatPiensa = chatBonsai && os.Getenv("CHAT_PIENSA") != "0" // Bonsai razona siempre, salvo que se pida directo
 
 var infografias = flag.Bool("infografias", true, "infografias con AntV Infographic local (documento.go:notaInfografia); false = como antes, para medir")
 var razonaExactas = flag.Bool("razona_exactas", true, "preguntas de fisica, matematicas y calculos razonan solas (exactas.go)")
-
-func tempAuto(auto, razonar, corrige bool) float64 {
-	if auto {
-		return *razonaTemp
-	}
-	return tempPiensa(razonar, corrige)
-}
 
 const finBonsai = 248046 // <|im_end|> de Bonsai 2.5 (llama-server /props: eos_token)
 
@@ -444,29 +431,13 @@ func continuaCortada(q map[string]any, texto string) string {
 	return extra
 }
 
-var razonaTemp = flag.Float64("razona_temp", 0.01, "temperatura al razonar solo en fisica y matematicas (0.01 ~ 0: flujo solo razona con temperatura > 0)")
-
-func tempPiensa(razonar, corrige bool) float64 {
-	if razonar {
-		return 0.6
-	}
-	if corrige {
-		return 1.0
-	}
-	return 0
-}
-
-func flujo(ctx context.Context, mensajes []*mensaje, maxTok int, herr bool, lista string, toks chan<- string, piensa ...float64) (ll *llamada, err error) { // piensa: temperatura del razonamiento (0 = sin pensar)
+func flujo(ctx context.Context, mensajes []*mensaje, maxTok int, herr bool, lista string, toks chan<- string, piensa bool) (ll *llamada, err error) {
 	defer close(toks)
 	herr = herr && *trabajador != sinExpertos
 	q := map[string]any{"messages": mensajes, "temperature": 0.3, "max_tokens": maxTok, "stream": true, "cache_prompt": true,
 		"chat_template_kwargs": map[string]bool{"enable_thinking": false}}
-	if len(piensa) > 0 && piensa[0] > 0 && chatBonsai {
-		q["temperature"], q["max_tokens"] = piensa[0], maxTok+4096
-		q["chat_template_kwargs"] = map[string]bool{"enable_thinking": true}
-	} else if chatPiensa {
-		q["temperature"], q["max_tokens"] = 1.0, maxTok+piensaMax
-		q["chat_template_kwargs"] = map[string]bool{"enable_thinking": true}
+	if chatBonsai {
+		ajusta(q, piensa, maxTok)
 	}
 	conLora(q, mensajes)
 	if !herr && lista != "" { // sin herramienta (simulaciones, charla de fondo en voz): la hora y las notas tambien van, solo en esta peticion
@@ -504,6 +475,10 @@ func flujo(ctx context.Context, mensajes []*mensaje, maxTok int, herr bool, list
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		m, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, errorModelo(resp.Status, m)
+	}
 	var args, retenido, crudo, enviado strings.Builder
 	enXML, fin := false, ""
 	esLlamada, suelto := false, !herr // suelto: ya se sabe que es texto normal
@@ -533,6 +508,9 @@ func flujo(ctx context.Context, mensajes []*mensaje, maxTok int, herr bool, list
 			}
 		}
 		if json.Unmarshal(l[6:], &d) != nil || len(d.Choices) == 0 {
+			if bytes.HasPrefix(l, []byte(`data: {"error"`)) { // falló a media respuesta
+				return nil, errorModelo("a media respuesta", l[6:])
+			}
 			continue
 		}
 		if d.Choices[0].FinishReason != "" {
@@ -628,7 +606,7 @@ func flujo(ctx context.Context, mensajes []*mensaje, maxTok int, herr bool, list
 			return &llamada{Peticion: strings.TrimSpace(mensajes[len(mensajes)-1].Content)}, nil
 		}
 		if reNegativa.MatchString(retenido.String()) && reNo.MatchString(retenido.String()) { // se nego por algo que si hacen los expertos: se le pide de nuevo, obligada a usar la herramienta
-			q["stream"], q["tool_choice"], q["max_tokens"] = false, "required", 200
+			q["stream"], q["tool_choice"] = false, "required"
 			var r struct {
 				Choices []struct {
 					Message struct {
@@ -704,7 +682,7 @@ func proxyGet(ruta string) http.HandlerFunc {
 func salud(w http.ResponseWriter, r *http.Request) {
 	ch, conExpertos := webAPI != "" || vivo(r.Context(), *llmURL+"/health"), *trabajador != sinExpertos // web: el chat está en velanovus.com
 	tr := conExpertos && vivo(r.Context(), *trabajador+"/salud")
-	jsonResp(w, map[bool]int{true: 200, false: 503}[ch && (tr || !conExpertos)], map[string]any{"chat": ch, "trabajador": tr, "expertos": conExpertos, "version": version, "web": webAPI != ""})
+	jsonResp(w, map[bool]int{true: 200, false: 503}[ch && (tr || !conExpertos)], map[string]any{"chat": ch, "trabajador": tr, "expertos": conExpertos, "version": version, "web": webAPI != "", "tarjeta_llena": tarjetaLlena})
 }
 
 func estado(w http.ResponseWriter, r *http.Request) {
@@ -775,6 +753,10 @@ func rutasPara(lan bool) http.Handler {
 	m.HandleFunc("POST /v1/agente", rutaDelAgente(agenteHTTP))
 	m.HandleFunc("POST /v1/agente/responde", rutaDelAgente(respondeAgenteHTTP))
 	m.HandleFunc("POST /v1/agente/deshacer", rutaDelAgente(deshacerAgenteHTTP))
+	m.HandleFunc("GET /v1/agente/encargo", rutaDelAgente(encargoHTTP))
+	m.HandleFunc("POST /v1/agente/detener", rutaDelAgente(detenerAgenteHTTP))
+	m.HandleFunc("GET /v1/agente/lecciones", rutaDelAgente(leccionesHTTP))
+	m.HandleFunc("DELETE /v1/agente/lecciones", rutaDelAgente(leccionesHTTP))
 	m.HandleFunc("GET /v1/agente/explora", rutaDelAgente(exploraAgenteHTTP))
 	m.HandleFunc("POST /v1/agente/carpeta", rutaDelAgente(carpetaAgenteHTTP))
 	m.HandleFunc("GET /v1/agente/sesiones", rutaDelAgente(sesionesAgenteHTTP))

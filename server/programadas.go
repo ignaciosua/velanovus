@@ -19,14 +19,18 @@ import (
 
 // Tareas programadas: "cada mañana a las 7 resume las noticias". A esa hora el pedido corre como un mensaje normal del chat
 // (con sus expertos, como el de internet) en una conversación nueva, y avisa con una notificación del sistema.
-// ponytail: solo diario a una hora; "cada lunes" o "cada hora" cuando alguien lo pida.
+// También "cada lunes a las 8", "de lunes a viernes a las 7" y "cada 2 horas"; y, desde el agente en carpetas, un encargo
+// en esa carpeta (solo si está en modo auto: nadie estará ahí para contestar).
 
 type programada struct {
 	ID           string `json:"id"`
 	Pedido       string `json:"pedido"`
-	Hora         string `json:"hora"`             // "07:00", hora de esta computadora
-	Idioma       string `json:"idioma,omitempty"` // el de la página al programarla
-	Ultima       string `json:"ultima,omitempty"` // el día (2006-01-02) en que ya corrió
+	Hora         string `json:"hora"`              // "07:00", hora de esta computadora
+	Dias         string `json:"dias,omitempty"`    // días de la semana ("1" = lunes, "15" = lunes y viernes; 0 = domingo); vacío: todos
+	Horas        int    `json:"horas,omitempty"`   // cada tantas horas, a partir de Hora; 0: una vez al día
+	Carpeta      string `json:"carpeta,omitempty"` // un encargo del agente en esa carpeta
+	Idioma       string `json:"idioma,omitempty"`  // el de la página al programarla
+	Ultima       string `json:"ultima,omitempty"`  // el día (2006-01-02) en que ya corrió; con Horas, también la hora (2006-01-02 15)
 	Conversacion string `json:"conversacion,omitempty"`
 }
 
@@ -51,18 +55,33 @@ func guardaProgramadas(cli string, ps []programada) error {
 }
 
 var (
-	reCada = regexp.MustCompile(`(?i)^\s*(?:cada|todos los|todas las|every)\s+(d[ií]as?|ma[ñn]anas?|tardes?|noches?|day|morning|afternoon|evening|night)\b[\s,:]*`)
-	reHora = regexp.MustCompile(`(?i)(?:^|\s)(?:a las|a la|at)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.\s?m\.|p\.\s?m\.|de la ma[ñn]ana|de la tarde|de la noche|hrs?|horas)?(?:\s|[,.:]|$)`)
+	reCada     = regexp.MustCompile(`(?i)^\s*(?:cada|todos los|todas las|every)\s+(d[ií]as?|ma[ñn]anas?|tardes?|noches?|day|morning|afternoon|evening|night)\b[\s,:]*`)
+	reCadaDia  = regexp.MustCompile(`(?i)^\s*(?:cada|todos los|todas las|every|on)\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|fin(?:es)? de semana|weekend)\b[\s,:]*`)
+	reHabiles  = regexp.MustCompile(`(?i)^\s*(?:cada d[ií]a h[aá]bil|(?:todos )?(?:los )?d[ií]as h[aá]biles|entre semana|de lunes a viernes|every weekday|(?:on )?weekdays|(?:from )?monday (?:to|through) friday)\b[\s,:]*`)
+	reCadaHora = regexp.MustCompile(`(?i)^\s*(?:cada|every)\s+(?:(\d{1,2})\s+)?(?:horas?|hours?)\b[\s,:]*`)
+	diaSemana  = map[string]string{"dom": "0", "sun": "0", "lun": "1", "mon": "1", "mar": "2", "tue": "2", "mie": "3", "mié": "3", "wed": "3", "jue": "4", "thu": "4", "vie": "5", "fri": "5", "sab": "6", "sáb": "6", "sat": "6", "fin": "06", "wee": "06"}
+	reHora     = regexp.MustCompile(`(?i)(?:^|\s)(?:a las|a la|at)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.\s?m\.|p\.\s?m\.|de la ma[ñn]ana|de la tarde|de la noche|hrs?|horas)?(?:\s|[,.:]|$)`)
 )
 
-// entiendeProgramada: el pedido y la hora de "cada mañana a las 7 resume las noticias"; ok=false si no es una
-func entiendeProgramada(t string) (pedido, hora string, ok bool) {
-	m := reCada.FindStringSubmatchIndex(t)
-	if m == nil {
-		return "", "", false
+// entiendeProgramada: qué y cuándo, de "cada mañana a las 7 resume las noticias"; ok=false si no es una
+func entiendeProgramada(t string) (p programada, ok bool) {
+	if m := reCadaHora.FindStringSubmatchIndex(t); m != nil {
+		p.Hora, p.Horas, p.Pedido = "00:00", 1, strings.Trim(strings.Join(strings.Fields(t[m[1]:]), " "), " ,.:;")
+		if m[2] >= 0 {
+			p.Horas, _ = strconv.Atoi(t[m[2]:m[3]])
+		}
+		return p, p.Horas >= 1 && p.Horas <= 23 && len(p.Pedido) >= 3
 	}
-	cuando := strings.ToLower(t[m[2]:m[3]])
-	resto := t[m[1]:]
+	cuando, resto := "", ""
+	if m := reCadaDia.FindStringSubmatchIndex(t); m != nil {
+		p.Dias, resto = diaSemana[string([]rune(strings.ToLower(t[m[2]:m[3]]))[:3])], t[m[1]:]
+	} else if m := reHabiles.FindStringIndex(t); m != nil {
+		p.Dias, resto = "12345", t[m[1]:]
+	} else if m := reCada.FindStringSubmatchIndex(t); m != nil {
+		cuando, resto = strings.ToLower(t[m[2]:m[3]]), t[m[1]:]
+	} else {
+		return p, false
+	}
 	h, min := 8, 0
 	tarde := false
 	switch {
@@ -88,11 +107,20 @@ func entiendeProgramada(t string) (pedido, hora string, ok bool) {
 		}
 		resto = resto[:x[0]] + " " + resto[x[1]:]
 	}
-	pedido = strings.Trim(strings.Join(strings.Fields(resto), " "), " ,.:;")
-	if h > 23 || min > 59 || len(pedido) < 3 {
-		return "", "", false
+	p.Pedido = strings.Trim(strings.Join(strings.Fields(resto), " "), " ,.:;")
+	p.Hora = fmt.Sprintf("%02d:%02d", h, min)
+	return p, h <= 23 && min <= 59 && len(p.Pedido) >= 3
+}
+
+// vez: la marca de la vez que toca a esa hora ("" si ahora no toca). Una vez que ya corrió no se repite.
+func (p programada) vez(ahora time.Time) string {
+	if p.Dias != "" && !strings.Contains(p.Dias, strconv.Itoa(int(ahora.Weekday()))) || ahora.Format("15:04") < p.Hora {
+		return ""
 	}
-	return pedido, fmt.Sprintf("%02d:%02d", h, min), true
+	if p.Horas > 0 {
+		return ahora.Format("2006-01-02 ") + fmt.Sprintf("%02d", ahora.Hour()/p.Horas*p.Horas)
+	}
+	return ahora.Format("2006-01-02")
 }
 
 // GET /v1/programadas; POST {"texto","idioma"} la crea (422 si el texto no es una tarea programada); DELETE /v1/programadas/{id}
@@ -103,12 +131,12 @@ func programadasHTTP(w http.ResponseWriter, r *http.Request) {
 	ps := cargaProgramadas(cli)
 	switch r.Method {
 	case "POST":
-		var q struct{ Texto, Idioma string }
+		var q struct{ Texto, Idioma, Carpeta string }
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&q) != nil {
 			jsonResp(w, 400, map[string]string{"error": "JSON invalido"})
 			return
 		}
-		pedido, hora, ok := entiendeProgramada(q.Texto)
+		p, ok := entiendeProgramada(q.Texto)
 		if !ok {
 			jsonResp(w, 422, map[string]string{"error": "no es una tarea programada"})
 			return
@@ -117,10 +145,17 @@ func programadasHTTP(w http.ResponseWriter, r *http.Request) {
 			jsonResp(w, 409, map[string]string{"error": fmt.Sprintf("ya hay %d tareas programadas: borra alguna", maxProgramadas)})
 			return
 		}
-		p := programada{ID: nuevoID(), Pedido: corta(pedido, 500), Hora: hora, Idioma: q.Idioma}
-		if ahora := time.Now(); ahora.Format("15:04") >= hora { // ya pasó la hora de hoy: la primera vez es mañana
-			p.Ultima = ahora.Format("2006-01-02")
+		if q.Carpeta != "" { // un encargo sin nadie enfrente: solo donde ya puede trabajar solo
+			if e, err := espacioDe(q.Carpeta); err != nil {
+				jsonResp(w, 400, map[string]string{"error": err.Error()})
+				return
+			} else if e.Modo != ModoAuto {
+				jsonResp(w, 409, map[string]string{"error": "para programar un encargo, cambia esta carpeta a modo autónomo: a esa hora no habrá nadie para contestar preguntas"})
+				return
+			}
 		}
+		p.ID, p.Pedido, p.Idioma, p.Carpeta = nuevoID(), corta(p.Pedido, 500), q.Idioma, q.Carpeta
+		p.Ultima = p.vez(time.Now()) // lo que ya tocaba hoy no corre al crearla: la primera vez es la próxima
 		ps = append(ps, p)
 		if err := guardaProgramadas(cli, ps); err != nil {
 			jsonResp(w, 500, map[string]string{"error": err.Error()})
@@ -160,7 +195,6 @@ func programadas() {
 }
 
 func revisaProgramadas(ahora time.Time) {
-	hoy, hm := ahora.Format("2006-01-02"), ahora.Format("15:04")
 	es, _ := os.ReadDir(*dirAPI)
 	for _, e := range es {
 		cli := e.Name()
@@ -171,8 +205,8 @@ func revisaProgramadas(ahora time.Time) {
 		ps := cargaProgramadas(cli)
 		var tocan []int
 		for i := range ps {
-			if ps[i].Ultima != hoy && hm >= ps[i].Hora {
-				ps[i].Ultima = hoy // antes de correr: si se cae a la mitad, no se repite en un ciclo
+			if v := ps[i].vez(ahora); v != "" && ps[i].Ultima != v {
+				ps[i].Ultima = v // antes de correr: si se cae a la mitad, no se repite en un ciclo
 				tocan = append(tocan, i)
 			}
 		}
@@ -181,6 +215,15 @@ func revisaProgramadas(ahora time.Time) {
 		}
 		muProg.Unlock()
 		for _, i := range tocan {
+			if ps[i].Carpeta != "" { // el encargo avisa solo cuando termina
+				e, err := espacioDe(ps[i].Carpeta)
+				if err != nil || e.Modo != ModoAuto {
+					avisaSistema("Velanovus: "+corta(ps[i].Pedido, 60), "No pude hacerlo: la carpeta ya no está en modo autónomo.")
+					continue
+				}
+				empiezaEncargo(e, cli, idPaso(), []*mensaje{{Role: "user", Content: ps[i].Pedido}}, 0)
+				continue
+			}
 			id, res := correProgramada(cli, ps[i])
 			muProg.Lock()
 			act := cargaProgramadas(cli)

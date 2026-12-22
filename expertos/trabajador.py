@@ -525,7 +525,9 @@ _hb, _hb_mu = [], threading.Lock()
 def habilidades_listas():   # el modelo de vectores se elige una vez (qwen3_emb, e5 o ninguno)
     import habilidades as HB
     with _hb_mu:
-        if not _hb: HB.modelo = HB.carga_modelo(); _hb.append(1)
+        if not _hb:
+            HB.modelo = HB.carga_modelo(); _hb.append(1)
+            HB.traduce = lambda t: llm.pide("Translate the user's request into English, in one or two sentences. Keep names, tools and file types. Do not answer it: output only the translation.", t, max_tokens=160, aux=True)[0]
     return HB
 def afinador():   # cada 10 min: si el trabajador está libre y hay de dónde aprender, afina las carpetas grandes (habilidades.toca_afinar)
     def escribe(ts):
@@ -648,6 +650,10 @@ class H(BaseHTTPRequestHandler):
             x["plan"] = lugar_del_mensaje(x["plan"], x.get("mensaje"))
             if x["chat"] and es_charla(x["plan"], adj) or q.get("de_chat") and sin_expertos(x["plan"], adj):   # conversacion: no toca la cola de la GPU
                 return self._json(dict(id=x["id"], charla=True, plan=x["plan"], espera_s=0.0, proceso_s=round(time.time() - x["llega"], 3)))
+        if q.get("sin_red"):   # el agente en carpetas: internet solo con permiso
+            if x["experto"] in orquesta.CON_RED or orquesta.usa_red(x.get("plan")): return self._json({"error": "esto necesita internet: vuelve a pedirlo con red=true (se le pregunta al usuario)"}, 409)
+            orquesta.SIN_RED.add(x["texto"])
+        else: orquesta.SIN_RED.discard(x["texto"])
         if self.path == "/plan": return self._json(dict(id=x["id"], plan=x.get("plan"), charla=False))
         cola.put(x); x["listo"].wait()
         if x.get("charla"): return self._json(dict(id=x["id"], charla=True, plan=x.get("plan"), espera_s=x["espera_s"], proceso_s=x["proceso_s"]))

@@ -1,7 +1,7 @@
 """velanovus agente: el agente en carpetas desde la terminal. Habla con el servidor local
 igual que la página agente.html: mismos modos, mismas preguntas antes de cambiar, mismo deshacer.
 Solo biblioteca estándar."""
-import argparse, http.cookiejar, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse, http.client, http.cookiejar, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 ES = not os.environ.get("LANG", "").lower().startswith("en")
 GIT = "winget install Git.Git" if os.name == "nt" else "sudo apt install git"
@@ -45,15 +45,15 @@ class Cliente:
                 x.write(nuevo)
             self.token = nuevo
 
-    def pide(self, ruta, dato=None, timeout=30):
-        r = urllib.request.Request(self.url + ruta, method="POST" if dato is not None else "GET",
+    def pide(self, ruta, dato=None, timeout=30, metodo=None):
+        r = urllib.request.Request(self.url + ruta, method=metodo or ("POST" if dato is not None else "GET"),
                                    data=None if dato is None else json.dumps(dato).encode(),
                                    headers={"Content-Type": "application/json", **({"X-Cliente": self.token} if self.token else {})})
         return self.op.open(r, timeout=timeout)
 
-    def json(self, ruta, dato=None):
+    def json(self, ruta, dato=None, metodo=None):
         try:
-            with self.pide(ruta, dato) as r:
+            with self.pide(ruta, dato, metodo=metodo) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             raise SystemExit(t("error: ", "error: ") + error_de(e))
@@ -84,12 +84,12 @@ def eventos(resp):
 
 ICONO = {"listar": "📂", "leer": "📄", "buscar": "🔎", "escribir": "✏️", "editar": "✏️",
          "mover": "↪️", "borrar": "🗑️", "ejecutar": "▶️",
-         "recordar": "🧠", "habilidad": "📘"}
+         "recordar": "🧠", "habilidad": "📘", "plan": "🗒️", "experto": "🧩"}
 
 
 def resumen(p):
     a = p.get("args") or {}
-    obj = a.get("ruta") or a.get("comando") or a.get("patron") or a.get("nota") or a.get("nombre") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
+    obj = a.get("ruta") or a.get("comando") or a.get("patron") or a.get("nota") or a.get("nombre") or a.get("pedido") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
     return f"{ICONO.get(p['herramienta'], '•')} {p['herramienta']} {obj}".rstrip()
 
 
@@ -101,7 +101,8 @@ def muestra_diff(d):
 def pregunta(p, leer=input):
     opciones = t("[a]plicar  [r]echazar", "[a]pply  [r]eject")
     if p["herramienta"] == "ejecutar":
-        opciones += t("  [s]iempre este comando aquí", "  [s] always allow this command here")
+        opciones += t("  [s]iempre las descargas de repositorios conocidos", "  [s] always allow downloads from known package repositories") if (p.get("args") or {}).get("red") \
+            else t("  [s]iempre este comando aquí", "  [s] always allow this command here")
     while True:
         r = leer(f"{opciones} › ").strip().lower()[:1]
         if r in ("a", "r") or (r == "s" and p["herramienta"] == "ejecutar"):
@@ -115,26 +116,55 @@ def turno(cli, carpeta, modo, mensajes, puntos, leer=input, estado=None):
     except urllib.error.HTTPError as e:
         print(color("31", "error: " + error_de(e)))
         return mensajes
-    final = mensajes
+    final, sesion = mensajes, resp.headers.get("X-Sesion", "")
+    if estado is not None and sesion:
+        estado["sesion"] = sesion
+    try:
+        return sigue(cli, resp, final, puntos, leer, estado)
+    except (KeyboardInterrupt, EOFError):   # el trabajo vive en el servidor: hay que decirle que pare
+        cli.json("/v1/agente/detener", {"sesion": sesion})
+        raise
+
+
+def sigue(cli, resp, final, puntos, leer, estado):
     with resp:
         for nombre, d in eventos(resp):
             if nombre == "paso":
                 est = d["estado"]
                 if est == "pregunta":
                     print(color("33", "? " + resumen(d)))
+                    if d.get("aviso"):
+                        print(color("31", "  " + d["aviso"]))
                     muestra_diff(d.get("diff"))
                     cli.json("/v1/agente/responde", pregunta(d, leer))
                 elif est == "hecho":
                     print(color("2", "  " + resumen(d)))
+                    if d["herramienta"] == "plan":
+                        print(color("2", d.get("resultado", "")))
                     if d.get("punto") and d["herramienta"] not in ("listar", "leer", "buscar"):
                         puntos.append(d["punto"])
                 elif est == "error":
                     print(color("31", f"  {resumen(d)}: {d.get('resultado', '')}"))
+                elif est == "pendiente":
+                    print(color("33", f"  {resumen(d)}: " + t("te lo pregunto al final", "will ask at the end")))
                 else:
                     print(color("31", f"  {resumen(d)}: " + {"negado": t("no permitido", "not allowed"),
                                                              "rechazado": t("rechazado", "rejected")}.get(est, est)))
             elif nombre == "contexto":
                 print(color("2", t("📄 Uso las instrucciones de AGENTS.md de esta carpeta.", "📄 Using the instructions in this folder's AGENTS.md.")))
+            elif nombre == "revision":
+                if d["ok"]:
+                    print(color("32", "✅ " + t("comprobado", "checked") + (f" · {d['prueba']}" if d.get("prueba") else "")))
+                elif d.get("sigue"):
+                    print(color("2", "🔍 " + t("Lo revisé y le falta algo; sigo: ", "I checked it and something is missing; continuing: ") + d["falta"]))
+                else:
+                    print(color("33", "⚠️ " + t("terminado, sin poder comprobarlo del todo", "finished, but not fully checked") + (f": {d['falta']}" if d.get("falta") else "")))
+            elif nombre == "guia":
+                print(color("2", "🧭 " + t("Sigo una guía: ", "Following a guide: ") + d["nombre"]))
+            elif nombre == "atoron":
+                print(color("2", "🔀 " + t("Cambio de estrategia.", "Changing strategy.")))
+            elif nombre == "alto":
+                print(color("33", "⏸️ " + t("Me detuve antes de terminar.", "I stopped before finishing.")))
             elif nombre == "compactado":
                 print(color("2", "🗜️ " + t(d["texto"], "I summarized the earlier part of this conversation so the model's memory does not fill up.")))
             elif nombre == "texto":
@@ -144,14 +174,14 @@ def turno(cli, carpeta, modo, mensajes, puntos, leer=input, estado=None):
             elif nombre == "fin":
                 final = d.get("mensajes") or mensajes
                 if estado is not None:
-                    estado["sesion"] = d.get("sesion", "")
+                    estado["sesion"], estado["punto"] = d.get("sesion", ""), d.get("punto") or estado.get("punto", "")
     return final
 
 
-AYUDA = t("/modo MODO  cambia el modo (planear, preguntar, editar, auto)\n/deshacer   deshace el último cambio\n"
-          "/nueva      empieza otra conversación (velanovus -c retoma la última)\n/memoria    lo que Velanovus recuerda de ti (/memoria on|off)\n/salir      termina (también Ctrl+D)",
-          "/modo MODE  change the mode (planear, preguntar, editar, auto)\n/deshacer   undo the last change\n"
-          "/nueva      start a new conversation (velanovus -c resumes the last one)\n/memoria    what Velanovus remembers about you (/memoria on|off)\n/salir      quit (also Ctrl+D)")
+AYUDA = t("/modo MODO  cambia el modo (planear, preguntar, editar, auto)\n/deshacer   deshace el último cambio; /deshacer todo, lo del último pedido\n"
+          "/nueva      empieza otra conversación (velanovus -c retoma la última)\n/memoria    lo que Velanovus recuerda de ti (/memoria on|off)\n/lecciones  lo que aprendió en esta carpeta (/lecciones borrar)\n/salir      termina (también Ctrl+D)",
+          "/modo MODE  change the mode (planear, preguntar, editar, auto)\n/deshacer   undo the last change; /deshacer todo undoes the whole last request\n"
+          "/nueva      start a new conversation (velanovus -c resumes the last one)\n/memoria    what Velanovus remembers about you (/memoria on|off)\n/lecciones  what it learned in this folder (/lecciones clear)\n/salir      quit (also Ctrl+D)")
 
 
 def main(argv=None, leer=input):
@@ -180,11 +210,17 @@ def main(argv=None, leer=input):
                            "Connected to Velanovus Web: the folder agent only works in private mode, because your files are not sent to velanovus.com. To go back to private: velanovus setup"))
     k = next((c for c in info.get("carpetas") or [] if os.path.realpath(c["ruta"]) == real), None)
     if not k:
-        r = leer(t(f"{real} todavía no está permitida para el agente. ¿La agrego en modo preguntar? [s/N] ",
-                   f"{real} is not allowed for the agent yet. Add it in ask mode? [y/N] "))
-        if r.strip().lower()[:1] not in ("s", "y"):
+        print(t(f"{real} todavía no está permitida para el agente. ¿Cuánto decide solo aquí?\n"
+                "  1  Autónomo (recomendado): trabaja hasta terminar y lo comprueba; pregunta lo que no se pueda deshacer o salga a internet\n"
+                "  2  Me consulta los cambios\n  3  Solo propone",
+                f"{real} is not allowed for the agent yet. How much does it decide on its own here?\n"
+                "  1  Autonomous (recommended): works until done and checks; asks about what cannot be undone or goes to the internet\n"
+                "  2  Asks me about changes\n  3  Only proposes"))
+        r = leer(t("1, 2, 3, o Enter para salir › ", "1, 2, 3, or Enter to quit › ")).strip()
+        nuevo = {"1": "auto", "2": "preguntar", "3": "planear"}.get(r)
+        if not nuevo:
             return 1
-        cs = cli.json("/v1/agente/carpeta", {"ruta": real})["carpetas"]
+        cs = cli.json("/v1/agente/carpeta", {"ruta": real, "modo": nuevo})["carpetas"]
         k = next(c for c in cs if os.path.realpath(c["ruta"]) == real)
     if not info.get("git"):
         print(t(f"aviso: falta git, así que el agente no puede hacer cambios ({GIT})",
@@ -219,7 +255,7 @@ def main(argv=None, leer=input):
         if linea in ("/ayuda", "/help"):
             print(AYUDA)
         elif linea == "/nueva":
-            mensajes, puntos, estado["sesion"] = [], [], ""
+            mensajes, puntos, estado = [], [], {"sesion": ""}
             print(t("conversación nueva", "new conversation"))
         elif linea.split()[0] == "/memoria":
             arg = linea[8:].strip()
@@ -234,6 +270,19 @@ def main(argv=None, leer=input):
                 print(t("modo ", "mode ") + modo)
             else:
                 print(" | ".join(MODOS))
+        elif linea == "/lecciones" or linea.startswith("/lecciones "):
+            q = "/v1/agente/lecciones?carpeta=" + urllib.parse.quote(k["ruta"])
+            if linea.split()[1:] in (["borrar"], ["clear"]):
+                cli.json(q, metodo="DELETE")
+            for l in cli.json(q)["lecciones"]:
+                print(f"- {l['cuando']}: {l['haz']}")
+        elif linea in ("/deshacer todo", "/deshacer all"):
+            if not estado.get("punto"):
+                print(t("no hay cambios que deshacer", "nothing to undo"))
+                continue
+            cli.json("/v1/agente/deshacer", {"carpeta": k["ruta"], "punto": estado.pop("punto")})
+            puntos.clear()
+            print(t("deshecho", "undone"))
         elif linea == "/deshacer":
             if not puntos:
                 print(t("no hay cambios que deshacer", "nothing to undo"))
@@ -247,6 +296,13 @@ def main(argv=None, leer=input):
                 mensajes = turno(cli, k["ruta"], modo, mensajes + [{"role": "user", "content": linea}], puntos, leer, estado)
             except KeyboardInterrupt:
                 print(color("2", t("\n(detenido)", "\n(stopped)")))
+            except EOFError:   # se acabó la entrada con una pregunta abierta: nadie la aprobó
+                print(color("2", t("\n(detenido)", "\n(stopped)")))
+                return 0
+            except (OSError, http.client.HTTPException):
+                print(color("31", t("se perdió la conexión con Velanovus; revisa «velanovus status» y continúa con «velanovus -c»",
+                                    "lost the connection to Velanovus; check “velanovus status” and resume with “velanovus -c”")))
+                return 1
 
 
 if __name__ == "__main__":

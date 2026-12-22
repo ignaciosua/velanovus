@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"os"
@@ -184,7 +185,7 @@ func borraMisDatos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !publico(r) { // el agente es solo de esta computadora: desde fuera no se tocan sus pedidos
-		if err := olvidaHabilidades(); err != nil {
+		if err := errors.Join(olvidaHabilidades(), olvidaAgente()); err != nil {
 			jsonResp(w, 500, map[string]string{"error": "no se pudo borrar todo; intenta de nuevo"})
 			return
 		}

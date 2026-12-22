@@ -17,7 +17,7 @@ import (
 // Habilidades: el estándar SKILL.md (agentskills.io) que usan otros agentes. Cada una es una carpeta con SKILL.md, que empieza con
 // "---\nname: …\ndescription: …\n---". En el prompt van solo nombre y descripción; el texto entero se carga cuando el modelo la pide.
 // Las de ~/.config/velanovus/skills sirven en todas las carpetas; las de <carpeta>/.agents/skills, solo ahí (y ganan si se llaman igual).
-// Velanovus nunca las crea solo.
+// Velanovus nunca las crea solo; trae unas pocas (agente_incluidas.go), que pierden ante una tuya con el mismo nombre.
 // Skill Caster (docs/skill-caster.md): con más de maxHabilidades no caben en el prompt; el trabajador elige las que vienen al caso (expertos/habilidades.py), aprende de
 // las que se usan y el modelo puede buscar otras. Sin trabajador, las primeras por nombre.
 
@@ -25,6 +25,7 @@ type habilidad struct {
 	Nombre, Desc string
 	leer         func() (string, error)
 	donde        string // para el modelo: dónde están sus otros archivos
+	incluida     bool   // viene en Velanovus (agente_incluidas.go)
 	ruta, raiz   string // las elegidas por el trabajador: su SKILL.md y su carpeta de habilidades
 }
 
@@ -72,6 +73,9 @@ func habilidades(e *Espacio) []habilidad {
 		}
 		h.Nombre, h.Desc = n, corta(d, 300)
 		hs[n] = h
+	}
+	for _, h := range e.lasIncluidas() {
+		hs[h.Nombre] = h
 	}
 	if dir := misHabilidades(); dir != "" { // las tuyas: tu carpeta de configuración, fuera de la jaula
 		es, _ := os.ReadDir(dir)
@@ -171,6 +175,11 @@ func (e *Espacio) ponHabilidades(pedido string) {
 	}
 	if n > maxHabilidades && *trabajador != sinExpertos {
 		if hs, total, err := e.pideHabilidades(pedido, habsPorPedido); err == nil {
+			for _, h := range e.lasIncluidas() { // son pocas: van siempre, salvo que haya una tuya igual
+				if !tieneHab(hs, h.Nombre) {
+					hs = append(hs, h)
+				}
+			}
 			e.habs = hs
 			if total > maxHabilidades {
 				e.habTotal = total
@@ -181,7 +190,7 @@ func (e *Espacio) ponHabilidades(pedido string) {
 	e.habs = habilidades(e)
 }
 
-var habHTTP = &http.Client{Timeout: 30 * time.Second} // la primera vez carga el modelo de vectores
+var habHTTP = &http.Client{Timeout: 10 * time.Minute} // la primera vez carga el modelo de vectores, y el de chat razona
 
 func postHab(ruta string, q, r any) error {
 	b, _ := json.Marshal(q)
@@ -297,7 +306,7 @@ func deshizoHabilidad(carpeta string) {
 
 func ultimoPedido(hist []*mensaje) string {
 	for i := len(hist) - 1; i >= 0; i-- {
-		if hist[i].Role == "user" {
+		if hist[i].Role == "user" && !propio(hist[i]) {
 			return corta(hist[i].Content, 4000)
 		}
 	}

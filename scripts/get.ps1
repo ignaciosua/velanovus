@@ -68,7 +68,7 @@ function Install-Velanovus {
   Set-Content -Encoding ascii "$data\cmd\velanovus.cmd" "@`"%~dp0..\python\python.exe`" -X utf8 `"%~dp0..\app\current\expertos\windows.py`" %*"
   Say (T "Instalado: $app\$Version" "Installed: $app\$Version")
 
-  if (-not $NoModifyPath) {
+  if (-not $NoModifyPath -and -not $Update) {   # an update leaves them as you had them
     $k = Get-Item 'HKCU:\Environment'; $p = [string]$k.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
     if (($p -split ';') -notcontains "$data\cmd") {
       Set-ItemProperty 'HKCU:\Environment' Path (($p.TrimEnd(';') + ";$data\cmd").TrimStart(';')) -Type ExpandString

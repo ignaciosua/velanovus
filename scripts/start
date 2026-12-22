@@ -72,3 +72,6 @@ while :; do
 done
 echo
 echo "Velanovus is running: $url"
+if [[ $(vcurl "$url/v1/salud" 2>/dev/null || true) == *'"tarjeta_llena":true'* ]]; then
+  echo "The graphics card does not have enough free memory for the model: answers will be slow. Close other programs that use it and run: velanovus stop, then velanovus start."
+fi

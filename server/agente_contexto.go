@@ -61,7 +61,7 @@ func compactaAgente(ctx context.Context, ms []*mensaje, resume func(string) (str
 	// lo anterior al último pedido de la persona se resume (no se parte una llamada de su resultado)
 	ult := -1
 	for i := len(ms) - 1; i > 0; i-- {
-		if ms[i].Role == "user" && !strings.HasPrefix(ms[i].Content, marcaResumen) {
+		if ms[i].Role == "user" && !strings.HasPrefix(ms[i].Content, marcaResumen) && !propio(ms[i]) {
 			ult = i
 			break
 		}

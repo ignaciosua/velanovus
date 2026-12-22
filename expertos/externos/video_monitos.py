@@ -60,8 +60,8 @@ STORY:
 
 def _bonsai(mensajes, max_tokens=6000, repite=1.):
     import llm
-    q = {"messages": mensajes, "temperature": 0, "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}, **({"repeat_penalty": repite} if repite != 1 else {})}
-    return llm._abre("/v1/chat/completions", q, 1800)["choices"][0]["message"]["content"]
+    q = {"messages": mensajes, "temperature": 0, "max_tokens": max_tokens, **({"repeat_penalty": repite} if repite != 1 else {})}
+    return llm.razona(q)
 
 
 def _expertos():   # en el trabajador, por la cola de la GPU; fuera de él, directo

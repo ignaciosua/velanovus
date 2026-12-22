@@ -31,8 +31,8 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		Dirigido                      bool
 		Notas                         bool
 		Tutor                         bool
-		Razonar                       bool
-		MaxTokens                     int `json:"max_tokens"`
+		Razonar                       *bool // sin decirlo, razona
+		MaxTokens                     int   `json:"max_tokens"`
 		Archivos                      []int
 		Dibujo                        string
 		Origen                        string
@@ -51,7 +51,11 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		}
 		q.Conversacion, q.Mensaje, q.Idioma, q.Voz, q.Dirigido = r.FormValue("conversacion"), r.FormValue("mensaje"), r.FormValue("idioma"), r.FormValue("voz") == "1", r.FormValue("dirigido") == "1"
 		q.Ciudad = r.FormValue("ciudad")
-		q.Zona, q.Razonar, q.Origen, q.Tutor = r.FormValue("zona"), r.FormValue("razonar") == "1", r.FormValue("origen"), r.FormValue("tutor") == "1"
+		q.Zona, q.Origen, q.Tutor = r.FormValue("zona"), r.FormValue("origen"), r.FormValue("tutor") == "1"
+		if v := r.FormValue("razonar"); v != "" {
+			si := v == "1"
+			q.Razonar = &si
+		}
 		q.Notas = r.FormValue("notas") == "1"
 		fmt.Sscan(r.FormValue("max_tokens"), &q.MaxTokens)
 		for _, x := range strings.Split(r.FormValue("archivos"), ",") {
@@ -76,6 +80,10 @@ func chat(w http.ResponseWriter, r *http.Request) {
 	if len(q.Mensaje) > MensajeMax {
 		jsonResp(w, 413, map[string]string{"error": fmt.Sprintf("mensaje de mas de %d caracteres: adjuntalo como documento", MensajeMax)})
 		return
+	}
+	piensa := chatPiensa
+	if q.Razonar != nil {
+		piensa = *q.Razonar
 	}
 	porDefecto := q.MaxTokens <= 0
 	if q.MaxTokens <= 0 { // por defecto 1024; una pagina, simulacion o juego necesita mas (con 1024 los juegos salian cortados a la mitad y no corrian)
@@ -141,7 +149,7 @@ func chat(w http.ResponseWriter, r *http.Request) {
 			s.evento("error", map[string]string{"error": "Conectado a Velanovus Web: los archivos no se mandan a velanovus.com. Escribe el mensaje sin adjuntos."})
 			return
 		}
-		chatWeb(ctx, s, c, q.Mensaje, q.Razonar, q.MaxTokens)
+		chatWeb(ctx, s, c, q.Mensaje, piensa, q.MaxTokens)
 		return
 	}
 	t0 := time.Now()
@@ -348,9 +356,11 @@ func chat(w http.ResponseWriter, r *http.Request) {
 	polemica := false
 	notaW := ""
 	autoExacta := false
-	if !q.Razonar && !q.Tutor && !q.Voz && !edita && !tres && *razonaExactas && (leido != "" || len(q.Archivos)+len(subidas) == 0 && esExacta(q.Mensaje)) {
-		q.Razonar, autoExacta = true, true
-		s.evento("razona", map[string]bool{"auto": true})
+	if piensa && !q.Tutor && !q.Voz && !edita && !tres && *razonaExactas && (leido != "" || len(q.Archivos)+len(subidas) == 0 && esExacta(q.Mensaje)) {
+		autoExacta = true // la resuelve él, sin expertos
+	}
+	if piensa {
+		s.evento("razona", map[string]bool{"auto": q.Razonar == nil})
 	}
 	if !edita && !tres {
 		if preguntaEstaPagina(q.Mensaje) {
@@ -425,7 +435,7 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		ctxF, cortaFlujo := context.WithCancel(ctx)
 		ciclo := false
 		go func() {
-			ll, errFlujo = flujo(ctxF, c.todos(), q.MaxTokens, herr && !(otraVez && chatBonsai) && !autoExacta && leido == "", lista, toks, tempAuto(autoExacta, q.Razonar, edita && (reFalla.MatchString(q.Mensaje) || *piensaDibujo && strings.Contains(lista, marcaDibujo))))
+			ll, errFlujo = flujo(ctxF, c.todos(), q.MaxTokens, herr && !(otraVez && chatBonsai) && !autoExacta && leido == "", lista, toks, piensa)
 			close(finFlujo)
 		}()
 		s.evento("barra", c.barra())
@@ -542,7 +552,7 @@ func chat(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if ll == nil && errFlujo == nil && ctx.Err() == nil && strings.TrimSpace(txt.String()) == "" && !vacioReint {
-			vacioReint = true
+			vacioReint, piensa = true, false // si se le acabó el espacio pensando, contesta directo
 			otraVez = true
 			txt.Reset()
 			n = 0

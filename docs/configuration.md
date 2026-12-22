@@ -17,9 +17,9 @@ The file is data only; it is never executed as a script.
 | `manage_model_server` | `VELANOVUS_MANAGE_MODEL_SERVER` / `-manage-model-server` | bool | `true` | `true`: Velanovus starts and stops `llama-server` itself. `false`: use a server already running at `model_url` |
 | `model_path` | `VELANOVUS_MODEL_PATH` / `-model-path` | string | `""` | Absolute path to a `.gguf`; required when `manage_model_server` is `true` |
 | `llama_server` | `VELANOVUS_LLAMA_SERVER` / `-llama-server` | string | `""` | Absolute path to the `llama-server` executable; required when managed |
-| `context` | `VELANOVUS_CONTEXT` / `-context` | int | `12288` | 8192 – 1048576 tokens per conversation. Long conversations are compacted: the oldest part becomes a summary |
+| `context` | `VELANOVUS_CONTEXT` / `-context` | int | `0` | Tokens per conversation. `0` (or `12288`, the old default) chooses from the free memory of the graphics card, or of the computer without one: 12288 to 65536. Or set 8192 – 1048576; Bonsai supports 262144. Each token takes 64 KiB with the 27B and 32 KiB with the smaller ones, for each answer in `parallel` (at least two). Long conversations are compacted: the oldest part becomes a summary |
 | `threads` | `VELANOVUS_THREADS` / `-threads` | int | `0` | 0 lets `llama-server` choose; otherwise 1 – 1024 |
-| `parallel` | `VELANOVUS_PARALLEL` / `-parallel` | int | `2` | 1 – 64 simultaneous answers. `llama-server` gets `context` × `parallel` tokens; the experts also use one |
+| `parallel` | `VELANOVUS_PARALLEL` / `-parallel` | int | `2` | 1 – 64 simultaneous answers. `llama-server` gets `context` × `parallel` tokens (at least `context` × 2), shared: an answer may use the free part to reason |
 | `startup_timeout_sec` | `VELANOVUS_STARTUP_TIMEOUT_SEC` / `-startup-timeout-sec` | int | `120` | ≥ 10. How long `./scripts/start` waits for the model to load |
 | `data_dir` | `VELANOVUS_DATA_DIR` / `-data-dir` | string | `""` → `$XDG_DATA_HOME/velanovus/data` | Absolute path, outside the source checkout. Created `0700` |
 | `history` | `VELANOVUS_HISTORY` / `-history` | bool | `true` | `false` keeps everything in a folder in memory (`$XDG_RUNTIME_DIR` or `/dev/shm`) that is deleted on exit |
@@ -131,7 +131,7 @@ Velanovus's own local-only settings and no-telemetry rules are unchanged.
 
 ## Passing extra options to llama-server
 
-Velanovus starts `llama-server` with `--host`, `--port`, `-m`, `-c`, `-np`, `-t`, `--mmproj`, `--jinja` and `--no-webui`.
+Velanovus starts `llama-server` with `--host`, `--port`, `-m`, `-c`, `-np`, `-t`, `--mmproj`, `--jinja`, `--no-webui` and `--cache-ram 1024` (at most 1 GB of RAM for past prompts).
 `llama-server` also reads its other options from `LLAMA_ARG_*` environment variables, and
 it inherits the environment of `./scripts/start`. For example, to keep the model on the
 CPU even when `llama-server` was built with GPU support:

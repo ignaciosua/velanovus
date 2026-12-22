@@ -27,7 +27,7 @@ func TestChatBonsai(t *testing.T) {
 	for _, bonsai := range []bool{false, true} {
 		chatBonsai, chatPiensa = bonsai, bonsai
 		toks := make(chan string, 64)
-		if _, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "hola"}}, 100, true, "", toks); err != nil {
+		if _, err := flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "hola"}}, 100, true, "", toks, bonsai); err != nil {
 			t.Fatal(err)
 		}
 		var b strings.Builder
@@ -57,10 +57,10 @@ func TestChatBonsaiSinPensar(t *testing.T) {
 	*loraIdentidad = 1
 	defer func() { *loraIdentidad = -1 }()
 	toks := make(chan string, 64)
-	flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "hola"}}, 100, true, "", toks)
+	flujo(context.Background(), []*mensaje{{Role: "system", Content: sistema}, {Role: "user", Content: "hola"}}, 100, true, "", toks, false)
 	for range toks {
 	}
-	if q["lora"] != nil || q["chat_template_kwargs"].(map[string]any)["enable_thinking"].(bool) || q["temperature"].(float64) != 0.3 || q["max_tokens"].(float64) != 100 {
+	if q["lora"] != nil || q["chat_template_kwargs"].(map[string]any)["enable_thinking"].(bool) || q["temperature"].(float64) != 0.7 || q["max_tokens"].(float64) != 100 {
 		t.Errorf("sin pensar: %v", q)
 	}
 }

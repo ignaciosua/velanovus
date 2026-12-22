@@ -40,7 +40,8 @@ func startModelServer(cfg Config, key, logPath string) (*modelProcess, error) {
 	}
 	u, _ := url.Parse(cfg.ModelURL)
 	args := []string{"--host", "127.0.0.1", "--port", u.Port(), "-m", cfg.ModelPath, "--jinja", "--no-webui",
-		"-c", strconv.Itoa(cfg.Context * cfg.Parallel), "-np", strconv.Itoa(cfg.Parallel)}
+		"-c", strconv.Itoa(cfg.Context * max(cfg.Parallel, 2)), "-np", strconv.Itoa(cfg.Parallel), "--kv-unified", // shared: see espacioModelo()
+		"--cache-ram", "1024"} // MiB of past prompts kept in RAM; llama-server's own default is 8192, too much for a home computer
 	if cfg.Threads > 0 {
 		args = append(args, "-t", strconv.Itoa(cfg.Threads))
 	}

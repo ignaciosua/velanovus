@@ -17,13 +17,37 @@ func TestEntiendeProgramada(t *testing.T) {
 		{"every morning at 6:15 am summarize the news", "summarize the news", "06:15"},
 		{"cada tarde las noticias de deportes", "las noticias de deportes", "15:00"},
 	} {
-		p, h, ok := entiendeProgramada(c.t)
-		if !ok || p != c.pedido || h != c.hora {
-			t.Errorf("%q -> %q %q %v", c.t, p, h, ok)
+		p, ok := entiendeProgramada(c.t)
+		if !ok || p.Pedido != c.pedido || p.Hora != c.hora || p.Dias != "" || p.Horas != 0 {
+			t.Errorf("%q -> %+v %v", c.t, p, ok)
 		}
 	}
-	for _, x := range []string{"cada vez que llueve qué hago", "resume las noticias", "cada mañana a las 31 noticias", "cada día"} {
-		if _, _, ok := entiendeProgramada(x); ok {
+	for _, c := range []struct {
+		t, pedido, hora, dias string
+		horas                 int
+	}{
+		{"cada lunes a las 8 haz el resumen de la semana", "haz el resumen de la semana", "08:00", "1", 0},
+		{"todos los miércoles a las 5 pm revisa los pendientes", "revisa los pendientes", "17:00", "3", 0},
+		{"de lunes a viernes a las 7:30 dime las noticias", "dime las noticias", "07:30", "12345", 0},
+		{"every Friday at 6 pm summarize the week", "summarize the week", "18:00", "5", 0},
+		{"every weekday at 9 am check the news", "check the news", "09:00", "12345", 0},
+		{"cada sábado dime el clima", "dime el clima", "08:00", "6", 0},
+		{"cada 3 horas revisa el tipo de cambio", "revisa el tipo de cambio", "00:00", "", 3},
+		{"every hour check the folder", "check the folder", "00:00", "", 1},
+	} {
+		if p, ok := entiendeProgramada(c.t); !ok || p.Pedido != c.pedido || p.Hora != c.hora || p.Dias != c.dias || p.Horas != c.horas {
+			t.Errorf("%q -> %+v %v", c.t, p, ok)
+		}
+	}
+	lunes := time.Date(2030, 1, 7, 9, 0, 0, 0, time.Local) // lunes
+	if v := (programada{Hora: "08:00", Dias: "1"}); v.vez(lunes) != "2030-01-07" || v.vez(lunes.AddDate(0, 0, 1)) != "" || v.vez(lunes.Add(-2*time.Hour)) != "" {
+		t.Error("los lunes a las 8")
+	}
+	if v := (programada{Hora: "00:00", Horas: 3}); v.vez(lunes) != "2030-01-07 09" || v.vez(lunes.Add(2*time.Hour)) != "2030-01-07 09" || v.vez(lunes.Add(3*time.Hour)) != "2030-01-07 12" {
+		t.Error("cada 3 horas")
+	}
+	for _, x := range []string{"cada vez que llueve qué hago", "resume las noticias", "cada mañana a las 31 noticias", "cada día", "cada 40 horas di hola", "los lunes me cansan"} {
+		if _, ok := entiendeProgramada(x); ok {
 			t.Errorf("%q no es una tarea programada", x)
 		}
 	}

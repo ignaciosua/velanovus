@@ -24,6 +24,10 @@ func modeloFalso(t *testing.T, respuestas ...string) (*[]string, func()) {
 	vistos := []string{}
 	n := 0
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/models" { // nombreModelo()
+			io.WriteString(w, `{"data":[{"id":"Ternary-Bonsai-2.5-27B-Q2_0.gguf"}]}`)
+			return
+		}
 		b, _ := io.ReadAll(r.Body)
 		mu.Lock()
 		defer mu.Unlock()
@@ -107,7 +111,7 @@ func (s *sseGrabador) Flush()                      {}
 
 func TestAgenteTurnoEditaSolo(t *testing.T) {
 	carpeta := preparaAgente(t, ModoEditar)
-	vistos, fin := modeloFalso(t, llama("escribir", map[string]any{"ruta": "nuevo/hola.txt", "contenido": "hola"}), dice("Creé nuevo/hola.txt."))
+	vistos, fin := modeloFalso(t, llama("escribir", map[string]any{"ruta": "nuevo/hola.txt", "contenido": "hola"}), dice("Creé nuevo/hola.txt."), dice(`{"completo": true}`))
 	defer fin()
 	evs := eventos(t, rutaDelAgente(agenteHTTP), `{"carpeta":"`+carpeta+`","mensajes":[{"role":"user","content":"crea hola"}]}`, nil)
 	if b, _ := os.ReadFile(filepath.Join(carpeta, "nuevo", "hola.txt")); string(b) != "hola" {
@@ -138,7 +142,7 @@ func TestAgenteTurnoEditaSolo(t *testing.T) {
 func TestAgenteTurnoPregunta(t *testing.T) {
 	carpeta := preparaAgente(t, ModoPreguntar)
 	editar := llama("editar", map[string]any{"ruta": "a.txt", "busca": "dos", "reemplaza": "DOS"})
-	_, fin := modeloFalso(t, editar, dice("Listo."), editar, dice("No lo cambié."))
+	_, fin := modeloFalso(t, editar, dice("No lo cambié."), editar, dice("Listo."), dice(`{"completo": true}`))
 	defer fin()
 	cuerpo := `{"carpeta":"` + carpeta + `","mensajes":[{"role":"user","content":"cambia dos"}]}`
 	contesta := func(si bool) func(map[string]any) {
@@ -242,6 +246,21 @@ func TestAgenteCarpetas(t *testing.T) {
 	exploraAgenteHTTP(w, httptest.NewRequest("GET", "/v1/agente/explora?ruta="+url.QueryEscape(p), nil))
 	if b := w.Body.String(); w.Code != 200 || !strings.Contains(b, `"src"`) || strings.Contains(b, "oculta") {
 		t.Fatalf("explora: %d %s", w.Code, b)
+	}
+}
+
+func TestAgenteGuardaElModo(t *testing.T) {
+	carpeta := preparaAgente(t, ModoPreguntar)
+	pide := func(modo string) int {
+		w := httptest.NewRecorder()
+		rutaDelAgente(carpetaAgenteHTTP)(w, peticionAgente("POST", "/v1/agente/carpeta", `{"ruta":"`+carpeta+`","modo":"`+modo+`"}`))
+		return w.Code
+	}
+	if pide("total") != 400 || pide(ModoAuto) != 200 {
+		t.Fatal("solo los modos que existen")
+	}
+	if e, err := espacioDe(carpeta); err != nil || e.Modo != ModoAuto {
+		t.Fatalf("no quedó guardado: %+v %v", e, err)
 	}
 }
 

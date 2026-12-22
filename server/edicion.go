@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -211,8 +210,6 @@ func (c *conversacion) ultimoHTML() string {
 	}
 	return ""
 }
-
-var piensaDibujo = flag.Bool("piensa_dibujo", true, "con el dibujo de la simulacion, la correccion razona (t_dibujo.py)")
 
 const marcaDibujo = "[La simulacion corriendo en el navegador del usuario."
 

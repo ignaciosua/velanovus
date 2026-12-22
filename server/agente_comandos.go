@@ -31,9 +31,16 @@ func (e *Espacio) Decide(h string, a map[string]any) string {
 		return Pregunta
 	}
 	if accion != "comando" {
-		return decide(e.Modo, accion)
+		if h == "experto" && a["red"] == true && decide(e.Modo, accion) == Si {
+			return Pregunta
+		}
+		d := decide(e.Modo, accion)
+		if d == Si && e.sinDeshacer(h, a) != "" { // no se podría deshacer: se pregunta en cualquier modo
+			return Pregunta
+		}
+		return d
 	}
-	c, red := texto(a, "comando"), a["red"] == true
+	c, red, sinCopia := texto(a, "comando"), a["red"] == true, a["sin_copia"] == true
 	for _, n := range e.Nunca {
 		if contiene(c, n) {
 			return No
@@ -42,7 +49,7 @@ func (e *Espacio) Decide(h string, a map[string]any) string {
 	switch d := decide(e.Modo, "comando"); {
 	case d == No:
 		return No
-	case red:
+	case sinCopia, red && !(e.Descargas && d == Si):
 		return Pregunta
 	case d == Si:
 		return Si
@@ -95,7 +102,12 @@ func (e *Espacio) caja(red bool) []string {
 	if red {
 		a = append(a, "--share-net")
 	}
-	return append(a, "--bind", e.Raiz, e.Raiz, "--chdir", e.Raiz,
+	a = append(a, "--bind", e.Raiz, e.Raiz)
+	for _, r := range e.protege {
+		p := filepath.Join(e.Raiz, filepath.FromSlash(r))
+		a = append(a, "--ro-bind-try", p, p)
+	}
+	return append(a, "--chdir", e.Raiz,
 		"--setenv", "PATH", strings.Join(append(ruta, "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin", home+"/.local/bin"), ":"))
 }
 
@@ -106,9 +118,27 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 	if _, err := exec.LookPath("bwrap"); err != nil {
 		return "", errors.New(sinBwrap)
 	}
-	ctx, fin := context.WithTimeout(context.Background(), time.Duration(segComando)*time.Second)
+	base := e.ctx // «Detener» también para el comando
+	if base == nil {
+		base = context.Background()
+	}
+	ctx, fin := context.WithTimeout(base, time.Duration(segComando)*time.Second)
 	defer fin()
-	cmd := exec.CommandContext(ctx, "bwrap", append(e.caja(red), "bash", "-c", "umask 022\n"+c)...)
+	args := append(e.caja(red && !e.soloRepos), "bash", "-c", "umask 022\n"+c)
+	if red && e.soloRepos {
+		yo, err := os.Executable()
+		if err != nil {
+			return "", err
+		}
+		dir, cierra, err := abreIntermediario()
+		if err != nil {
+			return "", err
+		}
+		defer cierra()
+		args = append(e.caja(false), "--ro-bind", yo, "/tmp/velanovus-puente", "--bind", dir, "/tmp/velanovus-red",
+			"/tmp/velanovus-puente", argPuente, "/tmp/velanovus-red/s", "umask 022\n"+c)
+	}
+	cmd := exec.CommandContext(ctx, "bwrap", args...)
 	cmd.Env = []string{"LANG=C.UTF-8", "TERM=dumb"}
 	enGrupo(cmd)
 	var out bytes.Buffer
@@ -117,6 +147,9 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 	s := out.String()
 	if len(s) > maxSalida {
 		s = "… (recortado)\n" + s[len(s)-maxSalida:]
+	}
+	if base.Err() != nil {
+		return "", errors.New("detenido")
 	}
 	if ctx.Err() != nil {
 		return s, fmt.Errorf("tiempo agotado (%d s); lo que alcanzó a imprimir:\n%s", segComando, s)
@@ -131,6 +164,26 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 		return s, errors.New("bubblewrap no pudo crear la caja (en Ubuntu 24.04 lo bloquea AppArmor); ver docs/troubleshooting.md")
 	}
 	return fmt.Sprintf("código de salida %d\n%s", cod, s), nil
+}
+
+// comandos: si hay caja para correrlos.
+func comandos() bool { _, err := exec.LookPath("bwrap"); return err == nil }
+
+func permiteDescargas(path, carpeta string) error {
+	muConfAgente.Lock()
+	defer muConfAgente.Unlock()
+	c, err := cargaAgente(path)
+	if err != nil {
+		return err
+	}
+	for i := range c.Carpetas {
+		if c.Carpetas[i].Ruta == carpeta {
+			c.Carpetas[i].Descargas = true
+			b, _ := json.MarshalIndent(c, "", "  ")
+			return writeFileAtomic(path, append(b, '\n'))
+		}
+	}
+	return fmt.Errorf("%s no es una de las carpetas del agente", carpeta)
 }
 
 // guardaRegla agrega un comando a "siempre" o "nunca" de la carpeta en agente.json (sin repetir).

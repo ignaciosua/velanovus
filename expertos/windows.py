@@ -91,7 +91,9 @@ def start(a=()):
         if p.poll() is not None: print(); return falla("velanovus stopped during startup")
         if time.time() > fin: print(); return falla(f"not ready after {c['startup_timeout_sec']}s")
         print(".", end="", flush=True); time.sleep(1)
-    print(f"\nVelanovus is running: {w.u}"); return 0
+    print(f"\nVelanovus is running: {w.u}")
+    if '"tarjeta_llena":true' in w("/v1/salud")[1]: print("The graphics card does not have enough free memory for the model: answers will be slow. Close other programs that use it and run: velanovus stop, then velanovus start.")
+    return 0
 
 def stop(a=()):
     p = corriendo()
@@ -126,7 +128,7 @@ def smoke(a=()):
         print(f"[ok]   {t}")
     s = w("/v1/salud"); ve(s[0] == 200 and json.loads(s[1]).get("chat"), "health", s[1][:200]); ve(w("/v1/sesion", {})[0] == 200, "session")
     def chat(idioma, m):
-        r = w("/v1/chat", {"mensaje": m, "idioma": idioma}, plazo=600); ev = re.findall(r"^event: (\S+)\ndata: (.*)$", r[1], re.M)
+        r = w("/v1/chat", {"mensaje": m, "idioma": idioma, "razonar": False}, plazo=600); ev = re.findall(r"^event: (\S+)\ndata: (.*)$", r[1], re.M)
         ve(r[0] == 200 and "fin" in dict(ev) and "error" not in dict(ev), f"chat {idioma}", f"HTTP {r[0]} {r[1][-200:]}")
         ids.append(re.search(r"[0-9a-f]{16,}", dict(ev)["conversacion"])[0]); return ev
     assert_ = lambda ev, i: ve(any(k == "token" for k, _ in ev), f"answer {i}")

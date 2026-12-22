@@ -21,7 +21,7 @@
 #                             (default 0.0.0.0:8091; docs/privacy.md); --no-lan turns it off (default)
 #   --data-dir PATH           where conversations are stored
 #   --history | --no-history  keep conversations on disk (default) or only in memory
-#   --context N               tokens each conversation can use (default 12288)
+#   --context N               tokens each conversation can use (default: 0, automatic)
 #   --threads N               CPU threads for llama-server (0 = automatic)
 #   --no-experts              do not install the Python experts (chat only)
 #   --execute-code            let the chat run Python code in a sandbox without network (needs bubblewrap);

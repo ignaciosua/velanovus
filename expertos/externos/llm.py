@@ -9,17 +9,29 @@ def _abre(ruta, cuerpo, plazo):   # sin proxy: es un servicio de este equipo
     return json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=plazo))
 def arranca(siembra=True): pass   # llama-server lo arranca Velanovus, no los expertos
 def plazo_aux(max_tokens): return 5 + max_tokens * 0.025
+_modelo = {}
+def razona(q, plazo=1800):   # Bonsai razona siempre, con los ajustes que recomienda Prism ML (los mismos de server/muestreo.go)
+    if "nombre" not in _modelo:
+        try:
+            r = urllib.request.Request(URL + "/v1/models", headers={"Authorization": f"Bearer {CLAVE}"} if CLAVE else {}); p = urllib.request.Request(URL + "/props", headers=r.headers); ab = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+            _modelo.update(ctx=json.load(ab(p, timeout=10))["default_generation_settings"]["n_ctx"], nombre=os.path.basename(json.load(ab(r, timeout=10))["data"][0]["id"]).lower())
+        except (OSError, KeyError, IndexError, ValueError): pass   # todavía no contesta, o no es llama-server: se pregunta la próxima vez
+    n = _modelo.get("nombre", "bonsai"); sale = lambda c: (_abre("/v1/chat/completions", c, plazo)["choices"][0]["message"].get("content") or "").split("</think>")[-1].strip()
+    if "bonsai" not in n: return sale({**q, "chat_template_kwargs": {"enable_thinking": False}})
+    usa = sum(len(p.get("text", "")) // 3 if p.get("type") == "text" else 1100 for m in q["messages"] for p in (m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]))
+    tope = max(1024, min(16384, _modelo.get("ctx", 24576) - usa - q["max_tokens"] - 256)); fijo = dict(top_k=20, min_p=0.0, repeat_last_n=64); fijo["repeat_penalty"] = q.get("repeat_penalty", 1.0)
+    r = sale({**q, **fijo, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0.0 if "27b" in n else 1.0, "max_tokens": q["max_tokens"] + tope, "thinking_budget_tokens": tope, "chat_template_kwargs": {"enable_thinking": True}})
+    return r or sale({**q, **fijo, "temperature": 0.7, "top_p": 0.8, "presence_penalty": 1.5, "chat_template_kwargs": {"enable_thinking": False}})   # se le acabó el espacio pensando: directo
 def uno(sistema, texto, max_tokens=512, temp=0.0, lora=None, aux=False, plazo=5, valida=None):
-    c = {"messages": ([{"role": "system", "content": sistema}] if sistema else []) + [{"role": "user", "content": texto}], "temperature": temp, "max_tokens": max_tokens, "cache_prompt": True,
-         "chat_template_kwargs": {"enable_thinking": False}}
-    return _abre("/v1/chat/completions", c, 600)["choices"][0]["message"]["content"].strip()
+    c = {"messages": ([{"role": "system", "content": sistema}] if sistema else []) + [{"role": "user", "content": texto}], "temperature": temp, "max_tokens": max_tokens, "cache_prompt": True}
+    return razona(c)
 def imagen_url(imagen, lado=768):
     import base64, io; from PIL import Image
     im = Image.open(imagen) if isinstance(imagen, str) else Image.fromarray(imagen); im = im.convert("RGB"); im.thumbnail((lado, lado)); b = io.BytesIO(); im.save(b, "JPEG", quality=90)
     return {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()}}
 def ve_varias(partes, max_tokens=200):
-    c = {"messages": [{"role": "user", "content": partes}], "temperature": 0.0, "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}}
-    return _abre("/v1/chat/completions", c, 300)["choices"][0]["message"]["content"].strip()
+    c = {"messages": [{"role": "user", "content": partes}], "temperature": 0.0, "max_tokens": max_tokens}
+    return razona(c)
 def ve(imagen, pregunta, max_tokens=200): return ve_varias([imagen_url(imagen), {"type": "text", "text": pregunta}], max_tokens)   # una foto y una pregunta
 def pide(sistema, textos, max_tokens=512, temp=0.0, aux=False, valida=None):
     arranca(); textos = [textos] if isinstance(textos, str) else list(textos)

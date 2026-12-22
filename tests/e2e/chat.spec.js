@@ -136,6 +136,14 @@ test.describe("English browser", () => {
     await expect(page.locator("#env")).toHaveText("Send");
     await ask(page, "Write a short sentence about rain.");
   });
+
+  test("says that the graphics card is full", async ({ page }) => {
+    test.skip(REAL, "the fake model fails on purpose");
+    await page.goto("/");
+    await page.fill("#txt", "test with a full graphics card");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".burbuja .err")).toContainText("The graphics card ran out of memory");
+  });
 });
 
 test("fits a phone screen", async ({ page }) => {
@@ -181,6 +189,24 @@ test.describe("agent in folders", () => {
     await expect(page.locator(".recientes a").first()).toHaveText("crea hola.txt"); // and it is offered to continue
   });
 
+  test("autonomous: works without asking, survives a reload and undoes everything", async ({ page }) => {
+    fs.rmSync(hola, { force: true });
+    await page.goto("/agente.html");
+    await page.locator(".fila .abre", { hasText: "proyecto" }).click();
+    await page.locator("#modo").selectOption("auto");
+    await page.fill("#texto", "crea hola.txt");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/sesion=[0-9a-f]{12}/); // known before it finishes, so the page can come back to it
+    await page.reload(); // the work does not depend on the page
+    await expect(page.locator(".yo")).toHaveText("crea hola.txt");
+    await expect(page.locator(".bot").last()).toHaveText("Listo: creé hola.txt.");
+    await expect(page.locator(".paso.pregunta")).toHaveCount(0);
+    expect(fs.readFileSync(hola, "utf8")).toBe("hola desde el agente\n");
+    await expect(page.locator("main")).not.toContainText("[Velanovus]"); // what the server tells the model is not shown
+    await page.locator("#modo").selectOption("preguntar"); // the mode is remembered per folder: leave it as it was
+    await page.waitForResponse(r => r.url().endsWith("/v1/agente/carpeta"));
+  });
+
   test("opens another folder with the explorer and removes it", async ({ page }) => {
     const dir = process.env.VELANOVUS_E2E_DIR, otra = path.join(dir, "otra");
     fs.mkdirSync(path.join(otra, "sub"), { recursive: true });
@@ -196,7 +222,9 @@ test.describe("agent in folders", () => {
     await page.getByRole("button", { name: "📁 otra" }).click();
     await expect(page.locator(".explora .subs")).toContainText("sub");
     await page.getByRole("button", { name: /^(Usar esta carpeta|Use this folder)$/ }).click();
+    await page.getByRole("button", { name: /Me consulta los cambios|Asks me about changes/ }).click(); // one question per folder
     await expect(page.locator("#carpeta")).toHaveText(/otra$/);
+    await expect(page.locator("#modo")).toHaveValue("preguntar");
     expect(new URL(page.url()).searchParams.get("carpeta")).toBe(fs.realpathSync(otra));
     await page.getByRole("link", { name: /^(Cambiar carpeta|Change folder)$/ }).click();
     await page.locator(".fila", { hasText: "otra" }).getByRole("button", { name: /^(Quitar|Remove)$/ }).click();
@@ -262,4 +290,15 @@ test("connected to Velanovus Web: a banner that always says the messages leave",
     await page.goto(url);
     await expect(page.getByRole("status").filter({ hasText: "velanovus.com" })).toBeVisible();
   }
+});
+
+test("a graphics card without room: says answers will be slow, and can be closed", async ({ page }) => {
+  await page.route("**/v1/salud", r => r.fulfill({ json: { chat: true, trabajador: false, expertos: false, version: "dev", web: false, tarjeta_llena: true } }));
+  await page.goto("/");
+  const franja = page.getByRole("status").filter({ hasText: /tarjeta de video|graphics card/ });
+  await expect(franja).toBeVisible();
+  await franja.getByRole("button").click();
+  await page.reload();
+  await expect(page.locator("#txt")).toBeVisible();
+  await expect(franja).toHaveCount(0);
 });
