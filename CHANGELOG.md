@@ -1,5 +1,118 @@
 # Changelog
 
+## v0.10.0
+
+- **Velanovus Guardian (opt-in local watchdog, custom broad-spectrum scanner, and read-only ALL IN deep hunt):**
+  - Off by default (`"guardian": "off"` in `local.json`); toggleable from the installer (`velanovus setup`), the
+    **Guardián** panel in the UI, the chat (*"activa el guardián"* / *"turn on guardian"*), or CLI (`velanovus guardian`).
+  - **`velanovus` profile (self-protection):** monitors `0600` permissions and integrity of private Velanovus files,
+    spikes of rejected HTTP/CSRF/DNS-rebinding/LAN requests, uploaded files, and hostile prompt-injection patterns.
+  - **`system` profile (user-level watchdog, no root):** captures a clean initial baseline and watches user autostart,
+    `systemd --user`, `crontab`, shell profiles, `~/.ssh/authorized_keys`, processes running from `/tmp` or `/dev/shm`
+    or deleted binaries, newly exposed non-loopback local ports, idle GPU miner anomalies, and new files in Downloads.
+  - **Custom broad-spectrum Go scanner + optional local ClamAV/YARA:** detects EICAR and local SHA-256 IOCs, BiDi/RLO
+    and double-extension spoofing, magic-byte mismatches (ELF/PE/Mach-O/shebang disguised as documents/images),
+    reverse shells, download-and-execute stagers, infostealers, cryptominers, malicious `.desktop`/`postinstall`
+    hooks, high-entropy obfuscated scripts, Office VBA auto-exec macros, and hostile prompt injection, plus local
+    ClamAV/YARA integration (`velanovus guardian engines`) with zero cloud uploads.
+  - **Read-only ALL IN deep hunt:** requires explicit user confirmation, inspects strictly this computer in 100%
+    read-only mode (never modifies files or touches external networks), streams progress/findings live, correlates
+    signals, optionally generates an anti-prompt-injection AI triage summary, and presents reversible user-confirmed
+    actions (reversible `0000` quarantine with 1-click restore, permission repair, process pause/stop, allowlist). /
+    **Velanovus Guardián (vigilante local activable, escáner personalizado de amplio espectro y modo ALL IN de solo
+    lectura):** apagado de fábrica (`"guardian": "off"`), activable/desactivable desde el asistente (`velanovus setup`),
+    el panel **Guardián**, el chat o la CLI (`velanovus guardian`). Incluye autoprotección de Velanovus, vigilancia del
+    equipo a nivel usuario sin root, escáner nativo multi-capa + soporte opcional local de ClamAV/YARA/IOCs y modo
+    **ALL IN** de caza profunda 100% solo lectura y estrictamente local con confirmación explícita y acciones reversibles.
+
+## v0.9.0
+
+- **Longer, faster folder agent (up to 64k tokens with the 27B):** large files can be read by line range (`leer` with
+  `desde`/`hasta`), long command outputs keep a temporary log file so the agent can inspect them without crowding its
+  memory, and `explorar` runs a read-only subagent in an isolated context. Auxiliary calls (checker, skill picker,
+  summaries) no longer crowd out the active prompt cache, and the 27B scales `--cache-ram` with free RAM (up to 6 GiB)
+  so long jobs resume without re-reading the whole conversation. / **Agente en carpetas más rápido y con más memoria
+  (hasta 64k tokens con el 27B):** los archivos largos se leen por rango de líneas (`leer` con `desde`/`hasta`), las
+  salidas largas de comandos guardan el log completo en `/tmp` para consultarlas sin saturar el contexto, y `explorar`
+  lanza un subagente de solo lectura en contexto aislado. Las llamadas auxiliares ya no desplazan la caché activa del
+  agente, y el 27B ajusta `--cache-ram` según la RAM libre (hasta 6 GiB) para retomar trabajos largos sin releer toda la
+  conversación.
+- **Bounded reasoning and stricter checker:** reasoning and checker outputs are capped to cut multi-minute doubt or
+  repetition loops, duplicate skill loads are avoided, missing requested output filenames are caught deterministically
+  before the checker runs, and the checker no longer flags honest reports of unavailable tools or normal cleanup of
+  dirty inputs. / **Razonamiento acotado y revisor más certero:** se acotan el razonamiento y las respuestas del revisor
+  para cortar bucles de duda o repetición, ya no se cargan habilidades repetidas, los archivos pedidos que falten se
+  detectan de forma determinista antes de revisar, y el revisor ya no marca como falta avisar con honestidad que falta
+  una herramienta ni limpiar datos sucios.
+- **Language setting honored everywhere (`es` / `en` / `auto`):** the language chosen interactively in
+  `./scripts/install` is saved to `local.json`, and it now applies across the folder agent page (`/agente.html`),
+  update/status banners, and the terminal agent (`velanovus agente`). `config/local.example.json` now sets `context` to
+  `0` (automatic). / **El idioma elegido aplica en toda la app (`es` / `en` / `auto`):** el idioma elegido en
+  `./scripts/install` ahora se guarda en `local.json` y aplica también en el agente en carpetas (`/agente.html`), los
+  avisos de versión/estado y la terminal (`velanovus agente`). `config/local.example.json` ahora deja `context` en `0`
+  (automático).
+- **Security hardening:** enforced same-origin (`Sec-Fetch-Site` / `Origin`) checks across all state-changing `/v1/*`
+  routes and local scheduled-task/LAN endpoints (closing cross-port localhost CSRF), switched LAN device-token checks
+  to constant-time comparison, validated worker task IDs and bounded POST body sizes, hardened `.zip` engine extraction
+  against path traversal/symlinks, strengthened IPv4-mapped IPv6/CGNAT SSRF checks, and tightened private user data and
+  optional PentAGI `.env` file permissions to `0600`/`0700`. / **Endurecimiento de seguridad:** se exige mismo origen
+  (`Sec-Fetch-Site` / `Origin`) en todas las rutas mutadoras `/v1/*` y en tareas programadas/LAN locales (cerrando CSRF
+  entre puertos de localhost), se compara el token de dispositivos LAN en tiempo constante, se validan los IDs de tarea
+  y límites de cuerpo del trabajador Python, se endurece la extracción `.zip` de motores contra path traversal/symlinks,
+  se refuerza el filtro SSRF para IPv6 mapeado/CGNAT y se ajustan a `0600`/`0700` los permisos de archivos privados y
+  del `.env` opcional de PentAGI.
+- **The 27B writes almost twice as fast** (28.5 to about 50 tokens per second on an RTX 4060 Ti), with a new model file.
+  If you already have the 27B, run `velanovus setup` and choose it again (7.4 GiB). / **El 27B escribe casi al doble de
+  velocidad**, con un archivo nuevo del modelo. Si ya lo tienes, corre `velanovus setup` y vuelve a elegirlo.
+- **The folder agent sees its own mistakes sooner**: tests that print a failure no longer count as passed because the
+  command ended well, a change that changes nothing is reported, long outputs keep their first failure, and after
+  summarizing a long job the skill and the current file are handed over again as they are. / **El agente en carpetas nota
+  antes sus errores**: una prueba que imprime una falla ya no cuenta como buena porque el comando terminó bien, se avisa
+  si un cambio no cambió nada, las salidas largas conservan la primera falla, y al resumir un trabajo largo se le vuelven
+  a dar la habilidad y el archivo tal como están.
+- **Roadmap** for the folder agent, off by default: Skill Caster plans the steps and their skills before starting, and
+  changes the plan when it learns something. `"hoja_de_ruta": "si"` in `agente.json`
+  ([docs/skill-caster.md](docs/skill-caster.md)). / **Hoja de ruta** para el agente en carpetas, apagada de fábrica: el
+  Skill Caster prevé los pasos y sus habilidades antes de empezar, y los cambia si descubre algo.
+- The agent makes and changes Word, Excel and PowerPoint files with the experts' libraries (Linux), reads them, and has
+  a skill for each: `word`, `excel`, `presentacion`. Two more: `pdf` and `acta`, for the minutes of a meeting. / El agente crea y cambia archivos de Word, Excel y PowerPoint con
+  las bibliotecas de los expertos (Linux), los lee, y tiene una habilidad para cada uno. Otras dos: `pdf`, y `acta` para las juntas.
+- The checker also reads the files the work came from, quotes your request for anything it asks for, and no longer makes
+  the agent change files you did not ask to change. / El revisor también lee los archivos de donde salió el trabajo, cita
+  tu pedido en lo que exige, y ya no hace que el agente cambie archivos que no pediste cambiar.
+- If what a command prints does not fit in the model, the agent shortens it and goes on instead of stopping with an
+  error. / Si lo que imprime un comando no cabe en el modelo, el agente lo recorta y sigue, en lugar de detenerse.
+- The checker sees what is inside those files, with headers and footers, and no longer spends minutes going around work
+  that was already right. / El revisor ve lo que hay dentro de esos archivos, con encabezados y pies de página, y ya no
+  gasta minutos dándole vueltas a un trabajo que ya estaba bien.
+- The checker sends the work back once at most, and only when a second reading agrees with the complaint; at the end it
+  only looks at whether that was fixed. / El revisor devuelve el trabajo una vez como mucho, y solo si una segunda
+  lectura confirma la queja; al final solo mira si eso quedó arreglado.
+- After writing or editing Python, JavaScript, HTML, JSON, shell, Go, Ruby or PHP, the agent is told at once if the file
+  has a syntax error. The program is not run. / Al escribir o editar esos archivos, el agente se entera en el momento si
+  quedaron con un error de sintaxis. El programa no se ejecuta.
+- The agent opens the pages it makes in the installed browser, without internet, and tests them with clicks (Linux). / El
+  agente abre las páginas que hace en el navegador instalado, sin internet, y las prueba con clics (Linux).
+- New skills `servicio`, for web services, `pagina-web`, for pages, `c-y-cpp`, and `mas-rapido`, for slow code, with tests
+  ready to use. / Habilidades nuevas `servicio`, para servicios web, `pagina-web`, para páginas, `c-y-cpp`, y
+  `mas-rapido`, para lo que tarda mucho, con pruebas listas para usar.
+- **Skill Caster hands over the right skill before the work starts**, instead of waiting for the model to open it: 46 of
+  48 test requests got the expected one first, in about a second each. / **El Skill Caster entrega la habilidad adecuada
+  antes de empezar**, en vez de esperar a que el modelo la abra: acertó en 46 de 48 pedidos de prueba, en cerca de un
+  segundo cada uno.
+- What a command leaves in `/tmp` is still there for the next one, until the assignment ends. / Lo que un comando deja en
+  `/tmp` sigue ahí para el siguiente, hasta que termina el encargo.
+- New skill `codigo-seguro`, for closing security holes. / Habilidad nueva `codigo-seguro`, para cerrar huecos de
+  seguridad.
+- When a file is too long for one answer, the agent writes it in parts; before, the whole assignment stopped with an
+  error. / Si un archivo no cabe en una respuesta, el agente lo escribe en partes; antes, todo el encargo se detenía con
+  un error.
+- **The folder agent remembers about four times more with the 27B.** It used to summarize its work after some 7,500
+  tokens; now after some 28,000. The 27B's memory is stored in half the space, and what is set aside for reasoning
+  depends on how long the conversation is. / **El agente en carpetas recuerda unas cuatro veces más con el 27B.** Antes
+  resumía su trabajo al pasar de unos 7,500 tokens; ahora, de unos 28,000. La memoria del 27B ocupa la mitad, y lo que se
+  aparta para razonar depende de qué tan larga va la conversación.
+
 ## v0.8.1
 
 - **Install with a double click:** `Velanovus-Setup.cmd` for Windows and `velanovus-setup.deb` for Ubuntu, Debian and Mint

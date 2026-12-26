@@ -386,8 +386,8 @@ def revisa_funciones(d):
     return {x.strip(" -*`()") for x in lee(d, "hallazgos.txt").splitlines() if x.strip()} == {"es_bisiesto", "recorta", "paginas", "quita_pares"}
 
 
-if __name__ == "__main__":
-    for n, _, f, bueno, g in TAREAS:
+def comprueba(ts):
+    for n, _, f, bueno, g in ts:
         with tempfile.TemporaryDirectory() as t:
             f(t, None)
             assert not f(t, ""), n + ": acepta la carpeta sin arreglar"
@@ -395,4 +395,8 @@ if __name__ == "__main__":
             f(t, None)
             bueno(t)
             assert f(t, ""), n + ": rechaza la solución buena"
-    print("ok", len(TAREAS), "tareas;", sum(t[4] == "guardada" for t in TAREAS), "guardadas")
+    print("ok", len(ts), "tareas;", sum(t[4] == "guardada" for t in ts), "guardadas")
+
+
+if __name__ == "__main__":
+    comprueba(TAREAS)

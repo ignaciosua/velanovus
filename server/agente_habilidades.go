@@ -114,9 +114,9 @@ func textoHabilidades(hs []habilidad, total int) string {
 	}
 	var b strings.Builder
 	if total > 0 {
-		fmt.Fprintf(&b, "\n\nHay %d habilidades instaladas (guías para tareas concretas). Estas son las que más se parecen al pedido; si una viene al caso, cárgala con la herramienta habilidad antes de empezar. Si ninguna sirve y la tarea lo necesita, busca otra con buscar_habilidad:", total)
+		fmt.Fprintf(&b, "\n\nHay %d habilidades instaladas (guías para tareas concretas). Estas son las que más se parecen al pedido; si una viene al caso y no se te entregó ya al inicio, cárgala con la herramienta habilidad antes de empezar. Si ninguna sirve y la tarea lo necesita, busca otra con buscar_habilidad:", total)
 	} else {
-		b.WriteString("\n\nHabilidades instaladas (guías para tareas concretas). Si una viene al caso, cárgala con la herramienta habilidad antes de empezar:")
+		b.WriteString("\n\nHabilidades instaladas (guías para tareas concretas). Si una viene al caso y no se te entregó ya al inicio, cárgala con la herramienta habilidad antes de empezar:")
 	}
 	for _, h := range hs {
 		fmt.Fprintf(&b, "\n- %s: %s", h.Nombre, h.Desc)
@@ -125,6 +125,9 @@ func textoHabilidades(hs []habilidad, total int) string {
 }
 
 func (e *Espacio) cargaHabilidad(nombre string) (string, error) {
+	if e.habsDadas[nombre] {
+		return "La habilidad " + nombre + " ya se entregó completa al inicio de este turno; síguela desde ahí sin volver a cargarla.", nil
+	}
 	hay := false
 	for _, h := range e.habs {
 		hay = hay || h.Nombre == nombre
@@ -163,7 +166,7 @@ func misHabilidades() string {
 
 // ponHabilidades: las de este turno. Pocas, todas; muchas, las que el trabajador elija para el pedido.
 func (e *Espacio) ponHabilidades(pedido string) {
-	e.habTotal, e.habPedido = 0, pedido
+	e.habTotal, e.habPedido, e.habsDadas = 0, pedido, nil
 	proy, _ := e.ruta(".agents/skills")
 	n := 0
 	for _, d := range []string{misHabilidades(), proy} {

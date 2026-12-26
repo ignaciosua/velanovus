@@ -183,10 +183,12 @@ func TestAplicaMueveCarpetas(t *testing.T) {
 		t.Errorf("configuracion mal aplicada: %s %d %s", *dirAPI, ContextoMax, *trabajador)
 	}
 	ui, _ := fs.Sub(uiFS, "ui")
-	w := httptest.NewRecorder()
-	idiomaJS(ui)(w, httptest.NewRequest("GET", "/idioma.js", nil))
-	if !strings.Contains(w.Body.String(), `localStorage.idioma || "en" || (`) {
-		t.Error("el idioma configurado no llega a la interfaz")
+	for _, f := range []string{"idioma.js", "agente.js", "aviso-version.js", "modo-web.js"} {
+		w := httptest.NewRecorder()
+		jsConIdioma(ui, f)(w, httptest.NewRequest("GET", "/"+f, nil))
+		if !strings.Contains(w.Body.String(), `localStorage.idioma || "en" || (`) {
+			t.Errorf("%s: el idioma configurado no llega a la interfaz", f)
+		}
 	}
 }
 

@@ -48,6 +48,7 @@ type Config struct {
 	WebAPI            string `json:"web_api"`      // "" = private (default); else the chat goes to Velanovus Web's public API (web.go)
 	WebKeyFile        string `json:"web_key_file"` // the vn-… key for web_api
 	LanListen         string `json:"lan_listen"`   // "" = off (default); "0.0.0.0:8091" = paired phones at home, over HTTPS (lan.go)
+	Guardian          string `json:"guardian"`     // "off" (default), "velanovus" (self-protection) or "system" (user-level watchdog)
 }
 
 func defaultConfig() Config {
@@ -62,6 +63,7 @@ func defaultConfig() Config {
 		StartupTimeoutSec: 120,
 		History:           true,
 		UpdateCheck:       true,
+		Guardian:          "off",
 	}
 }
 
@@ -177,6 +179,9 @@ func (c Config) resolved() Config {
 	if c.DataDir == "" {
 		c.DataDir = defaultDataDir()
 	}
+	if c.Guardian == "" {
+		c.Guardian = "off"
+	}
 	return c
 }
 
@@ -281,6 +286,9 @@ func (c Config) validate() error {
 	}
 	if c.Language != "auto" && c.Language != "es" && c.Language != "en" {
 		return bad("language", `must be "auto", "es" or "en"`)
+	}
+	if c.Guardian != "" && c.Guardian != "off" && c.Guardian != "velanovus" && c.Guardian != "system" {
+		return bad("guardian", `must be "off", "velanovus" or "system"`)
 	}
 	host, _, _ := net.SplitHostPort(c.Listen)
 	if host != "127.0.0.1" {

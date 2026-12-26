@@ -35,6 +35,8 @@ OPCIONES = {
     "internet": ("Clima, monedas y noticias", "Weather, currencies and news", ["e5", "lugares"], (0, 0), [], None),
     "habilidades": ("Skill Caster más preciso", "More precise Skill Caster", ["qwen3_emb"], (0, 0), [], None),
     "codigo": ("Ejecutar código Python", "Run Python code", [], (0, 0), ["bwrap"], None),
+    "guardian": ("Modo Guardián (autoprotección)", "Guardian mode (self-protection)", [], (0, 0), [], None),
+    "guardian_sistema": ("Modo Guardián (equipo + escáner)", "Guardian mode (system + scanner)", [], (0, 0), [], None),
     "abliteracion": ("Modelo sin negativas (Heretic)", "Model without refusals (Heretic)", [], (7, 12), ["curl", "nvidia-smi"], None),
     "obliteratus": ("Modelo sin negativas (OBLITERATUS)", "Model without refusals (OBLITERATUS)", [], (7, 12), ["curl", "git", "nvidia-smi"], None),
     "pentagi": ("Pruebas de seguridad (PentAGI)", "Security testing (PentAGI)", [], (7, 13), ["git"], "pentagi"),
@@ -55,6 +57,10 @@ DETALLE = {   # para qué sirve cada una, en una o dos frases: en el menú se ve
     "habilidades": ("El Skill Caster, que ya viene incluido, elige qué guía usa el agente en carpetas. Esto lo mejora si tú agregas más de 30 guías; si no, no lo necesitas.",
         "Skill Caster, already included, chooses which guide the folder agent uses. This improves it if you add more than 30 guides of your own; otherwise you do not need it."),
     "codigo": ("El chat puede correr programas de Python para hacer cálculos y gráficas. Corren aislados y sin internet.", "The chat can run Python programs to calculate and draw charts. They run isolated and without internet."),
+    "guardian": ("Vigila la integridad y permisos de Velanovus, bloqueos repetidos, archivos subidos y prompt injection. Sin usar GPU en reposo; nunca borra nada solo.",
+                 "Watches Velanovus integrity and permissions, repeated blocks, uploaded files and prompt injection. Uses no idle GPU; never deletes anything on its own."),
+    "guardian_sistema": ("Además vigila inicio automático del usuario, descargas, procesos sospechosos, puertos expuestos y habilita el modo ALL IN de caza profunda (100% solo lectura, solo en esta computadora).",
+                         "Also watches user autostart, downloads, suspicious processes, exposed local ports and enables read-only ALL IN deep hunt (strictly on this computer)."),
     "abliteracion": ("Avanzado. A veces la IA contesta «no puedo ayudarte con eso». Instala un programa para crear una copia de un modelo (Qwen, no Bonsai) que casi no se niega. Puede contestar peor. Si no sabes si lo necesitas, no lo marques.",
         "Advanced. Sometimes the AI answers “I cannot help with that”. Installs a program to make a copy of a model (Qwen, not Bonsai) that rarely refuses. It may answer worse. If you are not sure you need it, leave it unchecked."),
     "obliteratus": ("Avanzado. Hace lo mismo que Heretic con otro método: una copia de un modelo que casi no se niega a contestar. Con uno de los dos basta.",
@@ -68,7 +74,7 @@ if NT:   # en Windows, lo que de verdad funciona; sin SSE4.2 los expertos no cor
 PAQUETES = {"ffmpeg": "Gyan.FFmpeg", "git": "Git.Git", "node": "OpenJS.NodeJS.LTS"} if NT else {"bwrap": "bubblewrap", "node": "nodejs"}
 AVANZADO = {"abliteracion", "obliteratus", "pentagi"}
 ATAJOS = {"esencial": [], "recomendado": [o for o in ("vision", "voz", "fotos", "documentos", "imagenes") if o in OPCIONES],
-          "completo": [o for o in OPCIONES if o not in AVANZADO | {"wikipedia_en", "internet", "codigo"}]}
+          "completo": [o for o in OPCIONES if o not in AVANZADO | {"wikipedia_en", "internet", "codigo", "guardian", "guardian_sistema"}]}
 PERMISOS = {   # lo que la persona debe aceptar, con su enlace
     "futo": ("Voz: los modelos de FUTO permiten uso comercial, pero no vigilancia masiva, perfilar personas ni fines parecidos.",
              "Voice: FUTO's models allow commercial use, but not bulk surveillance, profiling people or similar uses.", "https://huggingface.co/futo-org/asr4all-m-es/blob/main/LICENSE"),
@@ -145,6 +151,8 @@ def ruta_config():
 def puesta(o, chat, c):   # ¿ya está instalada?
     if o == "internet": return c.get("internet") == "true"
     if o == "codigo": return c.get("execute_code") == "true"
+    if o == "guardian": return c.get("guardian") in ("velanovus", "system")
+    if o == "guardian_sistema": return c.get("guardian") == "system"
     if o == "abliteracion": return os.path.exists(f"{DATOS}/ablitera/heretic/bin/heretic")
     if o == "obliteratus": return os.path.exists(f"{DATOS}/ablitera/obliteratus/bin/obliteratus")
     if o == "pentagi": return os.path.exists(f"{DATOS}/pentagi/src/docker-compose.yml")
@@ -292,6 +300,8 @@ def banderas(chat, opciones, c, args):   # las opciones de scripts/setup
     if "musica" in opciones and modelos.instalado("audiocpp"): a += ["--music-engine", archivo("audiocpp")]
     if "internet" in opciones: a.append("--internet")
     if "codigo" in opciones: a.append("--execute-code")
+    if "guardian_sistema" in opciones: a.append("--guardian-system")
+    elif "guardian" in opciones: a.append("--guardian")
     return a
 
 def instala(chat, opciones, c, args):
@@ -350,6 +360,8 @@ def quita(nombres, c):
     if {"imagenes", "monitos"} & set(nombres) and not {"imagenes", "monitos"} & set(quedan): b.append("--no-images")
     for o, f in (("vision", "--no-mmproj"), ("musica", "--no-music"), ("internet", "--no-internet"), ("codigo", "--no-execute-code")):
         if o in nombres: b.append(f)
+    if "guardian" in nombres: b.append("--no-guardian")
+    elif "guardian_sistema" in nombres: b += ["--guardian", "velanovus"] if "guardian" in quedan else ["--no-guardian"]
     script("stop")
     if b and script("setup", "--non-interactive", "--reconfigure", "--python", sys.executable, *b, *([] if c.get("worker_python") else ["--no-experts"])): raise Error(_("no se pudo cambiar la configuración", "could not change the configuration"))
     sobran = [m for o in nombres for m in de(o, chat) if m not in usan and (modelos.instalado(m) or os.path.isdir(modelos.ruta(m)))]
@@ -386,8 +398,12 @@ def main(argv):
     if args.remove:
         if not c: raise Error(_("Velanovus no está instalado", "Velanovus is not installed"))
         return quita(args.remove, c)
-    if habla and not args.lang and not c and teclado(): ES[0] = elige("Idioma / Language", [("es", "Español", ""), ("en", "English", "")], 0 if ES[0] else 1) == "es"
-    elif habla and not args.lang and not c: ES[0] = pregunta(f"Idioma / Language (es, en) [{'es' if ES[0] else 'en'}]: ", "es" if ES[0] else "en").lower().startswith("es")
+    if habla and not args.lang and not c and teclado():
+        ES[0] = elige("Idioma / Language", [("es", "Español", ""), ("en", "English", "")], 0 if ES[0] else 1) == "es"
+        args.lang = "es" if ES[0] else "en"
+    elif habla and not args.lang and not c:
+        ES[0] = pregunta(f"Idioma / Language (es, en) [{'es' if ES[0] else 'en'}]: ", "es" if ES[0] else "en").lower().startswith("es")
+        args.lang = "es" if ES[0] else "en"
 
     v, r = vram(), ram(); rec = recomienda(v, r)
     print(_(f"\nEsta computadora: {r:.0f} GiB de memoria, ", f"\nThis computer: {r:.0f} GiB of memory, ") + (_(f"GPU con {v:.0f} GiB", f"GPU with {v:.0f} GiB") if v else _("sin GPU utilizable (todo irá en el procesador)", "no usable GPU (everything will run on the processor)")) + _(f", {libre(DATOS):.0f} GiB de disco libres.", f", {libre(DATOS):.0f} GiB of free disk."))
@@ -419,7 +435,7 @@ def main(argv):
     if args.model and not os.path.isfile(chat): print(f"error: --model: {chat} does not exist", file=sys.stderr); return 2
     if habla and not args.model and not args.chat and teclado():
         filas = [(k, f"{k:4} {pesa('chat_' + k):4.1f} GiB", (_("recomendado aquí ", "recommended here ") if k == rec else "") + (_("el que tienes", "the one you have") if k == actual else "")) for k in CHATS]
-        if c and not actual: filas.insert(0, ("", _("el modelo propio que ya tienes", "your own model, already set up"), ""))
+        if c and not actual: filas.insert(0, ("", *((_("el 27B que tienes", "the 27B you have"), _("elige 27b para el nuevo: escribe casi al doble", "choose 27b for the new one: writes almost twice as fast")) if c.get("model_path", "").endswith("Ternary-Bonsai-2.5-27B-Q2_0.gguf") else (_("el modelo propio que ya tienes", "your own model, already set up"), ""))))
         print(); chat = elige(_("Modelo de chat (más grande = mejor, pero pide más memoria)", "Chat model (bigger = better, but needs more memory)"), filas, [f[0] for f in filas].index(chat))
     elif habla and not args.model and not args.chat:
         print(_("\nModelo de chat:", "\nChat model:"))

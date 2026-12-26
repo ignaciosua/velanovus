@@ -78,8 +78,8 @@ func (m *memoria) guardaArbol() {
 		m.arbol[k] = anonimiza(v)
 	}
 	b, _ := json.Marshal(m.arbol)
-	os.MkdirAll(m.dir, 0o755)
-	os.WriteFile(filepath.Join(m.dir, "arbol.json"), b, 0o644)
+	os.MkdirAll(m.dir, 0o700)
+	writeFileAtomic(filepath.Join(m.dir, "arbol.json"), b)
 }
 
 func limpiaNota(x string) string {
@@ -110,8 +110,8 @@ func (m *memoria) anota(xs []string, unicas bool) int {
 		k++
 	}
 	if k > 0 {
-		os.MkdirAll(m.dir, 0o755)
-		f, err := os.OpenFile(filepath.Join(m.dir, "LOG.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		os.MkdirAll(m.dir, 0o700)
+		f, err := os.OpenFile(filepath.Join(m.dir, "LOG.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 		if err != nil {
 			log.Print("memoria: ", err)
 			return 0
@@ -135,7 +135,8 @@ func (m *memoria) borra(n int) bool {
 		}
 		b.WriteString("\n")
 	}
-	os.WriteFile(filepath.Join(m.dir, "LOG.txt"), []byte(b.String()), 0o644)
+	os.MkdirAll(m.dir, 0o700)
+	writeFileAtomic(filepath.Join(m.dir, "LOG.txt"), []byte(b.String()))
 	for k := range m.arbol {
 		var lo, hi int
 		fmt.Sscanf(k, "%d-%d", &lo, &hi)
@@ -159,10 +160,14 @@ func (m *memoria) texto(lo, hi int) (string, bool) {
 }
 
 // resume: los bloques completos sin resumen, nivel por nivel (cada uno junta sus dos mitades). Los de un nivel no dependen entre si:
-// van en paralelo (hasta ResumenesALaVez; llama-server tiene 32 lugares), asi un chat largo no espera n llamadas seguidas
+// van en paralelo hasta el menor entre ResumenesALaVez y los lugares configurados de llama-server (paralelo).
 const ResumenesALaVez = 8
 
 func (m *memoria) resume(f func(a, b string) (string, error)) error {
+	tope := ResumenesALaVez
+	if paralelo > 0 && paralelo < tope {
+		tope = paralelo
+	}
 	for t := 2; t <= len(m.notas); t *= 2 {
 		var los []int
 		for lo := 0; lo+t <= len(m.notas); lo += t {
@@ -172,7 +177,7 @@ func (m *memoria) resume(f func(a, b string) (string, error)) error {
 		}
 		res, errs := make([]string, len(los)), make([]error, len(los))
 		var wg sync.WaitGroup
-		sem := make(chan struct{}, ResumenesALaVez)
+		sem := make(chan struct{}, max(1, tope))
 		for i, lo := range los {
 			a, _ := m.texto(lo, lo+t/2-1)
 			b, _ := m.texto(lo+t/2, lo+t-1)
@@ -442,6 +447,9 @@ func memorias() {
 }
 
 func anotaPendientes() {
+	if hayEncargoActivo(nil) {
+		return // no competir por el modelo mientras hay un encargo del agente en marcha
+	}
 	convsMu.Lock()
 	var ps []*conversacion
 	for _, c := range convs {
@@ -452,6 +460,9 @@ func anotaPendientes() {
 	convsMu.Unlock()
 	sort.Slice(ps, func(i, j int) bool { return ps[i].usado.After(ps[j].usado) })
 	for _, c := range ps {
+		if hayEncargoActivo(nil) {
+			return
+		}
 		select {
 		case chats <- struct{}{}:
 		default:
@@ -493,13 +504,13 @@ func memoriaHTTP(w http.ResponseWriter, r *http.Request) {
 			jsonResp(w, 400, map[string]string{"error": "JSON invalido"})
 			return
 		}
-		os.MkdirAll(m.dir, 0o755)
+		os.MkdirAll(m.dir, 0o700)
 		pon, quita := "apagada", "encendida"
 		if q.Activa {
 			pon, quita = quita, pon
 		}
 		os.Remove(filepath.Join(m.dir, quita))
-		os.WriteFile(filepath.Join(m.dir, pon), nil, 0o644)
+		os.WriteFile(filepath.Join(m.dir, pon), nil, 0o600)
 	}
 	type notaJ struct {
 		N     int    `json:"n"`

@@ -6,6 +6,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -56,9 +57,11 @@ func cargaAparatos() []aparato {
 }
 
 func guardaAparatos(as []aparato) error {
-	os.MkdirAll(filepath.Dir(rutaAparatos()), 0o700)
+	if err := os.MkdirAll(filepath.Dir(rutaAparatos()), 0o700); err != nil {
+		return err
+	}
 	b, _ := json.MarshalIndent(as, "", " ")
-	return escribeAtomico(rutaAparatos(), b)
+	return writeFileAtomic(rutaAparatos(), b)
 }
 
 func huellaDe(llave string) string {
@@ -81,9 +84,10 @@ func lanGate(h http.Handler) http.Handler {
 		}
 		var cli string
 		if c, err := r.Cookie("aparato"); err == nil {
+			h := []byte(huellaDe(c.Value))
 			muAparatos.Lock()
 			for _, a := range cargaAparatos() {
-				if a.Huella == huellaDe(c.Value) {
+				if subtle.ConstantTimeCompare([]byte(a.Huella), h) == 1 {
 					cli = a.Cliente
 				}
 			}
@@ -94,6 +98,7 @@ func lanGate(h http.Handler) http.Handler {
 				http.Redirect(w, r, "/emparejar", http.StatusSeeOther)
 				return
 			}
+			guardianRegistraHTTP(r, 401, "lan_no_emparejado")
 			jsonResp(w, 401, map[string]string{"error": "este aparato no está emparejado: abre /emparejar"})
 			return
 		}
@@ -116,6 +121,7 @@ func emparejaHTTP(w http.ResponseWriter, r *http.Request) {
 	codigosMu.Unlock()
 	cli := verifica(c.token)
 	if !ok || time.Now().After(c.vence) || cli == "" {
+		guardianRegistraHTTP(r, 404, "lan_codigo_invalido")
 		jsonResp(w, 404, map[string]string{"error": "Código inválido o vencido: pide otro en la computadora"})
 		return
 	}

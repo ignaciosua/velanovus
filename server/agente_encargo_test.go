@@ -160,13 +160,13 @@ func TestEncargoJuntaPreguntas(t *testing.T) {
 func TestEncargoRevisorDevuelveElTrabajo(t *testing.T) {
 	carpeta := preparaAgente(t, ModoEditar)
 	datosPrueba(t)
-	vistos, fin := modeloFalso(t, escribe("uno.txt", "1"), dice("Listo."), dice("```json\n{\"completo\": false, \"falta\": \"dos.txt no existe\"}\n```"), escribe("dos.txt", "2"), dice("Ahora sí."), dice(`{"completo": true}`))
+	vistos, fin := modeloFalso(t, escribe("uno.txt", "1"), dice("Listo."), dice("```json\n{\"completo\": false, \"falta\": \"dos.txt no existe\"}\n```"), dice(`{"cierta": true}`), escribe("dos.txt", "2"), dice("Ahora sí."), dice(`{"cierta": false}`))
 	defer fin()
 	evs := eventos(t, rutaDelAgente(agenteHTTP), turnoPrueba(carpeta, "dddddddddddd"), nil)
 	if !strings.Contains((*vistos)[2], "+1") || !strings.Contains((*vistos)[2], "crea hola") || strings.Contains((*vistos)[2], `"tools"`) {
 		t.Errorf("el revisor no vio el pedido y el diff: %s", (*vistos)[2])
 	}
-	if !strings.Contains((*vistos)[3], "dos.txt no existe") || hay(evs, "texto", "texto", "Listo.") || !hay(evs, "texto", "texto", "Ahora sí.") || !hay(evs, "revision", "ok", true) {
+	if !strings.Contains((*vistos)[4], "dos.txt no existe") || hay(evs, "texto", "texto", "Listo.") || !hay(evs, "texto", "texto", "Ahora sí.") || !hay(evs, "revision", "ok", true) {
 		t.Fatalf("eventos: %v", evs)
 	}
 	punto, _ := evs[len(evs)-1]["punto"].(string) // deshacer todo el encargo, no solo el último paso
@@ -204,14 +204,14 @@ func TestEncargoAvisaQuienLoUsa(t *testing.T) {
 func TestEncargoRevisorNoInventaNiCicla(t *testing.T) {
 	carpeta := preparaAgente(t, ModoEditar)
 	datosPrueba(t)
-	_, fin := modeloFalso(t, escribe("uno.txt", "1"), dice("Listo."), dice("todo bien"))
+	_, fin := modeloFalso(t, escribe("uno.txt", "1"), dice("Listo."), dice("todo bien"), dice("todo bien, de verdad"))
 	evs := eventos(t, rutaDelAgente(agenteHTTP), turnoPrueba(carpeta, "eeeeeeeeeeee"), nil)
 	fin()
 	if !hay(evs, "revision", "ok", false) || !hay(evs, "texto", "texto", "Listo.") {
 		t.Fatalf("eventos: %v", evs)
 	}
 	falta := dice(`{"completo": false, "falta": "algo"}`)
-	_, fin = modeloFalso(t, escribe("uno.txt", "2"), dice("Listo."), falta, dice("Ya está."), falta, dice("De verdad."))
+	_, fin = modeloFalso(t, escribe("uno.txt", "2"), dice("Listo."), falta, dice(`{"cierta": true}`), dice("De verdad."), dice(`{"cierta": true}`))
 	defer fin()
 	evs = eventos(t, rutaDelAgente(agenteHTTP), turnoPrueba(carpeta, "eeeeeeeeeeef"), nil)
 	if !hay(evs, "texto", "texto", "De verdad.") || !hay(evs, "revision", "falta", "algo") {

@@ -31,6 +31,23 @@ func ephemeralKey() string {
 
 // startModelServer launches llama-server on the loopback port of model_url.
 // The API key travels only in the child's environment, never in argv or logs.
+func es27B(ruta string) bool {
+	n := strings.ToLower(filepath.Base(ruta))
+	return strings.Contains(n, "bonsai") && strings.Contains(n, "27b")
+}
+
+// cacheRAMMiB elige el tamaño del cache de prompts en RAM: 1024 MiB por defecto; con el 27B híbrido
+// (cuyos estados GDN de 25k–35k tokens pesan 3.5–5.5 GiB) aprovecha hasta 6144 MiB si sobra RAM (>=16 GiB libres),
+// evitando re-prefills completos de 35–50 s al volver del Revisor.
+func cacheRAMMiB(modelPath string) int {
+	if es27B(modelPath) {
+		if ram := ramDisponibleMiB(); ram >= 16384 {
+			return min(max((ram/4/1024)*1024, 1024), 6144)
+		}
+	}
+	return 1024
+}
+
 func startModelServer(cfg Config, key, logPath string) (*modelProcess, error) {
 	if st, err := os.Stat(cfg.ModelPath); err != nil || st.IsDir() {
 		return nil, fmt.Errorf("model_path %s is not a readable file", cfg.ModelPath)
@@ -41,7 +58,15 @@ func startModelServer(cfg Config, key, logPath string) (*modelProcess, error) {
 	u, _ := url.Parse(cfg.ModelURL)
 	args := []string{"--host", "127.0.0.1", "--port", u.Port(), "-m", cfg.ModelPath, "--jinja", "--no-webui",
 		"-c", strconv.Itoa(cfg.Context * max(cfg.Parallel, 2)), "-np", strconv.Itoa(cfg.Parallel), "--kv-unified", // shared: see espacioModelo()
-		"--cache-ram", "1024"} // MiB of past prompts kept in RAM; llama-server's own default is 8192, too much for a home computer
+		"--cache-ram", strconv.Itoa(cacheRAMMiB(cfg.ModelPath))} // MiB of past prompts kept in RAM; bounded by available RAM
+	if strings.Contains(strings.ToLower(filepath.Base(cfg.ModelPath)), "-mtp") {
+		// the model drafts 2 tokens ahead and checks them itself: 28.5 -> 47-57 tokens/s with the 27B, same answers
+		args = append(args, "--spec-type", "draft-mtp", "--spec-draft-n-max", "2")
+	}
+	if es27B(cfg.ModelPath) {
+		// half the memory per token; found 24 of 24 facts in 54,000 tokens, like uncompressed
+		args = append(args, "-ctk", "q8_0", "-ctv", "q8_0")
+	}
 	if cfg.Threads > 0 {
 		args = append(args, "-t", strconv.Itoa(cfg.Threads))
 	}

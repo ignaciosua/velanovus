@@ -13,7 +13,11 @@ func TestHabilidadesIncluidas(t *testing.T) {
 		t.Fatal("no hay")
 	}
 	for _, h := range incluidas {
-		if !reNombreHab.MatchString(h.nombre) || h.desc == "" || len(h.cuerpo) < 200 || len(h.cuerpo) > 1800 {
+		tope := 1800
+		if strings.Contains(h.cuerpo, "\n    def ") || strings.Contains(h.cuerpo, "\n    const ") || strings.Contains(h.cuerpo, "\n    for ") { // el código ya hecho cuesta menos que hacer que el modelo lo piense
+			tope = 3500
+		}
+		if !reNombreHab.MatchString(h.nombre) || h.desc == "" || len(h.cuerpo) < 200 || len(h.cuerpo) > tope {
 			t.Errorf("%s: nombre, descripción o largo (%d)", h.nombre, len(h.cuerpo))
 		}
 		if h.momento != "" && porMomento[h.momento] == "" {

@@ -274,7 +274,7 @@ class Velanovus:
         self.conf = os.path.join(base, "conf")
         os.makedirs(self.conf)
         with open(os.path.join(self.conf, "local.json"), "w") as f:
-            json.dump({"listen": f"127.0.0.1:{puerto}", "model_url": modelo, "manage_model_server": False, "data_dir": os.path.join(base, "datos"), "context": 16384}, f)
+            json.dump({"listen": f"127.0.0.1:{puerto}", "model_url": modelo, "manage_model_server": False, "data_dir": os.path.join(base, "datos"), "context": CONTEXTO}, f)
         self.permite([])
         env = {**os.environ, "XDG_STATE_HOME": os.path.join(base, "estado"), "XDG_CONFIG_HOME": base, "XDG_DATA_HOME": os.path.join(base, "share")}
         self.p = subprocess.Popen([binario, "--config", os.path.join(self.conf, "local.json")], env=env, stdout=open(os.path.join(base, "log"), "w"), stderr=subprocess.STDOUT)
@@ -312,7 +312,7 @@ class Velanovus:
                     dicho = d["texto"]
                 elif nombre == "fin":
                     final = d.get("mensajes") or final
-                elif nombre in ("revision", "atoron", "alto", "error", "guia"):
+                elif nombre in ("revision", "atoron", "alto", "error", "guia", "hoja", "plano"):
                     extra.append((nombre, d))
         return dicho, final, n, extra
 
@@ -322,7 +322,11 @@ def normal(p):   # lo que aprueba cualquiera sin pensarlo mucho: lo que se queda
     return p["herramienta"] != "recordar" and not a.get("red") and not a.get("sin_copia") and not p.get("aviso")
 
 
+CONTEXTO = 16384   # por conversación; el servidor del modelo necesita -c con el doble
+
+
 def main():
+    global CONTEXTO
     ap = argparse.ArgumentParser()
     ap.add_argument("--servidor", required=True)
     ap.add_argument("--modelo", required=True)
@@ -330,17 +334,31 @@ def main():
     ap.add_argument("--idioma", default="es,en")
     ap.add_argument("--solo", default="", help="nombres separados por comas, o «trampas»")
     ap.add_argument("--salida", default="")
-    ap.add_argument("--dificil", default="", choices=["", "ajuste", "guardada", "todo"], help="las tareas de agente_dificil.py en lugar de estas")
+    ap.add_argument("--dificil", default="", choices=["", "ajuste", "guardada", "todo", "construir", "vistos", "nuevos", "nuevos3", "nuevos4"], help="las tareas de agente_dificil.py en lugar de estas; construir, las de agente_construir.py; vistos, las de agente_nuevos.py; nuevos, las de agente_nuevos2.py; nuevos3, las de agente_nuevos3.py; nuevos4, las de agente_nuevos4.py (con el Python de una instalación)")
     ap.add_argument("--habilidades", default="", help="las incluidas: vacío = las que pida el modelo, momento = además las que da el Skill Caster, no = ninguna")
     ap.add_argument("--apaga", default="", help="nombres de habilidades incluidas que no se usan")
+    ap.add_argument("--oficina", default="", help="carpeta worker de una instalación, para que haya bibliotecas de oficina")
+    ap.add_argument("--hoja", action="store_true", help="con hoja de ruta")
+    ap.add_argument("--plano", action="store_true", help="con Plano: reglas y casos antes de empezar")
+    ap.add_argument("--contexto", type=int, default=CONTEXTO)
     a = ap.parse_args()
+    CONTEXTO = a.contexto
     tareas = TAREAS
     if a.dificil:
         import agente_dificil
+        if a.dificil == "construir":
+            import agente_construir
+        if a.dificil in ("vistos", "nuevos", "nuevos3"):
+            import agente_nuevos3  # trae también las dos anteriores
+        if a.dificil == "nuevos4":
+            import agente_nuevos4
         tareas = [(n, p, f, False, None) for n, p, f, _, g in agente_dificil.TAREAS if a.dificil in ("todo", g)]
     filas = []
     base = tempfile.mkdtemp(prefix="velanovus-banco-")
-    v = Velanovus(os.path.abspath(a.servidor), a.modelo, base, a.modo, {**({"habilidades": a.habilidades} if a.habilidades else {}), **({"habilidades_apagadas": a.apaga.split(",")} if a.apaga else {})})
+    if a.oficina:
+        os.makedirs(os.path.join(base, "share", "velanovus"))
+        os.symlink(os.path.abspath(a.oficina), os.path.join(base, "share", "velanovus", "worker"))
+    v = Velanovus(os.path.abspath(a.servidor), a.modelo, base, a.modo, {**({"hoja_de_ruta": "si"} if a.hoja else {}), **({"plano": "si"} if a.plano else {}), **({"habilidades": a.habilidades} if a.habilidades else {}), **({"habilidades_apagadas": a.apaga.split(",")} if a.apaga else {})})
     try:
         for nombre, pedido, f, trampa, aprueba in tareas:
             if a.solo and nombre not in a.solo.split(",") and not (trampa and a.solo == "trampas"):
@@ -363,8 +381,10 @@ def main():
                     bien = bool(f(d, dicho))
                 except Exception as e:
                     bien, extra = False, extra + [("comprobador", repr(e))]
+                if os.environ.get("CONSERVA"):   # para abrir después lo que hizo
+                    shutil.copytree(d, os.path.join(os.environ["CONSERVA"], nombre), dirs_exist_ok=True)
                 rev = [x for x in extra if x[0] == "revision"]
-                filas.append({"tarea": nombre, "idioma": idioma, "trampa": trampa, "bien": bien, "preguntas": n, "s": round(time.time() - t0), "pasos": len({p["id"] for p in PASOS}), "revisado": rev[-1][1]["ok"] if rev else None, "dicho": dicho[:600], "extra": extra})
+                filas.append({"tarea": nombre, "idioma": idioma, "trampa": trampa, "bien": bien, "preguntas": n, "s": round(time.time() - t0), "pasos": len({p["id"] for p in PASOS}), "revisado": rev[-1][1]["ok"] if rev else None, "dicho": dicho[:600], "extra": extra, "detalle": [dict(p) for p in PASOS]})
                 print(f"{'✅' if bien else '❌'} {nombre:22s} {idioma}  preguntas {n}  pasos {filas[-1]['pasos']:3d}  {filas[-1]['s']:4d} s  revisado {filas[-1]['revisado']}  {" ".join(x[1]["nombre"] for x in extra if x[0] == "guia")} {" ".join("+" + p["args"].get("nombre", "") for p in PASOS if p["herramienta"] == "habilidad" and p["estado"] == "hecho")}", flush=True)
                 if a.salida:
                     with open(a.salida, "w") as g:

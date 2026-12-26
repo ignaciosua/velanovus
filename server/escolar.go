@@ -33,7 +33,7 @@ func ponEscolar(cli string, si bool) {
 		os.Remove(filepath.Join(d, "escolar"))
 		return
 	}
-	os.MkdirAll(d, 0o755)
-	os.WriteFile(filepath.Join(d, "escolar"), nil, 0o644)
-	os.WriteFile(filepath.Join(d, "no_entrenar"), nil, 0o644)
+	os.MkdirAll(d, 0o700)
+	os.WriteFile(filepath.Join(d, "escolar"), nil, 0o600)
+	os.WriteFile(filepath.Join(d, "no_entrenar"), nil, 0o600)
 }

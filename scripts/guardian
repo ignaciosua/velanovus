@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Usage: velanovus guardian [status | on | system | off | scan | hunt [--yes] [--no-ai] | alerts | engines]
+#
+# Controls Velanovus Guardian, the local watchdog, custom broad-spectrum scanner,
+# optional ClamAV/YARA integration, and read-only ALL IN deep hunt (strictly on
+# this computer; never scans other devices or modifies anything automatically).
+#
+#   status         show current Guardian mode, alerts count and local engines (default)
+#   on             enable Guardian in Velanovus self-protection mode
+#   system         enable Guardian in Velanovus + System user-level watchdog mode
+#   off            disable Guardian
+#   scan           run a quick read-only scan
+#   hunt           run ALL IN deep hunt (100% read-only, this computer only; asks confirmation unless --yes)
+#   alerts         list open Guardian alerts
+#   engines        check/prepare local known-malware engines (ClamAV, YARA, local IOCs)
+#   -h, --help     show this help
+#
+# Exit codes: 0 ok, 1 failure, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+cmd=${1:-status}
+shift || true
+yes=0 ai=1
+while (($#)); do
+  case $1 in
+    -y|--yes) yes=1 ;;
+    --no-ai) ai=0 ;;
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+  shift
+done
+
+case $cmd in
+  -h|--help|help) help_from_header; exit 0 ;;
+  engines) exec "$VN_ROOT/scripts/setup-guardian" ;;
+  status|on|system|off|scan|hunt|alerts) ;;
+  *) die "unknown guardian command: $cmd (see --help)" 2 ;;
+esac
+
+# Encuentra URL del servidor local corriendo; si no corre y solo piden on/system/off, actualiza local.json.
+server_url() {
+  local u
+  u=$("$VN_ROOT/scripts/status" 2>/dev/null | sed -n 's|.*\(http://127\.0\.0\.1:[0-9]*\).*|\1|p' | head -1)
+  echo "$u"
+}
+
+URL=$(server_url)
+if [[ -z $URL ]]; then
+  case $cmd in
+    on|system|off)
+      modo=velanovus
+      [[ $cmd == system ]] && modo=system
+      [[ $cmd == off ]] && modo=off
+      exec "$VN_ROOT/scripts/setup" --non-interactive --reconfigure --guardian "$modo" ;;
+    status)
+      if [[ -f $CONFIG_PATH ]]; then
+        m=$(sed -n 's/.*"guardian"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_PATH" | head -1)
+        echo "Velanovus is stopped (configured guardian mode: ${m:-off})"
+      else
+        echo "Velanovus is not configured yet (guardian: off)"
+      fi
+      exit 0 ;;
+    *)
+      die "Velanovus is not running: run 'velanovus start' first" 1 ;;
+  esac
+fi
+
+cookie=$(mktemp)
+trap 'rm -f "$cookie"' EXIT
+curl -fsS -c "$cookie" -X POST "$URL/v1/sesion" >/dev/null || die "could not create local session at $URL" 1
+
+case $cmd in
+  status)
+    curl -fsS -b "$cookie" "$URL/v1/guardian" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+m = d.get("motores") or {}
+yara = "yes (%d rules)" % (m.get("reglas_yara") or 0) if m.get("yara") else "no"
+print("mode:        %s" % d.get("modo", "off"))
+print("open alerts: %s" % d.get("abiertas", 0))
+print("quarantine:  %d" % len(d.get("cuarentena") or []))
+print("last scan:   %s" % (d.get("ultimo_escaneo") or "never"))
+print("engines:     velanovus-scanner, iocs=%d, clamav=%s, yara=%s" % (m.get("iocs") or 0, m.get("clamav") or "no", yara))
+' ;;
+  on|system|off)
+    modo=velanovus
+    [[ $cmd == system ]] && modo=system
+    [[ $cmd == off ]] && modo=off
+    curl -fsS -b "$cookie" -H "Content-Type: application/json" -d "{\"modo\":\"$modo\"}" "$URL/v1/guardian/modo" >/dev/null || die "could not change guardian mode" 1
+    echo "Guardian mode set to: $modo" ;;
+  scan)
+    curl -fsS -b "$cookie" -X POST "$URL/v1/guardian/escaneo" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print("Quick scan finished: %d new alerts (%d open total)" % (d.get("nuevas") or 0, d.get("abiertas") or 0))
+' ;;
+  alerts)
+    curl -fsS -b "$cookie" "$URL/v1/guardian" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+ab = [a for a in (d.get("alertas") or []) if not a.get("resuelta")]
+if not ab:
+    print("No open Guardian alerts.")
+    sys.exit(0)
+for a in ab:
+    ev = a.get("evidencia") or {}
+    loc = ev.get("ruta") or ev.get("puerto") or ("PID %s" % ev["pid"] if ev.get("pid") else "")
+    print("[%7s] %s (%s) %s" % ((a.get("severidad") or "").upper(), a.get("titulo"), a.get("origen"), loc))
+    print("          %s" % a.get("detalle"))
+' ;;
+  hunt)
+    if ((yes == 0)); then
+      echo "ALL IN Mode (Deep Hunt): 100% READ-ONLY, strictly on THIS computer."
+      echo "It will inspect Velanovus integrity, user persistence, user processes, local ports,"
+      echo "high-risk folders (Downloads, /tmp, /dev/shm, autostart, agent folders) and local ClamAV/YARA if installed."
+      echo "Nothing will be modified, deleted, or sent off this computer."
+      [[ -t 0 ]] || die "pass --yes to confirm ALL IN mode non-interactively" 2
+      read -r -p "Proceed with read-only ALL IN deep hunt? [y/N]: " ans || true
+      [[ $ans == [yYsS]* ]] || { echo "Cancelled."; exit 0; }
+    fi
+    ia_bool=true
+    ((ai == 0)) && ia_bool=false
+    curl -fsSN -b "$cookie" -H "Content-Type: application/json" \
+      -d "{\"confirmado\":true,\"analizar_ia\":$ia_bool}" "$URL/v1/guardian/hunt" | python3 -c '
+import json, sys
+ev = ""
+for raw in sys.stdin:
+    l = raw.rstrip("\r\n")
+    if l.startswith("event: "):
+        ev = l[7:]
+    elif l.startswith("data: "):
+        d = json.loads(l[6:])
+        if ev == "fase":
+            print("==> %s" % (d.get("descripcion") or d.get("fase")), flush=True)
+        elif ev == "hallazgo":
+            print("  [%7s] %s" % ((d.get("severidad") or "").upper(), d.get("titulo")), flush=True)
+        elif ev == "fin":
+            print("\nALL IN finished: %d files scanned, %d findings (%.1fs)" % (d.get("archivos_revisados") or 0, len(d.get("hallazgos") or []), (d.get("duracion_ms") or 0) / 1000.0))
+            for c in d.get("correlaciones") or []:
+                print("  * %s" % c)
+            if d.get("resumen_ia"):
+                print("\n" + d["resumen_ia"])
+        elif ev == "error":
+            print("error:", d.get("error"), file=sys.stderr)
+            sys.exit(1)
+' ;;
+esac

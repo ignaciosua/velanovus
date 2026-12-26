@@ -76,7 +76,7 @@ check "get.sh --update leaves PATH as it was" bash -c "${G[*]@Q} --update >/dev/
 check "get.sh hands its options to the assistant" bash -c "${G[*]@Q} --yes --preset esencial </dev/null | grep -q 'assistant --yes --preset esencial'"
 check "velanovus setup runs the assistant; update with nothing newer stops" bash -c "'$GH/.local/bin/velanovus' setup --dry-run | grep -q 'assistant --dry-run' && HOME='$GH' XDG_DATA_HOME= VELANOVUS_VERSION=v9.9.9 '$GH/.local/bin/velanovus' update | grep -q 'already the newest'"
 check "the installer of the .deb runs get.sh and says how to go on" bash -c "env HOME='$GH' LANG=en XDG_DATA_HOME= VELANOVUS_RELEASES='file://${R// /%20}' VELANOVUS_GET='file://${S// /%20}/get.sh' '$ROOT/instalador/velanovus-setup' --version v9.9.9 --no-onboard </dev/null | grep -q '^Done. From now on'"
-check "the installer of the .deb fails if the download fails" fails_with 1 env LANG=en VELANOVUS_GET="file://$T/no-such-file" "$ROOT/instalador/velanovus-setup"
+check "the installer of the .deb fails if the download fails" bash -c "rc=0; env LANG=en VELANOVUS_GET='file://$T/no-such-file' '$ROOT/instalador/velanovus-setup' </dev/null || rc=\$?; test \"\$rc\" -eq 1"
 mkdir -p "$T/term" && printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s"\n' "$T/term/args" >"$T/term/xdg-terminal-exec" && chmod +x "$T/term/xdg-terminal-exec"
 check "the Velanovus icon goes on with an unfinished installation, in a terminal" bash -c "PATH='$T/term':\$PATH VELANOVUS_BIN='$T/none' '$S/velanovus' app </dev/null && grep -qx '$S/install' '$T/term/args'"
 check "the Windows installer is ASCII with CRLF line ends" python3 -c "b = open('$ROOT/instalador/Velanovus-Setup.cmd', 'rb').read(); b.decode('ascii'); assert b.count(b'\n') == b.count(b'\r\n') > 20"
@@ -213,6 +213,9 @@ check "stop" "$S/stop"
 check "setup --private goes back to the local model" bash -c "'$S/setup' ${SETUP[*]@Q} --reconfigure --private >/dev/null && grep -q '\"web_api\": \"\"' '$XDG_CONFIG_HOME/velanovus/local.json' && grep -q '\"manage_model_server\": true' '$XDG_CONFIG_HOME/velanovus/local.json'"
 kill "$webpid"
 check "setup --lan stores the home network address; --no-lan turns it off" bash -c "c='$XDG_CONFIG_HOME/velanovus/local.json'; '$S/setup' ${SETUP[*]@Q} --reconfigure --lan >/dev/null && grep -q '\"lan_listen\": \"0.0.0.0:8091\"' \"\$c\" && '$S/setup' ${SETUP[*]@Q} --reconfigure --no-lan >/dev/null && grep -q '\"lan_listen\": \"\"' \"\$c\""
+check "setup --guardian toggles off, velanovus, and system" bash -c "c='$XDG_CONFIG_HOME/velanovus/local.json'; '$S/setup' ${SETUP[*]@Q} --reconfigure --guardian >/dev/null && grep -q '\"guardian\": \"velanovus\"' \"\$c\" && '$S/setup' ${SETUP[*]@Q} --reconfigure --guardian-system >/dev/null && grep -q '\"guardian\": \"system\"' \"\$c\" && '$S/setup' ${SETUP[*]@Q} --reconfigure --no-guardian >/dev/null && grep -q '\"guardian\": \"off\"' \"\$c\""
+check "setup-guardian prepares private rules and IOC files (0700/0600)" bash -c "'$S/setup-guardian' >/dev/null && test -d '$XDG_DATA_HOME/velanovus/data/guardian/rules' && test -f '$XDG_DATA_HOME/velanovus/data/guardian/ioc_sha256.txt' && test \$(stat -c %a '$XDG_DATA_HOME/velanovus/data/guardian/ioc_sha256.txt') = 600"
+check "guardian CLI toggles mode, runs quick scan and read-only ALL IN hunt" bash -c "'$S/start' >/dev/null && '$S/guardian' on | grep -q 'velanovus' && '$S/guardian' status | grep -q 'mode:        velanovus' && '$S/guardian' scan | grep -q 'Quick scan finished' && '$S/guardian' hunt --yes --no-ai | grep -q 'ALL IN finished' && '$S/guardian' off | grep -q 'off' && '$S/stop' >/dev/null"
 
 # With the experts: a stand-in venv that points at an installed one, so the test needs no network.
 if [[ -n ${VELANOVUS_E2E_WORKER_PYTHON:-} ]]; then

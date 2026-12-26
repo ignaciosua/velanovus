@@ -96,6 +96,7 @@ if [[ ! -f $PDIR/.env ]]; then
   secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
   libre() { local p=$1; while port_in_use "$p"; do p=$((p + 1)); done; echo "$p"; }   # another program may use the default
   scraper=$(secret)
+  install -m 0600 /dev/null "$PDIR/.env.new"
   sed -e "s|^PENTAGI_IMAGE=.*|PENTAGI_IMAGE=vxcontrol/pentagi@sha256:03ff1a782a9b87a90375d898789934687cc9256edf3e87e7748eaaa6b1f49d27|" \
     -e "s|^PGVECTOR_IMAGE=.*|PGVECTOR_IMAGE=vxcontrol/pgvector@sha256:09afd689127bdb42319a133b2ef7cd4318b7ebda58412644975d6eacd2367fb0|" \
     -e "s|^SCRAPER_IMAGE=.*|SCRAPER_IMAGE=vxcontrol/scraper@sha256:679cc9317b40336c826444d2dbb0782de895dbcdd7421729bb8e6c651603c742|" \

@@ -8,6 +8,7 @@
 #   status     is it running, and where  open     start it if needed and open its window
 #   app        Velanovus as a desktop app (downloads Electron the first time)
 #   agente     the folder agent in this terminal: velanovus agente [FOLDER]
+#   guardian   local watchdog, custom scanner and read-only ALL IN hunt: velanovus guardian --help
 #   doctor     check this computer       smoke    quick test of a running install
 #   models     list, download or remove optional models
 #   update     download the newest release (checked) and keep your settings and models
@@ -38,7 +39,7 @@ case $cmd in
     done
     command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 &
     exit 0 ;;
-  start|stop|status|doctor|smoke|models|uninstall|agente|app) exec "$s/$cmd" "$@" ;;
+  start|stop|status|doctor|smoke|models|uninstall|agente|guardian|app) exec "$s/$cmd" "$@" ;;
   version|-V|--version)
     for b in "$s/../bin/velanovus" "${XDG_DATA_HOME:-$HOME/.local/share}/velanovus/bin/velanovus"; do [[ -x $b ]] && exec "$b" --version; done
     echo "Velanovus is not installed: velanovus setup" >&2; exit 1 ;;

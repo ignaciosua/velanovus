@@ -72,7 +72,8 @@ falla.clear(); r, t = prueba("--yes", "--with", "fotos"); assert r == 0 and [h f
 falla.add("chat_27b"); assert prueba("--yes")[0] == 1 and not any(h.startswith("setup") for h in hechos); limpia()
 
 n = str(list(A.OPCIONES).index("musica") + 1)
-r, t = prueba(teclas=["", "", "4b", "e", n, "", "n", "s"]); assert r == 0 and "get chat_4b" in hechos and "get musica" not in hechos, t       # says no to the license
+r, t = prueba(teclas=["", "", "4b", "e", n, "", "n", "s"]); assert r == 0 and "get chat_4b" in hechos and "get musica" not in hechos and any("--lang es" in h for h in hechos if h.startswith("setup ")), t       # says no to the license
+limpia(); r, t = prueba(teclas=["en", "", "4b", "e", "", "s"]); assert r == 0 and any("--lang en" in h for h in hechos if h.startswith("setup ")), (t, hechos)   # chosen language is saved to local.json
 limpia(); r, t = prueba(teclas=["en", "", "", "e", "", "n"]); assert r == 1 and "Nothing was changed" in t and not hechos, t
 limpia(); r, t = prueba(teclas=["", ""]); assert r == 1 and not hechos, t                                                                  # input closed halfway
 

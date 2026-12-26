@@ -85,8 +85,8 @@ func agregaVectores(dir string, hs []string, cache map[string][]float32) {
 	if len(buf) == 0 {
 		return
 	}
-	os.MkdirAll(dir, 0o755)
-	if f, err := os.OpenFile(filepath.Join(dir, "vectores.bin"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+	os.MkdirAll(dir, 0o700)
+	if f, err := os.OpenFile(filepath.Join(dir, "vectores.bin"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
 		f.Write(buf)
 		f.Close()
 	}

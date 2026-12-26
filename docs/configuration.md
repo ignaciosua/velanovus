@@ -17,7 +17,7 @@ The file is data only; it is never executed as a script.
 | `manage_model_server` | `VELANOVUS_MANAGE_MODEL_SERVER` / `-manage-model-server` | bool | `true` | `true`: Velanovus starts and stops `llama-server` itself. `false`: use a server already running at `model_url` |
 | `model_path` | `VELANOVUS_MODEL_PATH` / `-model-path` | string | `""` | Absolute path to a `.gguf`; required when `manage_model_server` is `true` |
 | `llama_server` | `VELANOVUS_LLAMA_SERVER` / `-llama-server` | string | `""` | Absolute path to the `llama-server` executable; required when managed |
-| `context` | `VELANOVUS_CONTEXT` / `-context` | int | `0` | Tokens per conversation. `0` (or `12288`, the old default) chooses from the free memory of the graphics card, or of the computer without one: 12288 to 65536. Or set 8192 – 1048576; Bonsai supports 262144. Each token takes 64 KiB with the 27B and 32 KiB with the smaller ones, for each answer in `parallel` (at least two). Long conversations are compacted: the oldest part becomes a summary |
+| `context` | `VELANOVUS_CONTEXT` / `-context` | int | `0` | Tokens per conversation. `0` (or `12288`, the old default) chooses from the free memory of the graphics card, or of the computer without one: 12288 to 65536 (with the 27B, its first 32768 come before room is set aside for the experts). Or set 8192 – 1048576; Bonsai supports 262144. Each token takes 34 KiB with the 27B (stored compressed) and 32 KiB with the smaller ones, for each answer in `parallel` (at least two). Long conversations are compacted: the oldest part becomes a summary |
 | `threads` | `VELANOVUS_THREADS` / `-threads` | int | `0` | 0 lets `llama-server` choose; otherwise 1 – 1024 |
 | `parallel` | `VELANOVUS_PARALLEL` / `-parallel` | int | `2` | 1 – 64 simultaneous answers. `llama-server` gets `context` × `parallel` tokens (at least `context` × 2), shared: an answer may use the free part to reason |
 | `startup_timeout_sec` | `VELANOVUS_STARTUP_TIMEOUT_SEC` / `-startup-timeout-sec` | int | `120` | ≥ 10. How long `./scripts/start` waits for the model to load |
@@ -35,6 +35,7 @@ The file is data only; it is never executed as a script.
 | `web_api` | `VELANOVUS_WEB_API` / `-web-api` | string | `""` | Empty: private (the chat runs here). Set by `velanovus setup` when you choose Velanovus Web, e.g. `https://velanovus.com/api/v1`: the chat goes there and your messages leave this computer. Needs `manage_model_server: false`. [privacy.md](privacy.md) |
 | `web_key_file` | `VELANOVUS_WEB_KEY_FILE` / `-web-key-file` | string | `""` | Absolute path of the `vn-…` key for `web_api` (the installer writes `~/.config/velanovus/web-key`, 0600). |
 | `lan_listen` | `VELANOVUS_LAN_LISTEN` / `-lan-listen` | string | `""` | Empty: off. `0.0.0.0:8091` (`velanovus setup --lan`): also listen on your home network over HTTPS, for phones paired with a code from *Your data → Use from your phone*. Paired devices see what the public site shows: no folder agent, no diagnostics. [privacy.md](privacy.md) |
+| `guardian` | `VELANOVUS_GUARDIAN` / `-guardian` | string | `"off"` | `"off"` (disabled), `"velanovus"` (local self-protection: config/key permissions, HTTP attack spikes, uploaded files, prompt injection), or `"system"` (also user-level persistence, downloads, processes, exposed local ports, custom scanner and read-only ALL IN deep hunt; see [guardian.md](guardian.md)) |
 | `update_check` | `VELANOVUS_UPDATE_CHECK` / `-update-check` | bool | `true` | Twice a day at most, asks GitHub which release is the newest, to tell you in the app, the browser and `velanovus status` that you can update. Nothing is downloaded until you choose *Update*. [privacy.md](privacy.md) |
 | `finnhub_key_file` | `VELANOVUS_FINNHUB_KEY_FILE` / `-finnhub-key-file` | string | `""` | File with your own [finnhub.io](https://finnhub.io/) key: enables US stock prices. Needs `internet` |
 
@@ -131,7 +132,7 @@ Velanovus's own local-only settings and no-telemetry rules are unchanged.
 
 ## Passing extra options to llama-server
 
-Velanovus starts `llama-server` with `--host`, `--port`, `-m`, `-c`, `-np`, `-t`, `--mmproj`, `--jinja`, `--no-webui` and `--cache-ram 1024` (at most 1 GB of RAM for past prompts).
+Velanovus starts `llama-server` with `--host`, `--port`, `-m`, `-c`, `-np`, `-t`, `--mmproj`, `--jinja`, `--no-webui` and `--cache-ram` (1024 MiB by default; up to 6144 MiB for the 27B model when ample RAM is free, to keep long agent prompts warm across checker calls).
 `llama-server` also reads its other options from `LLAMA_ARG_*` environment variables, and
 it inherits the environment of `./scripts/start`. For example, to keep the model on the
 CPU even when `llama-server` was built with GPU support:

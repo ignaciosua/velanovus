@@ -735,12 +735,13 @@ def juzga(t, pl, r):
     return ValueError("el resultado no responde a la peticion: el experto pidio un archivo o dijo que no lo podia abrir, pero la peticion ya lo trae") if x and REHUSA.search(x) else None
 def con_error(t, pl, e):   # la peticion con lo que fallo, para el nivel 2
     return f"{t}\n[El plan anterior fallo. Plan: {' ; '.join(l for l in pl.strip().splitlines() if l)} -> error: {type(e).__name__}: {str(e)[:240]}. Haz otro plan que si funcione: corrige el valor o usa otro experto.]"
-def replanea(textos, planes, errores, adjuntos):   # nivel 2 con el error a la vista + las mismas reglas fijas de enruta
+def replanea(textos, planes, errores, adjuntos, sin_red=None):   # nivel 2 con el error a la vista + las mismas reglas fijas de enruta
     nuevos = [ajusta_adjunto(pl, a) for pl, a in zip(planea([con_error(t, pl, e) for t, pl, e in zip(textos, planes, errores)], adjuntos), adjuntos)]
-    nuevos = [pl if t in SIN_RED and usa_red(n) else n for t, pl, n in zip(textos, planes, nuevos)]   # sin permiso de internet, un plan corregido tampoco sale
+    sr = sin_red or [False] * len(textos)
+    nuevos = [pl if (no_red or t in SIN_RED) and usa_red(n) else n for t, pl, n, no_red in zip(textos, planes, nuevos, sr)]   # sin permiso de internet, un plan corregido tampoco sale
     return ajusta(textos, nuevos, adjuntos)
 
-def resuelve(textos, adjuntos=None, log=None, jaulas=None, planes=None, vueltas=None):   # planes: ya enrutados (la API decide antes si un mensaje del chat es conversacion o tarea)   # jaulas: una carpeta por peticion (API); las rutas no salen de ahi y los expertos con JAULA trabajan dentro
+def resuelve(textos, adjuntos=None, log=None, jaulas=None, planes=None, vueltas=None, sin_red=None):   # planes: ya enrutados (la API decide antes si un mensaje del chat es conversacion o tarea)   # jaulas: una carpeta por peticion (API); las rutas no salen de ahi y los expertos con JAULA trabajan dentro
     """Peticiones en espanol -> respuestas. El enrutador (modelo en la L2) planea todas de una vez; luego, paso a paso, cada experto
     se llama UNA vez con el trabajo de todas las peticiones (si es por elemento). Devuelve (respuestas, planes, tiempos)."""
     reg = registro(); t = {}; t0 = time.perf_counter(); vueltas = VUELTAS if vueltas is None else vueltas
@@ -801,13 +802,13 @@ def resuelve(textos, adjuntos=None, log=None, jaulas=None, planes=None, vueltas=
         for i, r in enumerate(resp):
             if not isinstance(r, Exception) and (e := juzga(textos[i], planes[i], r)): antes[i], resp[i] = r, e
     if vueltas > 0 and (malos := [i for i, r in enumerate(resp) if replaneable(r)]):   # ciclo: el error regresa al nivel 2, que corrige el plan
-        t1 = time.perf_counter(); adj = adjuntos or [None] * len(textos)
-        try: nuevos = replanea([textos[i] for i in malos], [planes[i] for i in malos], [resp[i] for i in malos], [adj[i] for i in malos])
+        t1 = time.perf_counter(); adj = adjuntos or [None] * len(textos); sr = sin_red or [False] * len(textos)
+        try: nuevos = replanea([textos[i] for i in malos], [planes[i] for i in malos], [resp[i] for i in malos], [adj[i] for i in malos], sin_red=[sr[i] for i in malos])
         except Exception: nuevos = None
         if not nuevos:
             for i in antes: resp[i] = antes[i]
         if nuevos:
-            r2, p2, t2 = resuelve([textos[i] for i in malos], [adj[i] for i in malos], jaulas=[jaulas[i] for i in malos] if jaulas else None, planes=nuevos, vueltas=vueltas - 1)
+            r2, p2, t2 = resuelve([textos[i] for i in malos], [adj[i] for i in malos], jaulas=[jaulas[i] for i in malos] if jaulas else None, planes=nuevos, vueltas=vueltas - 1, sin_red=[sr[i] for i in malos])
             for i, r, p in zip(malos, r2, p2):
                 ok = not isinstance(r, Exception); REPLANEADOS.append((textos[i], planes[i], f"{type(resp[i]).__name__}: {resp[i]}"[:300], p, ok))
                 if ok or isinstance(r, PermissionError): resp[i], planes[i] = r, p
@@ -828,4 +829,7 @@ if __name__ == "__main__":   # chequeo sin modelo: registro, búsqueda, ejemplos
     assert "idioma" not in corrige_reales("¿Qué figuras ves en esta imagen?", "#1=describe(imagenes=#0,idioma='en',detalle=True)\nresponde(#1)\n", None) and "idioma='en'" in corrige_reales("describe la foto en inglés", "#1=describe(imagenes=#0,idioma='en')\nresponde(#1)\n", None)
     assert not any(edicion(m, pl) for m in ("dibuja un perro", "ahora otro faro", "quiero una imagen de un barco", "haz una imagen de un barco")) and edicion("que sea de noche", "#1=describe(imagenes=#0)\nresponde(#1)\n") is None
     import types as _t; sys.modules["externos._prueba"] = _t.ModuleType("_prueba"); _uso["_prueba"] = 1   # con un experto usado y la GPU ociosa no truena (mataba el hilo del trabajador)
-    vram_expertos(); assert not _a_ram("_prueba"); _uso.pop("_prueba"); print("ok")
+    vram_expertos(); assert not _a_ram("_prueba"); _uso.pop("_prueba")
+    _pl_orig = planea; planea = lambda ts, adj=None: ['#1=clima(lugar="Puebla")\nresponde(#1)\n' for _ in ts]
+    assert replanea(["clima Puebla"], ["#1=responde(preguntas=#P)\nresponde(#1)\n"], [ValueError("x")], [None], sin_red=[True])[0].startswith("#1=responde(") and not SIN_RED
+    planea = _pl_orig; print("ok")

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -133,6 +134,9 @@ func TestMemoriaConversaciones(t *testing.T) {
 	w := trabajadorFalso()
 	defer w.Close()
 	*trabajador = w.URL
+	convsMu.Lock() // sin las conversaciones de otras pruebas: el modelo falso le pone a todos la misma nota
+	clear(convs)
+	convsMu.Unlock()
 	tokSistema = tokens(sistema)
 	srv := httptest.NewServer(rutas())
 	defer srv.Close()
@@ -272,5 +276,141 @@ func TestTextoMensajeChat(t *testing.T) { // la hoja lleva la peticion y el resu
 	}
 	if r, _ := textoMensaje(&mensaje{Role: "assistant", Content: "Listo.", oculto: true}); r != "" {
 		t.Fatal("oculto")
+	}
+}
+
+func TestCompletaAuxNoRazona(t *testing.T) {
+	antesB, antesP, antesURL, antesAux := chatBonsai, chatPiensa, *llmURL, *llmAuxURL
+	defer func() {
+		chatBonsai, chatPiensa, *llmURL, *llmAuxURL = antesB, antesP, antesURL, antesAux
+		modeloVisto.Lock()
+		modeloVisto.nombre = ""
+		modeloVisto.Unlock()
+	}()
+	chatBonsai, chatPiensa, *llmAuxURL = true, true, ""
+	var pienso atomic.Bool
+	var llamadas atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/models" {
+			fmt.Fprint(w, `{"data":[{"id":"Ternary-Bonsai-2.5-27B-Q2_0.gguf"}]}`)
+			return
+		}
+		llamadas.Add(1)
+		var q struct {
+			ChatTemplateKwargs map[string]bool `json:"chat_template_kwargs"`
+		}
+		json.NewDecoder(r.Body).Decode(&q)
+		if q.ChatTemplateKwargs["enable_thinking"] {
+			pienso.Store(true)
+		}
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"El usuario: trabaja en Go"}}]}`)
+	}))
+	defer srv.Close()
+	*llmURL = srv.URL
+	modeloVisto.Lock()
+	modeloVisto.nombre = ""
+	modeloVisto.Unlock()
+	out, err := completaAux([]*mensaje{{Role: "user", Content: "hola"}}, 120)
+	if err != nil || out != "El usuario: trabaja en Go" {
+		t.Fatalf("completaAux: %q %v", out, err)
+	}
+	if pienso.Load() || llamadas.Load() != 1 {
+		t.Fatalf("completaAux activó razonamiento o reintentó de más: pienso=%v llamadas=%d", pienso.Load(), llamadas.Load())
+	}
+}
+
+func TestAnotaPendientesRespetaEncargoActivo(t *testing.T) {
+	*dirAPI = t.TempDir()
+	var llamadas atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		llamadas.Add(1)
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"El usuario se llama Ana"}}]}`)
+	}))
+	defer srv.Close()
+	antesURL, antesInact := *llmURL, *memInactiva
+	*llmURL, *memInactiva = srv.URL, 0
+	defer func() { *llmURL, *memInactiva = antesURL, antesInact }()
+	convsMu.Lock()
+	clear(convs)
+	c := &conversacion{ID: "00000000000000ee", Cliente: "ana", Turnos: 1, usado: time.Now().Add(-time.Minute),
+		Mensajes: []*mensaje{{Role: "user", Content: "me llamo Ana"}}}
+	convs[c.ID] = c
+	convsMu.Unlock()
+	defer func() { convsMu.Lock(); delete(convs, c.ID); convsMu.Unlock() }()
+	enc := &encargo{cambio: make(chan struct{})}
+	encargos.Store("ana:test-mem", enc)
+	defer encargos.Delete("ana:test-mem")
+	anotaPendientes()
+	if llamadas.Load() != 0 || c.Notado != 0 {
+		t.Fatalf("anotaPendientes corrió durante un encargo activo: llamadas=%d notado=%d", llamadas.Load(), c.Notado)
+	}
+	enc.mu.Lock()
+	enc.fin = true
+	enc.mu.Unlock()
+	anotaPendientes()
+	if llamadas.Load() == 0 || c.Notado != 1 {
+		t.Fatalf("anotaPendientes no corrió al terminar el encargo: llamadas=%d notado=%d", llamadas.Load(), c.Notado)
+	}
+}
+
+func TestMemoriaResumeRespetaParalelo(t *testing.T) {
+	antes := paralelo
+	paralelo = 2
+	defer func() { paralelo = antes }()
+	m := memoriaDe(t, 16)
+	var enCurso, pico atomic.Int32
+	err := m.resume(func(a, b string) (string, error) {
+		cur := enCurso.Add(1)
+		for {
+			prev := pico.Load()
+			if cur <= prev || pico.CompareAndSwap(prev, cur) {
+				break
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+		enCurso.Add(-1)
+		return junta(a, b)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pico.Load() > 2 {
+		t.Fatalf("resume lanzó %d llamadas simultáneas con paralelo=2", pico.Load())
+	}
+}
+
+func TestPermisosPrivados(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permisos POSIX")
+	}
+	t.Setenv("VELANOVUS_DATA", t.TempDir())
+	antesAPI := *dirAPI
+	*dirAPI = t.TempDir()
+	defer func() { *dirAPI = antesAPI }()
+	m := cargaMemoria("ana")
+	m.anota([]string{"nota 1", "nota 2"}, true)
+	m.resume(junta)
+	c := &conversacion{ID: "00000000000000ff", Cliente: "ana", Mensajes: []*mensaje{{Role: "user", Content: "hola"}}}
+	c.guarda()
+	if err := guardaProgramadas("ana", []programada{{ID: "p1", Pedido: "clima", Hora: "08:00"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := guardaAparatos([]aparato{{ID: "a1", Huella: "h", Cliente: "ana", Nombre: "Tel"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{
+		filepath.Join(m.dir, "LOG.txt"),
+		filepath.Join(m.dir, "arbol.json"),
+		rutaConv("ana", c.ID),
+		rutaProgramadas("ana"),
+		rutaAparatos(),
+	} {
+		st, err := os.Stat(f)
+		if err != nil {
+			t.Fatalf("stat %s: %v", f, err)
+		}
+		if perm := st.Mode().Perm(); perm&0o077 != 0 {
+			t.Errorf("%s tiene permisos demasiado abiertos: %04o (debe ser 0600)", f, perm)
+		}
 	}
 }

@@ -3,7 +3,9 @@ igual que la página agente.html: mismos modos, mismas preguntas antes de cambia
 Solo biblioteca estándar."""
 import argparse, http.client, http.cookiejar, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
-ES = not os.environ.get("LANG", "").lower().startswith("en")
+_lang_cfg = os.environ.get("VELANOVUS_LANGUAGE", "").lower()
+_lang_env = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").lower()
+ES = _lang_cfg == "es" or (_lang_cfg != "en" and _lang_env.startswith("es"))
 GIT = "winget install Git.Git" if os.name == "nt" else "sudo apt install git"
 MODOS = ["planear", "preguntar", "editar", "auto"]
 
@@ -82,14 +84,19 @@ def eventos(resp):
 
 # --- pasos ---
 
-ICONO = {"listar": "📂", "leer": "📄", "buscar": "🔎", "escribir": "✏️", "editar": "✏️",
+ICONO = {"listar": "📂", "leer": "📄", "buscar": "🔎", "explorar": "🔭", "escribir": "✏️", "editar": "✏️",
          "mover": "↪️", "borrar": "🗑️", "ejecutar": "▶️",
-         "recordar": "🧠", "habilidad": "📘", "plan": "🗒️", "experto": "🧩"}
+         "recordar": "🧠", "habilidad": "📘", "plan": "🗒️", "experto": "🧩", "avanza": "🗺️", "pagina": "🌐"}
 
 
 def resumen(p):
     a = p.get("args") or {}
-    obj = a.get("ruta") or a.get("comando") or a.get("patron") or a.get("nota") or a.get("nombre") or a.get("pedido") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
+    if p["herramienta"] == "explorar":
+        obj = (f"{a['ruta']}: " if a.get("ruta") else "") + (a.get("pregunta") or "")
+    elif p["herramienta"] == "leer" and (a.get("desde") or a.get("hasta")):
+        obj = f"{a.get('ruta', '')}:{a.get('desde') or 1}-{a.get('hasta') or ''}"
+    else:
+        obj = a.get("ruta") or a.get("comando") or a.get("patron") or a.get("nota") or a.get("nombre") or a.get("pedido") or (f"{a.get('de')} → {a.get('a')}" if "de" in a else "")
     return f"{ICONO.get(p['herramienta'], '•')} {p['herramienta']} {obj}".rstrip()
 
 
@@ -141,7 +148,7 @@ def sigue(cli, resp, final, puntos, leer, estado):
                     print(color("2", "  " + resumen(d)))
                     if d["herramienta"] == "plan":
                         print(color("2", d.get("resultado", "")))
-                    if d.get("punto") and d["herramienta"] not in ("listar", "leer", "buscar"):
+                    if d.get("punto") and d["herramienta"] not in ("listar", "leer", "buscar", "explorar"):
                         puntos.append(d["punto"])
                 elif est == "error":
                     print(color("31", f"  {resumen(d)}: {d.get('resultado', '')}"))
@@ -159,6 +166,10 @@ def sigue(cli, resp, final, puntos, leer, estado):
                     print(color("2", "🔍 " + t("Lo revisé y le falta algo; sigo: ", "I checked it and something is missing; continuing: ") + d["falta"]))
                 else:
                     print(color("33", "⚠️ " + t("terminado, sin poder comprobarlo del todo", "finished, but not fully checked") + (f": {d['falta']}" if d.get("falta") else "")))
+            elif nombre == "hoja":
+                print("🗺️  " + t("Hoja de ruta", "Roadmap") + (color("2", " · " + t("cambió porque: ", "changed because: ") + d["cambio"]) if d.get("cambio") else ""))
+                for p in d["pasos"]:
+                    print(color("2" if p.get("hecho") else "0", f"  {'✓' if p.get('hecho') else '·'} {p['id']}. {p['haz']}" + (f"  📘 {p['con']}" if p.get("con") else "")))
             elif nombre == "guia":
                 print(color("2", "🧭 " + t("Sigo una guía: ", "Following a guide: ") + d["nombre"]))
             elif nombre == "atoron":

@@ -33,9 +33,12 @@ func modeloFalso(t *testing.T, respuestas ...string) (*[]string, func()) {
 		defer mu.Unlock()
 		vistos = append(vistos, string(b))
 		if n >= len(respuestas) {
-			t.Errorf("el modelo falso no tiene más respuestas")
+			t.Errorf("el modelo falso no tiene más respuestas: %s", cola(string(b), 700))
 			w.WriteHeader(500)
 			return
+		}
+		if strings.HasPrefix(respuestas[n], `{"error"`) {
+			w.WriteHeader(400)
 		}
 		io.WriteString(w, respuestas[n])
 		n++
@@ -61,6 +64,7 @@ func preparaAgente(t *testing.T, modo string) string {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("sin git")
 	}
+	eligeAlEmpezar = false
 	d := t.TempDir()
 	carpeta := filepath.ToSlash(filepath.Join(d, "proyecto")) // va dentro de JSON: en Windows, C:/…
 	os.MkdirAll(carpeta, 0o755)

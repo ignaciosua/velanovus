@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -125,6 +126,7 @@ func empiezaEncargo(e *Espacio, cli, sesion string, hist []*mensaje, reinicios i
 				log.Printf("encargo: %v", p)
 				x.evento("error", map[string]string{"error": "error interno del agente"})
 			}
+			olvidaRazones(ms, 0) // terminado el encargo ya no sirven, y pesan más que la conversación
 			guardaSesion(e.Raiz, sesion, ms, nil)
 			x.evento("fin", map[string]any{"mensajes": ms, "sesion": sesion, "punto": e.primerPunto})
 			x.termina()
@@ -223,11 +225,21 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 	if len(hist) == 1 && instruccionesProyecto(e) != "" {
 		evento("contexto", map[string]string{"archivo": "AGENTS.md"})
 	}
+	defer e.ponTemporal()()
+	guia := e.empiezaHabilidad(ctx, hist, evento)
+	previo := e.empiezaPlano(ctx, hist, evento)
+	hojaNota := ""
+	if previo == "" && e.plano == nil {
+		hojaNota = e.empiezaHoja(ctx, hist, evento)
+	}
+	if nota := strings.TrimSpace(hojaNota + guia + "\n\n" + previo); nota != "" { // hoja o plano/guía, nunca dos planes juntos
+		ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+	}
 	tools := herramientasAgente(e, memActiva(cli))
 	at, mo := atoron{}, momentos{}
 	rev := revisor{pedido: ultimoPedido(hist)}
 	t0 := time.Now()
-	alto := ""
+	alto, hecho, lleno, cortes := "", false, false, 0
 	for paso := 0; ; paso++ {
 		if ctx.Err() != nil {
 			return ms[1:], ctx.Err()
@@ -239,9 +251,9 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 		if paso >= pasosAgente || time.Since(t0)-esperado > duracionEncargo {
 			alto = "Llegué al tope de trabajo de un encargo."
 		}
-		if alto != "" { // que lo cuente él, sin herramientas; si no puede, basta el motivo
+		if alto != "" { // que lo cuente él, sin herramientas ni razonamiento largo; si no puede, basta el motivo
 			pide := append(ms[:len(ms):len(ms)], &mensaje{Role: "user", Content: marcaVelanovus + alto + " Ya no uses herramientas: di en pocas frases qué quedó hecho, qué falta y qué necesitarías."})
-			txt, _, err := pideAgente(ctx, pide, nil)
+			txt, _, err := pideAgenteT(ctx, pide, nil, false, 0)
 			if err != nil || strings.TrimSpace(txt) == "" {
 				txt = alto
 			}
@@ -253,11 +265,38 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 		var resumio bool
 		if ms, resumio = compactaAgente(ctx, ms, resumenAgente(ctx)); resumio {
 			evento("compactado", map[string]string{"texto": "Resumí lo anterior de esta conversación para no llenar la memoria del modelo."})
+			if nota := strings.TrimSpace(guia + "\n\n" + previo + "\n\n" + e.comoVa(rev.trabajo) + "\n\n" + e.plano.va()); nota != "" { // tal cual: el resumen los deformaba
+				ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+			}
 			if e.plan != "" { // el plan no depende de lo que recuerde el resumen
 				ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + "Tu plan va así:\n" + e.plan + "\nSigue con lo que falta."})
+				if e.hoja != nil { // con la guía del paso en curso otra vez: el resumen se la llevó
+					e.hoja.dadas = map[string]bool{}
+					ms[len(ms)-1].Content += "\n\n" + e.hoja.indica(e)
+				}
 			}
 		}
-		txt, lls, err := pideAgente(ctx, ms, tools)
+		tope := topePensar(paso, hecho, at, rev)
+		if lleno { // acaba de pensar hasta el tope y eso sigue a la vista: ahora toca hacer
+			tope = pensarCorto
+		}
+		r, lls, err := pideAgenteR(ctx, ms, tools, true, tope)
+		if err == nil && paso == 0 && len(lls) == 0 && len(r.Razona) > tope*2 { // contesta sin mirar nada: que lo piense completo
+			r, lls, err = pideAgenteR(ctx, ms, tools, true, pensarPaso)
+		}
+		for _, n := range []int{3000, 800} { // números o códigos ocupan más de lo que calcula tokAprox: se recorta y se sigue
+			if err == nil || !noCupo(err) || !aprietaSalidas(ms, n) {
+				break
+			}
+			r, lls, err = pideAgenteR(ctx, ms, tools, true, tope)
+		}
+		txt := r.Content
+		lleno = strings.HasPrefix(r.Razona, cortado) || (tope > 0 && len(r.Razona) >= tope*3)
+		if err != nil && seCorto(err) && cortes < 3 && ctx.Err() == nil { // antes moría aquí el encargo entero
+			cortes++
+			ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + "Tu última llamada a una herramienta llegó cortada y no se hizo. Era demasiado larga: hazla en partes. Para un archivo, escribe primero la mitad y agrega lo demás con editar; para cambiar uno que ya existe, usa editar solo en lo que cambia; una prueba larga, sepárala en dos."})
+			continue
+		}
 		if err != nil {
 			return ms[1:], err
 		}
@@ -266,11 +305,20 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 				if strings.Contains(nota, noAprobado) {
 					rev.negado = append(rev.negado, corta(nota, 1500))
 				}
-				ms = append(ms, &mensaje{Role: "assistant", Content: txt}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+				ms = append(ms, &mensaje{Role: "assistant", Content: txt, Razona: r.Razona}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
 				continue
 			}
+			if nota := e.faltaHoja(); nota != "" {
+				ms = append(ms, &mensaje{Role: "assistant", Content: txt, Razona: r.Razona}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+				continue
+			}
+			if nota := e.plano.pendiente(e); nota != "" {
+				ms = append(ms, &mensaje{Role: "assistant", Content: txt, Razona: r.Razona}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+				continue
+			}
+			e.plano.cuenta(&rev)
 			if nota := rev.revisa(ctx, e, ms, txt, evento); nota != "" {
-				ms = append(ms, &mensaje{Role: "assistant", Content: txt}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+				ms = append(ms, &mensaje{Role: "assistant", Content: txt, Razona: r.Razona}, &mensaje{Role: "user", Content: marcaVelanovus + nota})
 				continue
 			}
 			ms = append(ms, &mensaje{Role: "assistant", Content: txt})
@@ -288,11 +336,18 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 			}
 			tcs = append(tcs, lls[i])
 		}
-		ms = append(ms, &mensaje{Role: "assistant", Content: txt, ToolCalls: tcs})
+		ms = append(ms, &mensaje{Role: "assistant", Content: txt, Razona: r.Razona, ToolCalls: tcs})
 		consejo, momento := "", ""
 		for _, l := range lls {
 			res := hazPaso(ctx, e, cli, l, evento)
 			rev.vio(l, res)
+			if herramientas[l.Function.Name] == "cambiar" && !falloPaso(res) && !rev.comprobado {
+				if como := e.plano.corre(e); como != "" { // cada cambio se comprueba en ese mismo paso
+					res += "\n\n" + como
+					evento("casos", map[string]any{"pasan": len(e.plano.Casos) - len(e.plano.mal), "de": len(e.plano.Casos), "fallan": e.plano.mal})
+					e.plano.cuenta(&rev)
+				}
+			}
 			if m := mo.vio(l, res); m != "" {
 				momento = m
 			}
@@ -310,10 +365,45 @@ func turnoAgente(ctx context.Context, e *Espacio, cli string, hist []*mensaje, e
 			ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + nota})
 			evento("guia", map[string]string{"nombre": nombre, "porque": porMomento[momento]})
 		}
+		if !hecho && rev.cambios > 0 && e.primerPunto != "" {
+			hecho = e.cambiosDesde(e.primerPunto) != "" // correr un comando no siempre cambia algo
+		}
+		if hecho { // antes de cambiar algo, correr y mirar es investigar, no repasar
+			if nota := rev.repasa(); nota != "" && consejo == "" && alto == "" {
+				ms = append(ms, &mensaje{Role: "user", Content: marcaVelanovus + nota})
+			}
+		}
 		if e.guarda != nil && ctx.Err() == nil { // un paso completo: desde aquí se puede retomar
 			e.guarda(ms[1:])
 		}
 	}
+}
+
+// pensarPaso: tope equilibrado por paso (evita bloqueos de 3–4 min en una sola llamada y mantiene el KV cache intacto).
+// Lo que no quepa sigue de inmediato con la conclusión de ese razonamiento o en el siguiente paso.
+// pensarCierre: trabajo ya hecho y comprobado sin errores; evita repasar en silencio al redactar el cierre.
+const (
+	pensarPaso   = 3072
+	pensarCierre = 1024
+)
+
+// topePensar: el primer paso es ver qué hay (pensó 6 minutos antes de listar una carpeta casi vacía). Después, mientras
+// no hay nada hecho o si algo falló, razona con holgura. Una corrección puntual del Revisor recibe tope corto (no 8,192
+// para siempre), y cuando todo quedó comprobado sin fallas, un tope aún menor para cerrar rápido.
+func topePensar(paso int, hecho bool, at atoron, v revisor) int {
+	if paso == 0 {
+		return pensarCorto
+	}
+	if !hecho || at.errores > 0 {
+		return pensarPaso
+	}
+	if v.corrigiendo {
+		return pensarCorto
+	}
+	if v.comprobado {
+		return pensarCierre
+	}
+	return pensarCorto
 }
 
 // atoron: ¿avanza? Repetir la misma llamada con el mismo resultado, o fallar y fallar, no es avanzar.
@@ -323,8 +413,29 @@ type atoron struct {
 	total   int // consejos dados
 }
 
+// reNoPaso: con «pruebas | tail» o «; echo $?» el comando sale con 0 aunque las pruebas fallen, y el trabajo pasaba por
+// comprobado. Solo al principio del renglón, y no si es la cuenta de las que fallaron y dio cero.
+var (
+	reNoPaso  = regexp.MustCompile(`(?m)^\s*(?:(?:FAIL|FAILED|FAILURES|FALLA|FALLÓ|FALLO|not ok)\b(.*)|(?:Traceback \(most recent call last\)|panic: |AssertionError|\S+: runtime error: ))`)
+	reNinguna = regexp.MustCompile(`^\s*[:=(]?\s*0\b`)
+)
+
 func falloPaso(res string) bool {
-	return strings.HasPrefix(res, "error:") || strings.HasPrefix(res, "código de salida ") && !strings.HasPrefix(res, "código de salida 0")
+	if strings.HasPrefix(res, "error:") {
+		return true
+	}
+	if !strings.HasPrefix(res, "código de salida ") {
+		return false
+	}
+	if !strings.HasPrefix(res, "código de salida 0") {
+		return true
+	}
+	for _, m := range reNoPaso.FindAllStringSubmatch(res, -1) {
+		if !reNinguna.MatchString(m[1]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *atoron) vio(llamada, res string) (consejo, alto string) {

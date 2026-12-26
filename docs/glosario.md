@@ -69,6 +69,9 @@ Guía completa: [skill-caster.md](skill-caster.md).
 | **Habilidad incluida** | Built-in skill | Una guía corta que viene en Velanovus. Una tuya con el mismo nombre gana, y se pueden apagar | `server/habilidades/`, `server/agente_incluidas.go` |
 | **Guía por momento** | Guide at the right moment | Apagada de fábrica. La habilidad incluida que el Skill Caster da a media tarea: cuando algo falla, cuando vuelve a fallar igual o cuando el cambio toca varios archivos | `momentos`, ahí mismo |
 | **Skill Caster** | Skill Caster | Elige, entre muchas habilidades, las que sirven para cada pedido, y aprende | `expertos/habilidades.py`, `server/agente_habilidades.go` |
+| **Hoja de ruta** | Roadmap | Apagada de fábrica. Los pasos que el Skill Caster prevé antes de empezar un pedido (si una sola habilidad basta, la entrega y no hay pasos): qué hacer, con qué habilidad, qué va antes y cómo se sabe que quedó. Se rehace si algo de lo que se descubre la cambia | `server/agente_hoja.go` |
+| **Plano** | Blueprint | En prueba, apagado de fábrica (`"plano": "si"` en `agente.json`, solo en modo auto). Antes de trabajar dice qué se entrega, qué reglas cumple, con qué casos se comprueba y qué falta en la computadora | `server/agente_plano.go` |
+| **Caso** | Case | Una comprobación del Plano: qué entra y qué debe salir. Velanovus los corre después de cada cambio, en una copia aislada | `caso` y `corre`, ahí mismo |
 | **Búsqueda por palabras** | Search by words | Compara las palabras del pedido con las de la habilidad | `palabras()` |
 | **Búsqueda por significado** | Search by meaning | Compara lo que quieren decir, también entre idiomas. Necesita `e5` o `qwen3_emb` | `densa()`, `carga_modelo()` |
 | **Índice de habilidades** | Skill index | Lo que guarda para buscar rápido. Se puede borrar: se rehace | `~/.local/share/velanovus/habilidades/` |
@@ -81,10 +84,12 @@ Guía completa: [skill-caster.md](skill-caster.md).
 | **Modos** | Modes | Cuánto decide solo: `planear`, `preguntar`, `editar` y `auto`, que en pantalla se llama *autónomo*. Se elige al agregar la carpeta | `server/agente.go` |
 | **Encargo** | Assignment | Un pedido que el agente trabaja hasta terminar, aunque cierres la página | `server/agente_encargo.go` |
 | **Revisor** | Checker | Compara el pedido con lo que cambió de verdad antes de decir «listo» | `server/agente_revisor.go` |
+| **Revisión de sintaxis** | Syntax check | Al escribir o editar un programa, lo lee sin ejecutarlo y avisa en ese paso si quedó roto | `server/agente_sintaxis.go` |
+| **Ver página** | Page check | Abre en un navegador de verdad, sin internet, la página que hizo el agente: errores, consola, texto y una prueba con clics. En el código, la herramienta `pagina` | `server/agente_pagina.go` |
 | **Lo pendiente** | Pending questions | En modo autónomo, lo que necesita tu permiso: se junta y se pregunta al final | `server/agente_encargo.go` |
 | **Lecciones** | Lessons | Lo que el agente aprendió en una carpeta, con la prueba que lo demuestra. Se ven y borran en *Lo aprendido* | `server/agente_lecciones.go` |
 | **Descargas permitidas** | Allowed downloads | Los repositorios de paquetes a los que un comando puede salir sin preguntar, si lo permitiste en esa carpeta | `server/agente_red.go` |
-| **Herramienta** | Tool | Cada acción del agente: `leer`, `buscar`, `editar`, `ejecutar`, `experto`, `plan`, `habilidad`… | `server/agente.go`, `agente_http.go` |
+| **Herramienta** | Tool | Cada acción del agente: `leer`, `buscar`, `explorar`, `editar`, `ejecutar`, `experto`, `plan`, `habilidad`… | `server/agente.go`, `agente_http.go`, `agente_explora.go` |
 | **Punto de restauración** | Restore point | La copia que guarda antes de cada cambio, para *Deshacer*, *Deshacer todo* y *Rehacer*. Lo que no cabe: `agente_copias.go` | `~/.local/state/velanovus/agente/puntos/` |
 | **`AGENTS.md`** | `AGENTS.md` | Las reglas del proyecto, que el agente lee al empezar | en la carpeta del proyecto |
 | **Resumen automático** | Compaction | Acorta lo anterior cuando la conversación ya no cabe en el modelo | `server/agente_contexto.go`; en el chat, `memoria_chat.go` |

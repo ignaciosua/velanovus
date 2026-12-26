@@ -32,6 +32,7 @@ Optional; each one appears when you install what it needs ([docs/models.md](docs
 - Translation, search in your documents, places and Wikipedia, all offline.
 - Memory between chats, off until you turn it on.
 - Weather, exchange rates, news and web search. Off by default: they use the internet.
+- Guardian mode ([docs/guardian.md](docs/guardian.md)): off by default; local self-protection, user-level watchdog, custom broad-spectrum scanner (+ optional local ClamAV/YARA), reversible quarantine, and read-only ALL IN deep hunt.
 - Advanced: remove a model's refusals (abliteration), and install PentAGI for authorized security tests.
 
 Limits: 64-bit (x86_64) Linux and Windows 10/11, with or without a GPU. Some things are missing on Windows: [docs/windows.md](docs/windows.md). It listens only on `127.0.0.1`, unless you turn on

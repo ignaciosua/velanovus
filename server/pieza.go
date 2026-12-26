@@ -231,8 +231,8 @@ func aJPEG(png, destino string) ([]byte, error) {
 	if err := jpeg.Encode(&b, im, &jpeg.Options{Quality: 82}); err != nil {
 		return nil, err
 	}
-	os.MkdirAll(filepath.Dir(destino), 0o755)
-	return b.Bytes(), os.WriteFile(destino, b.Bytes(), 0o644)
+	os.MkdirAll(filepath.Dir(destino), 0o700)
+	return b.Bytes(), os.WriteFile(destino, b.Bytes(), 0o600)
 }
 
 func fotosHTTP(w http.ResponseWriter, r *http.Request) {

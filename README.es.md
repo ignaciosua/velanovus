@@ -32,6 +32,7 @@ Opcional; cada función aparece cuando instalas lo que necesita ([docs/models.md
 - Traducción, búsqueda en tus documentos, lugares y Wikipedia, sin internet.
 - Memoria entre chats, apagada hasta que la enciendas.
 - Clima, tipo de cambio, noticias y búsqueda web. Vienen apagados porque usan internet.
+- Modo Guardián ([docs/guardian.md](docs/guardian.md), en inglés): apagado de fábrica; autoprotección local, vigilancia del equipo sin root, escáner personalizado de amplio espectro (+ ClamAV/YARA locales opcionales), cuarentena reversible y modo ALL IN de solo lectura.
 - Avanzado: quitar las negativas de un modelo (abliteración) e instalar PentAGI para pruebas de seguridad autorizadas.
 
 Límites: Linux y Windows 10/11 de 64 bits (x86_64), con o sin GPU. En Windows faltan algunas cosas: [docs/windows.md](docs/windows.md) (en inglés). Solo escucha en `127.0.0.1`, salvo que actives el uso

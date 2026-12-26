@@ -77,6 +77,6 @@ func anotaDescProblema(ruta, leido string) {
 	if r := []rune(d); len(r) > 140 {
 		d = string(r[:140])
 	}
-	os.WriteFile(archivoDesc(ruta), []byte(d), 0o644)
+	os.WriteFile(archivoDesc(ruta), []byte(d), 0o600)
 	descs.Store(ruta, d)
 }

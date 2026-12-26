@@ -15,7 +15,7 @@ downloads work for both, with NVIDIA, AMD or Intel graphics (Vulkan).
 
 | Your computer | Chat model | Speed on the machine below | GPU memory |
 |---|---|---:|---:|
-| GPU with 12 GB or more | [27B](#27b-for-a-gpu-with-12-gb-or-more) | 29 tokens/s | 8.3 to 9 GiB |
+| GPU with 12 GB or more | [27B](#27b-for-a-gpu-with-12-gb-or-more) | 46 to 57 tokens/s | 8.6 to 9.3 GiB |
 | GPU with 4 to 8 GB | [9B](#other-sizes) | 80 tokens/s | 2.6 GiB |
 | GPU with less memory | [4B](#recommended-recipe-cpu) | 94 to 143 tokens/s | 1.5 GiB |
 | No GPU | [4B](#recommended-recipe-cpu) | 23 to 27 tokens/s | none |
@@ -30,16 +30,21 @@ Bonsai 2.5 27B by PrismML.
 
 | | |
 |---|---|
-| Model | [prism-ml/Ternary-Bonsai-2.5-27B-GGUF](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF), file `Ternary-Bonsai-2.5-27B-Q2_0.gguf`, revision `28a7093cc25bc151cc2b284c5570f12ce343fdcf` |
+| Model | [prism-ml/Ternary-Bonsai-2.5-27B-GGUF](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF), file `Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf`, revision `28a7093cc25bc151cc2b284c5570f12ce343fdcf` |
 | License | Apache-2.0 |
-| Size | 7 673 194 848 bytes (7.1 GiB) |
-| SHA-256 | `84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa` |
+| Size | 7 912 178 944 bytes (7.4 GiB) |
+| SHA-256 | `b0f83de8481c3200c529aef5fb495dbfedf2a4a3f017f7a3ea0a69c67be1d306` |
 
 ```bash
 mkdir -p ~/models && cd ~/models
-curl -fLO https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/28a7093cc25bc151cc2b284c5570f12ce343fdcf/Ternary-Bonsai-2.5-27B-Q2_0.gguf
-echo "84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa  Ternary-Bonsai-2.5-27B-Q2_0.gguf" | sha256sum -c -
+curl -fLO https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/28a7093cc25bc151cc2b284c5570f12ce343fdcf/Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf
+echo "b0f83de8481c3200c529aef5fb495dbfedf2a4a3f017f7a3ea0a69c67be1d306  Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf" | sha256sum -c -
 ```
+
+This file carries a draft head (MTP): the model guesses two tokens ahead and checks them itself, so it writes at 46 to
+57 tokens/s instead of 28.5 on an RTX 4060 Ti (December 2026). Velanovus turns it on when the file name has `-mtp`. The
+file from before v0.9, `Ternary-Bonsai-2.5-27B-Q2_0.gguf`, still works; to change, run `velanovus setup`, choose the 27B
+and then delete the old file.
 
 Then use it with `--model` as in [Configure](#configure). The first answer after starting takes
 longer (about 20 s in our test); after that, choosing an expert takes about 4 s.

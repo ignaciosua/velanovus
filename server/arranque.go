@@ -84,6 +84,7 @@ func arranque(args []string) int {
 	if err != nil {
 		return falla(2, err)
 	}
+	rutaConfigAct = path
 	rutaAgente = rutaConfAgente(path)
 	avisaVersiones = cfg.UpdateCheck
 	if webAPI = strings.TrimRight(cfg.WebAPI, "/"); webAPI != "" {
@@ -228,6 +229,7 @@ func sirve(cfg Config) error {
 	go limpieza()
 	go func() { <-prepara; memorias() }()
 	go programadas()
+	iniciaGuardian(ctx, cfg.Guardian)
 	go func() { <-prepara; retomaEncargos() }()
 	go func() { errc <- srv.Serve(ln) }()
 	if cfg.LanListen != "" {
@@ -364,9 +366,12 @@ func vivo(ctx context.Context, u string) bool {
 var idiomaUI string // "es" o "en": idioma inicial de la interfaz; vacío: el del navegador
 
 // idiomaJS sirve idioma.js con el idioma configurado; lo que elija la persona en la página sigue mandando
-func idiomaJS(ui fs.FS) http.HandlerFunc {
+func idiomaJS(ui fs.FS) http.HandlerFunc { return jsConIdioma(ui, "idioma.js") }
+
+// jsConIdioma inyecta el idioma configurado (local.json) en cualquier script que consulte localStorage.idioma.
+func jsConIdioma(ui fs.FS, archivo string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		b, _ := fs.ReadFile(ui, "idioma.js")
+		b, _ := fs.ReadFile(ui, archivo)
 		if idiomaUI != "" {
 			b = bytes.Replace(b, []byte("localStorage.idioma || ("), []byte("localStorage.idioma || \""+idiomaUI+"\" || ("), 1)
 		}

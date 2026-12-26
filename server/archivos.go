@@ -36,6 +36,10 @@ func guardaAdjuntos(r *http.Request, cli, id string) (out []subida, code int, er
 		// Un retorno por error entrega un lote nil, que solo libera el temporal y la cuota.
 		if e := terminaAdjuntos(tmp, out); e != nil {
 			out, code, err = nil, 500, e
+			return
+		}
+		for _, s := range out {
+			guardianRevisaSubida(s.ruta, s.nombre)
 		}
 	}()
 	d := filepath.Dir(tmp)

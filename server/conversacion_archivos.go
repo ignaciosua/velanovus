@@ -410,7 +410,11 @@ func (c *conversacion) registraResultado(res map[string]any, fuentes ...string) 
 		switch x := v.(type) {
 		case map[string]any:
 			if u, ok := x["archivo"].(string); ok && strings.HasPrefix(u, pre) && x["tipo"] != "carpeta" {
-				ruta := filepath.Join(dirCliente(c.Cliente), filepath.FromSlash(strings.TrimPrefix(u, pre)))
+				base := dirCliente(c.Cliente)
+				ruta := filepath.Join(base, filepath.FromSlash(strings.TrimPrefix(u, pre)))
+				if r, err := filepath.Rel(base, ruta); err != nil || !filepath.IsLocal(r) {
+					return
+				}
 				nom := filepath.Base(ruta)
 				if m := reGenerico.FindStringSubmatch(nom); m != nil {
 					nom = fmt.Sprintf("%s_%s%d%s", etiqueta, deFuente(fuentes, k, c.prefijos()), len(c.Archivos)+1, m[2])
@@ -453,9 +457,9 @@ func (c *conversacion) registraResultado(res map[string]any, fuentes ...string) 
 	}
 	if t := strings.Join(textos, "\n\n"); len(t) > TextoGuarda && !datosDelDia[origen] {
 		d := filepath.Join(dirCliente(c.Cliente), "conversaciones", c.ID)
-		os.MkdirAll(d, 0o755)
+		os.MkdirAll(d, 0o700)
 		nom := fmt.Sprintf("%s_%d.txt", origen, len(c.Archivos)+1)
-		if os.WriteFile(filepath.Join(d, nom), []byte(t), 0o644) == nil {
+		if os.WriteFile(filepath.Join(d, nom), []byte(t), 0o600) == nil {
 			a := c.agrega(filepath.Join(d, nom), nom, origen)
 			res["texto_completo"] = map[string]any{"archivo": a.URL, "tipo": "documento", "n": a.N, "etiqueta": a.Nombre}
 			nuevos = append(nuevos, a)
@@ -553,7 +557,7 @@ func describeSubida(cli string, a *archivoConv) {
 			d = d[:140]
 		}
 		d = strings.ToValidUTF8(d, "")
-		os.WriteFile(archivoDesc(ruta), []byte(d), 0o644)
+		os.WriteFile(archivoDesc(ruta), []byte(d), 0o600)
 		descs.Store(ruta, d)
 	}()
 }

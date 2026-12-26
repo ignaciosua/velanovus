@@ -85,6 +85,7 @@ for f in /etc/subuid /etc/subgid; do
 done
 perfil=/etc/apparmor.d/velanovus-rootlesskit
 if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 ]] && ! grep -qF "\"$BIN/rootlesskit\"" "$perfil" 2>/dev/null; then
+  case $BIN in *"'"*|*'"'*|*\\*|*'$'*|*'`'*|*';'*|*$'\n'*) die "unsafe characters in DATA_HOME path: $BIN" 1 ;; esac
   pasos+=("sh -c 'printf \"%s\\n\" \"abi <abi/4.0>,\" \"include <tunables/global>\" \"\\\"$BIN/rootlesskit\\\" flags=(unconfined) {\" \"  userns,\" \"}\" > $perfil && apparmor_parser -r $perfil'")
 fi
 if ((${#pasos[@]})); then

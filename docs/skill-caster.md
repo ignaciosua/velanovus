@@ -35,8 +35,10 @@ description: Make the monthly sales report in Excel from the CSV files of the st
 1. **Up to 30 skills:** the model sees the name and description of all of them.
 2. **More than 30:** Skill Caster compares your request with the name, the description and the start
    of the text of each skill, and shows the model the 8 closest ones.
-3. The model loads the full text of the one it needs, with the tool `habilidad`.
-4. If none fits, it searches again in its own words, with the tool `buscar_habilidad`. You can also
+3. Before the work starts, Skill Caster asks the model which of them fit the request, two at most, and hands over their
+   full text. It takes about a second. If none fits, the agent works on its own. Left to open them by itself, the model
+   often did not.
+4. While it works, the model can load another one with the tool `habilidad`, and, with more than 30, search again in its own words, with the tool `buscar_habilidad`. You can also
    name a skill in your request.
 5. Loading a skill moves it up a little in later searches. Undoing what the agent did moves down
    the last skill it loaded in that folder.
@@ -45,9 +47,9 @@ You see these steps in the conversation, like any other tool.
 
 ## Built-in skills
 
-Seven short guides come with Velanovus, in Spanish: `depurar` (debugging), `otra-suposicion` (when the same fix keeps
+Seventeen short guides come with Velanovus, in Spanish: `excel`, `word` and `presentacion` (PowerPoint) for office files, `pdf`, `acta` (minutes of a meeting), `servicio` (web services and APIs), `pagina-web` (web pages), `c-y-cpp` (C and C++), `mas-rapido` (making slow code fast), `codigo-seguro` (closing security holes), and `depurar` (debugging), `otra-suposicion` (when the same fix keeps
 failing), `que-puede-romper` (what else a change breaks), `pruebas` (tests that catch errors), `tarea-grande` (large
-requests), `revisar-cambios` (review) and `codigo-minimo` (the smallest solution). They are adapted from MIT projects:
+requests), `revisar-cambios` (review) and `codigo-minimo` (the smallest solution). They are adapted from MIT and Apache-2.0 projects:
 see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 The model can load them like yours. With `"habilidades": "momento"` in `agente.json`, the first three also arrive on
@@ -72,6 +74,19 @@ Arriving on their own is off by default because it did not help. On 8 hard tasks
 | Bonsai 2 4B | 2 of 16 | 4 of 16 | 0 of 16 |
 
 The differences are small enough to be chance.
+
+## Roadmap
+
+Off by default while it is being measured. With `"hoja_de_ruta": "si"` in `agente.json`, Skill Caster looks at the
+request, the files and the skills before the work starts, and writes up to 8 steps: what to do, with which skill, what
+must come first and how to know that it is done. A simple request gets no roadmap. If one skill covers every step, the
+agent gets that skill from the start and no steps: closing them one by one only took longer.
+
+- The skill of a step arrives when the step starts. The model does not have to ask for it.
+- If something the agent finds changes what is left, the remaining steps are written again, three times at most. Finished
+  steps stay. You see the reason in the conversation.
+- The program keeps the order: a step cannot be closed before the ones it needs, and the agent is reminded once if it
+  wants to finish with open steps.
 
 ## What you need
 

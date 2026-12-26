@@ -59,8 +59,7 @@ all. `"aprender": false` in [`agente.json`](#agentejson) turns it off. With `--n
   `/nueva` starts another.
 - If the folder has an `AGENTS.md` file, the agent reads it at the start (the first 6000 characters)
   and follows it: how to build, test, the style of the project.
-- When a conversation gets close to the model's memory, Velanovus shortens old command outputs and
-  then summarizes the earlier part, and says so. The last request and the steps after it stay whole.
+- When a conversation gets close to the model's memory, Velanovus shortens old command outputs (saving full long outputs to a temporary log the agent can inspect) and then summarizes the earlier part, and says so. Large files can be read by line range (`leer` with `desde`/`hasta`), and `explorar` runs a read-only subagent in an isolated context for broad investigations. The last request and the steps after it stay whole.
 
 ## Memory and skills
 
@@ -113,6 +112,10 @@ it, only the folder is writable, `/usr` and `/etc` are read-only, your home fold
 visible (only toolchains such as `~/.cargo` or `~/go`, read-only), 120 seconds at most.
 *Always allow this command here* remembers a simple command (no `;`, `|`, `&&` or
 redirections) for that folder.
+
+The agent opens the HTML pages it makes in a real browser, with the tool `pagina`: it sees the errors, the console and the
+text, and can fill in fields and click to test them. It needs Linux with bubblewrap and Chrome, Edge, Brave or Chromium
+installed (not the snap package). The browser has no internet, no access to your profile, and cannot change the folder.
 
 ## `agente.json`
 

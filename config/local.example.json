@@ -6,7 +6,7 @@
   "manage_model_server": true,
   "model_path": "",
   "llama_server": "",
-  "context": 12288,
+  "context": 0,
   "threads": 0,
   "parallel": 2,
   "startup_timeout_sec": 120,
@@ -17,5 +17,6 @@
   "internet": false,
   "search_url": "",
   "finnhub_key_file": "",
-  "music_engine": ""
+  "music_engine": "",
+  "guardian": "off"
 }

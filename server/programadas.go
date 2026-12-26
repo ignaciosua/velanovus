@@ -50,8 +50,10 @@ func cargaProgramadas(cli string) []programada {
 
 func guardaProgramadas(cli string, ps []programada) error {
 	b, _ := json.MarshalIndent(ps, "", " ")
-	os.MkdirAll(dirCliente(cli), 0o700)
-	return escribeAtomico(rutaProgramadas(cli), b)
+	if err := os.MkdirAll(dirCliente(cli), 0o700); err != nil {
+		return err
+	}
+	return writeFileAtomic(rutaProgramadas(cli), b)
 }
 
 var (

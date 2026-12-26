@@ -67,6 +67,7 @@ func hostValido(host string) bool {
 func soloHosts(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !hostValido(r.Host) {
+			guardianRegistraHTTP(r, http.StatusMisdirectedRequest, "dns_rebinding")
 			http.Error(w, "host no permitido (ver -hosts)", http.StatusMisdirectedRequest)
 			return
 		}

@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	maxSalida = 20000 // lo que se le da al modelo de lo que imprimió (el final)
+	maxSalida  = 20000 // lo que se le da al modelo de un archivo o de un experto
+	maxComando = 6000  // salida acotada al entrar (cabeza + cola); si excede, la completa queda en /tmp/salida-N.log
 )
 
 var segComando = 120 // tiempo máximo de un comando
@@ -71,11 +72,27 @@ func contiene(c, regla string) bool {
 	return regla != "" && regexp.MustCompile(`(^|[^\w-])`+regexp.QuoteMeta(regla)+`($|[^\w-])`).MatchString(c)
 }
 
+// ponTemporal: un /tmp propio que dura todo el trabajo y se borra al final. Antes se vaciaba en cada comando: el agente
+// compilaba ahí y en el siguiente paso el programa ya no estaba.
+func (e *Espacio) ponTemporal() func() {
+	d, err := os.MkdirTemp("", "velanovus-tmp-")
+	if err != nil {
+		return func() {}
+	}
+	e.temporal = d
+	return func() { e.temporal = ""; os.RemoveAll(d) }
+}
+
 // caja: los argumentos de bwrap. El sistema y las herramientas de desarrollo que existan, solo lectura; la
 // carpeta, con escritura y en su misma ruta; HOME y /tmp vacíos y temporales.
 func (e *Espacio) caja(red bool) []string {
-	a := []string{"--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
-		"--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--dir", "/tmp/home", "--setenv", "HOME", "/tmp/home", "--setenv", "TMPDIR", "/tmp"}
+	tmp := []string{"--tmpfs", "/tmp"}
+	if e.temporal != "" {
+		tmp = []string{"--bind", e.temporal, "/tmp"}
+	}
+	a := append([]string{"--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
+		"--proc", "/proc", "--dev", "/dev"}, tmp...)
+	a = append(a, "--dir", "/tmp/home", "--setenv", "HOME", "/tmp/home", "--setenv", "TMPDIR", "/tmp")
 	for _, d := range []string{"bin", "lib", "lib64", "sbin"} {
 		if l, err := os.Readlink("/" + d); err == nil {
 			a = append(a, "--symlink", l, "/"+d)
@@ -103,12 +120,43 @@ func (e *Espacio) caja(red bool) []string {
 		a = append(a, "--share-net")
 	}
 	a = append(a, "--bind", e.Raiz, e.Raiz)
+	if w, base := pythonOficina(); w != "" {
+		a = append(a, "--ro-bind", w, dirOficina)
+		if !strings.HasPrefix(base, "/usr/") {
+			a = append(a, "--ro-bind-try", base, base)
+		}
+	}
 	for _, r := range e.protege {
 		p := filepath.Join(e.Raiz, filepath.FromSlash(r))
 		a = append(a, "--ro-bind-try", p, p)
 	}
 	return append(a, "--chdir", e.Raiz,
 		"--setenv", "PATH", strings.Join(append(ruta, "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin", home+"/.local/bin"), ":"))
+}
+
+const dirOficina = "/tmp/oficina" // dentro de la caja, sin espacios en la ruta
+
+// pythonOficina: el Python de los expertos, si están instalados, con las bibliotecas de Word, Excel y PowerPoint; y la
+// carpeta del Python del que salió. Va aparte del python3 del sistema, que es el que esperan los proyectos.
+func pythonOficina() (venv, base string) {
+	w := filepath.Join(xdgDir("XDG_DATA_HOME", ".local/share"), "worker")
+	if hay, _ := filepath.Glob(filepath.Join(w, "lib", "python3*", "site-packages", "openpyxl")); len(hay) == 0 {
+		return "", ""
+	}
+	py, err := filepath.EvalSymlinks(filepath.Join(w, "bin", "python"))
+	if err != nil {
+		return "", ""
+	}
+	return w, filepath.Dir(filepath.Dir(py))
+}
+
+// puntas deja un tercio del principio y dos del final. Con solo el final, 312 fallas llenaban la conversación de basura
+// y la primera, la que explica las demás, no se veía.
+func puntas(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return strings.ToValidUTF8(s[:n/3], "") + fmt.Sprintf("\n… (recortado: %d caracteres; imprime solo las primeras fallas)\n", len(s)-n) + strings.ToValidUTF8(s[len(s)-n*2/3:], "")
 }
 
 func (e *Espacio) ejecutar(c string, red bool) (string, error) {
@@ -144,15 +192,20 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()
-	s := out.String()
-	if len(s) > maxSalida {
-		s = "… (recortado)\n" + s[len(s)-maxSalida:]
+	raw := out.String()
+	s := puntas(raw, maxComando)
+	if len(raw) > maxComando && e.temporal != "" {
+		e.salidasGuard++
+		nom := fmt.Sprintf("salida-%d.log", e.salidasGuard)
+		if os.WriteFile(filepath.Join(e.temporal, nom), []byte(raw), 0o600) == nil {
+			s += fmt.Sprintf("\n(salida completa de %d bytes guardada en /tmp/%s; puedes filtrarla con sed/grep/tail)", len(raw), nom)
+		}
 	}
 	if base.Err() != nil {
 		return "", errors.New("detenido")
 	}
 	if ctx.Err() != nil {
-		return s, fmt.Errorf("tiempo agotado (%d s); lo que alcanzó a imprimir:\n%s", segComando, s)
+		return s, fmt.Errorf("tiempo agotado (%d s)%s; lo que alcanzó a imprimir:\n%s", segComando, porqueTardo(c), s)
 	}
 	cod := 0
 	if x := (*exec.ExitError)(nil); errors.As(err, &x) {
@@ -164,6 +217,19 @@ func (e *Espacio) ejecutar(c string, red bool) (string, error) {
 		return s, errors.New("bubblewrap no pudo crear la caja (en Ubuntu 24.04 lo bloquea AppArmor); ver docs/troubleshooting.md")
 	}
 	return fmt.Sprintf("código de salida %d\n%s", cod, s), nil
+}
+
+var (
+	reWait  = regexp.MustCompile(`(?m)(^|[;&]\s*)wait\s*($|[;&#])`)
+	reFondo = regexp.MustCompile(`(?m)[^&>]&\s*($|[^&>\s])`)
+)
+
+// porqueTardo: la causa más común se ve en el mismo comando, y sin decirla el agente lo intenta otra vez igual.
+func porqueTardo(c string) string {
+	if reWait.MatchString(c) && reFondo.MatchString(c) {
+		return ". «wait» a solas espera también al servidor u otro programa que dejaste con «&»: usa «wait $PID» con los que sí terminan, o apágalo antes"
+	}
+	return ""
 }
 
 // comandos: si hay caja para correrlos.

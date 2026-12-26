@@ -26,9 +26,9 @@ func TestContextoAuto(t *testing.T) {
 		llena    bool
 	}{
 		{grande, 7000, "", contextoMin, true}, // no alcanza: lo de siempre, nunca menos
-		{grande, 15800, "", 53248, false},
-		{grande, 13000, "", 32768, false},           // con otros programas usando la tarjeta
-		{grande, 13000, "/usr/bin/x", 16384, false}, // y con lugar para los expertos
+		{grande, 15800, "", contextoTop27, false}, {grande, 9500, "", 28672, false},
+		{grande, 13000, "", contextoTop27, false},                                                        // con otros programas usando la tarjeta
+		{grande, 11000, "/usr/bin/x", contextoBien27, false}, {grande, 9500, "/usr/bin/x", 28672, false}, // y con lugar para los expertos
 		{chico, 7000, "", 65536, false},
 		{chico, 3900, "", 28672, false}, {chico, 1300, "", contextoMin, true},
 		{otro, 12000, "", contextoMin, false}, {otro, 15000, "", 20480, false},

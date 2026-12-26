@@ -157,7 +157,7 @@ func tieneHab(hs []habilidad, nombre string) bool {
 func (c ConfAgente) espacio(k Carpeta) (*Espacio, error) {
 	e, err := abreEspacio(k, defaultStateDir())
 	if err == nil {
-		e.Incluidas, e.Apagadas = c.Incluidas, c.Apagadas
+		e.Incluidas, e.Apagadas, e.Hoja, e.Plano = c.Incluidas, c.Apagadas, c.Hoja, c.Plano
 	}
 	return e, err
 }

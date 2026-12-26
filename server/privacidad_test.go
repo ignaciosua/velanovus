@@ -96,3 +96,67 @@ func TestSoloHostsLocales(t *testing.T) {
 		}
 	}
 }
+
+func TestCSRFOtroOrigenBloqueado(t *testing.T) {
+	h := rutas()
+	lan := rutasPara(true)
+	casos := []struct {
+		handler       http.Handler
+		method, path  string
+		origin, fetch string
+	}{
+		{h, "POST", "/v1/programadas", "http://127.0.0.1:3000", "same-site"},
+		{h, "GET", "/v1/programadas", "http://127.0.0.1:3000", "same-site"},
+		{h, "GET", "/v1/lan", "http://127.0.0.1:3000", "same-site"},
+		{h, "DELETE", "/v1/lan/abc", "http://127.0.0.1:3000", "same-site"},
+		{h, "POST", "/v1/sesion/canjea", "https://evil.example", "cross-site"},
+		{h, "DELETE", "/v1/mis-datos", "http://127.0.0.1:3000", "same-site"},
+		{h, "POST", "/v1/llave", "http://127.0.0.1:3000", "same-site"},
+		{h, "POST", "/v1/privacidad", "http://127.0.0.1:3000", "same-site"},
+		{lan, "POST", "/v1/lan/empareja", "https://evil.example", "cross-site"},
+	}
+	for _, c := range casos {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(`{}`))
+		r.Host = "127.0.0.1:8090"
+		r.RemoteAddr = "127.0.0.1:12345"
+		r.Header.Set("Origin", c.origin)
+		r.Header.Set("Sec-Fetch-Site", c.fetch)
+		r.Header.Set("X-Cliente", firma("u1"))
+		w := httptest.NewRecorder()
+		c.handler.ServeHTTP(w, r)
+		if w.Code != 403 {
+			t.Errorf("%s %s (%s / %s): got %d, want 403 (%s)", c.method, c.path, c.origin, c.fetch, w.Code, w.Body.String())
+		}
+	}
+	// La API publica /api/v1/ sigue aceptando CORS desde otros origenes.
+	r := httptest.NewRequest("GET", "/api/v1/models", nil)
+	r.Host = "127.0.0.1:8090"
+	r.Header.Set("Origin", "https://app.example")
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code == 403 {
+		t.Fatalf("/api/v1/models bloqueado por mismo origen: %d", w.Code)
+	}
+	// Mismo origen pasa el filtro CSRF en /v1/.
+	r2 := httptest.NewRequest("POST", "/v1/privacidad", strings.NewReader(`{}`))
+	r2.Host = "127.0.0.1:8090"
+	r2.Header.Set("Origin", "http://127.0.0.1:8090")
+	r2.Header.Set("Sec-Fetch-Site", "same-origin")
+	r2.Header.Set("X-Cliente", firma("u1"))
+	w2 := httptest.NewRecorder()
+	h.ServeHTTP(w2, r2)
+	if w2.Code != 200 {
+		t.Fatalf("mismo origen POST /v1/privacidad: %d %s", w2.Code, w2.Body.String())
+	}
+}
+
+func TestRegistraResultadoIgnoraEscape(t *testing.T) {
+	c := &conversacion{ID: "c1", Cliente: "u1"}
+	nuevos := c.registraResultado(map[string]any{
+		"respuesta": map[string]any{"archivo": "/v1/archivos/u1/../../etc/passwd", "tipo": "documento"},
+	})
+	if len(nuevos) != 0 || len(c.Archivos) != 0 {
+		t.Fatalf("debió ignorar ruta fuera del cliente: %+v", nuevos)
+	}
+}

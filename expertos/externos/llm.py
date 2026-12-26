@@ -10,7 +10,7 @@ def _abre(ruta, cuerpo, plazo):   # sin proxy: es un servicio de este equipo
 def arranca(siembra=True): pass   # llama-server lo arranca Velanovus, no los expertos
 def plazo_aux(max_tokens): return 5 + max_tokens * 0.025
 _modelo = {}
-def razona(q, plazo=1800):   # Bonsai razona siempre, con los ajustes que recomienda Prism ML (los mismos de server/muestreo.go)
+def razona(q, plazo=1800, piensa=True):   # Bonsai razona siempre, salvo pedidos auxiliares (piensa=False), con los ajustes que recomienda Prism ML (server/muestreo.go)
     if "nombre" not in _modelo:
         try:
             r = urllib.request.Request(URL + "/v1/models", headers={"Authorization": f"Bearer {CLAVE}"} if CLAVE else {}); p = urllib.request.Request(URL + "/props", headers=r.headers); ab = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
@@ -18,13 +18,16 @@ def razona(q, plazo=1800):   # Bonsai razona siempre, con los ajustes que recomi
         except (OSError, KeyError, IndexError, ValueError): pass   # todavía no contesta, o no es llama-server: se pregunta la próxima vez
     n = _modelo.get("nombre", "bonsai"); sale = lambda c: (_abre("/v1/chat/completions", c, plazo)["choices"][0]["message"].get("content") or "").split("</think>")[-1].strip()
     if "bonsai" not in n: return sale({**q, "chat_template_kwargs": {"enable_thinking": False}})
+    fijo = dict(top_k=20, min_p=0.0, repeat_last_n=64); fijo["repeat_penalty"] = q.get("repeat_penalty", 1.0)
+    if not piensa:
+        return sale({**q, **fijo, "temperature": 0.7, "top_p": 0.8, "presence_penalty": 1.5, "chat_template_kwargs": {"enable_thinking": False}})
     usa = sum(len(p.get("text", "")) // 3 if p.get("type") == "text" else 1100 for m in q["messages"] for p in (m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]))
-    tope = max(1024, min(16384, _modelo.get("ctx", 24576) - usa - q["max_tokens"] - 256)); fijo = dict(top_k=20, min_p=0.0, repeat_last_n=64); fijo["repeat_penalty"] = q.get("repeat_penalty", 1.0)
+    tope = max(1024, min(16384, _modelo.get("ctx", 24576) - usa - q["max_tokens"] - 256))
     r = sale({**q, **fijo, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0.0 if "27b" in n else 1.0, "max_tokens": q["max_tokens"] + tope, "thinking_budget_tokens": tope, "chat_template_kwargs": {"enable_thinking": True}})
     return r or sale({**q, **fijo, "temperature": 0.7, "top_p": 0.8, "presence_penalty": 1.5, "chat_template_kwargs": {"enable_thinking": False}})   # se le acabó el espacio pensando: directo
-def uno(sistema, texto, max_tokens=512, temp=0.0, lora=None, aux=False, plazo=5, valida=None):
+def uno(sistema, texto, max_tokens=512, temp=0.0, lora=None, aux=False, plazo=None, valida=None, piensa=True):
     c = {"messages": ([{"role": "system", "content": sistema}] if sistema else []) + [{"role": "user", "content": texto}], "temperature": temp, "max_tokens": max_tokens, "cache_prompt": True}
-    return razona(c)
+    return razona(c, plazo=1800 if plazo is None else max(60, plazo), piensa=piensa)
 def imagen_url(imagen, lado=768):
     import base64, io; from PIL import Image
     im = Image.open(imagen) if isinstance(imagen, str) else Image.fromarray(imagen); im = im.convert("RGB"); im.thumbnail((lado, lado)); b = io.BytesIO(); im.save(b, "JPEG", quality=90)
@@ -33,9 +36,10 @@ def ve_varias(partes, max_tokens=200):
     c = {"messages": [{"role": "user", "content": partes}], "temperature": 0.0, "max_tokens": max_tokens}
     return razona(c)
 def ve(imagen, pregunta, max_tokens=200): return ve_varias([imagen_url(imagen), {"type": "text", "text": pregunta}], max_tokens)   # una foto y una pregunta
-def pide(sistema, textos, max_tokens=512, temp=0.0, aux=False, valida=None):
+def pide(sistema, textos, max_tokens=512, temp=0.0, aux=False, valida=None, piensa=True):
     arranca(); textos = [textos] if isinstance(textos, str) else list(textos)
-    with cf.ThreadPoolExecutor(2 if aux else HILOS) as ex: return list(ex.map(lambda t: uno(sistema, t, max_tokens, temp, aux=aux, plazo=plazo_aux(max_tokens), valida=valida), textos))
+    plazo = plazo_aux(max_tokens) if aux and not piensa else None
+    with cf.ThreadPoolExecutor(2 if aux else HILOS) as ex: return list(ex.map(lambda t: uno(sistema, t, max_tokens, temp, aux=aux, plazo=plazo, valida=valida, piensa=piensa), textos))
 def mismo_idioma(a, b):
     ia, ib = idioma_texto(a), idioma_texto(b); return ia is None or ib is None or ia == ib
 def tokens(texto): return len(texto) // 3   # ponytail: estimacion (espanol ~3.5 caracteres por token); /tokenize si hiciera falta exacto

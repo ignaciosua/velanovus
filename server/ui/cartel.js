@@ -133,7 +133,7 @@ function svgGrafica(tipo, ds, u) {
     ds.forEach((d, i) => h += `<text x="${L + i * paso + paso / 2}" y="${H - 12}" class="g-e">${esc(d.et.length > 14 ? d.et.slice(0, 13) + "…" : d.et)}</text>`);
     return h + "</svg>";
   }
-  return '<div class="g-barras">' + ds.map((d, i) => `<div><span>${esc(d.et)}</span><div class="g-pista"><div style="width:${Math.max(2, d.v / max * 100)}%;background:${col(i)}"></div></div><b>${fmt(d.v, u)}</b></div>`).join("") + "</div>";
+  return '<div class="g-barras">' + ds.map((d, i) => `<div><span>${esc(d.et)}</span><div class="g-pista"><div style="width:${Math.max(2, d.v / max * 100)}%;background:${col(i)}"></div></div><b>${esc(fmt(d.v, u))}</b></div>`).join("") + "</div>";
 }
 const RE_TEX = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g;
 function conFormulas(raiz, katex) {

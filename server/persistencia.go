@@ -62,9 +62,8 @@ func (c *conversacion) guarda() {
 	b, err := json.Marshal(d)
 	if err == nil {
 		r := rutaConv(c.Cliente, c.ID)
-		os.MkdirAll(filepath.Dir(r), 0o755)
-		if err = os.WriteFile(r+".tmp", b, 0o644); err == nil {
-			err = os.Rename(r+".tmp", r)
+		if err = os.MkdirAll(filepath.Dir(r), 0o700); err == nil {
+			err = writeFileAtomic(r, b)
 		}
 	}
 	if err != nil {

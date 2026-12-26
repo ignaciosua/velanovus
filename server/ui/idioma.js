@@ -177,6 +177,11 @@ const EN = {
   "Comentario fijado": "Pinned comment", "⬇ Descargar kit completo (.zip)": "⬇ Download full kit (.zip)",
   "⬇ Subtítulos (.srt)": "⬇ Subtitles (.srt)", "✂ Sacar Short 9:16": "✂ Make 9:16 Short",
   "⬇ Descargar Short 9:16": "⬇ Download 9:16 Short", "No se pudo preparar el kit": "Could not prepare social kit",
+  "Guardián": "Guardian", "Modo:": "Mode:", "Apagado": "Off", "Solo Velanovus": "Velanovus only", "Velanovus + Equipo": "Velanovus + System",
+  "Escaneo rápido": "Quick scan", "Modo ALL IN (Caza profunda)": "ALL IN Mode (Deep Hunt)", "Detener caza": "Stop hunt",
+  "Incluir resumen con IA local en modo ALL IN": "Include local AI summary in ALL IN mode",
+  "Vigilante local de integridad y amenazas (autoprotección de Velanovus, escáner personalizado y motores locales ClamAV/YARA). Nunca modifica nada sin tu permiso y solo opera en esta computadora.":
+    "Local integrity and threat watchdog (Velanovus self-protection, custom broad-spectrum scanner, and optional local ClamAV/YARA engines). Never changes anything without your permission and runs strictly on this computer.",
 };
 const EN_RE = [   // textos con datos: [patron, reemplazo]
   [/^🧊 modelos: (.+)$/, "🧊 models: $1"], [/^solo hay pronóstico hasta el (.+)$/, "there is only a forecast up to $1"],
@@ -214,7 +219,7 @@ function tr(s) {
 }
 const t = s => tr(s) ?? s;
 const fijo = (v, x) => x !== undefined && x !== v && (tr(x) ?? x) === x;   // solo si la traduccion ya no se traduce otra vez (un patron que se come su propia salida colgaba la pagina)
-const AJENO = ".txt, .texto, pre, code, .notas, .kv, #convs span, #mlist, #mdesp, .nota-card b, .nota-card .prev, #nvertit, #titulo, .chip, #psesion, .paso, .paso-n, .exp textarea, .cl-cab b, .acc-k > b";
+const AJENO = ".txt, .texto, pre, code, .notas, .kv, #convs span, #mlist, #mdesp, .nota-card b, .nota-card .prev, #nvertit, #titulo, .chip, #psesion, .paso, .paso-n, .exp textarea, .cl-cab b, .acc-k > b, .g-ev, .g-muestra, .g-ia";
 function traduce(n) {
   if (LANG !== "en") return;
   if (n.nodeType === 3) { const p = n.parentElement; if (p && !p.closest(AJENO)) { const x = tr(n.data); if (fijo(n.data, x)) n.data = x; } return; }

@@ -117,7 +117,27 @@ func textoLecciones(e *Espacio, pedido string) string {
 
 const cuandoComprobar = "Para comprobar el trabajo en esta carpeta"
 
-// aprendeEncargo: después de responder, sin hacer esperar a nadie.
+// hayEncargoActivo dice si hay otro trabajo usando el modelo ahora mismo.
+func hayEncargoActivo(salvo *encargo) bool {
+	activo := false
+	encargos.Range(func(_, v any) bool {
+		x := v.(*encargo)
+		if x == salvo {
+			return true
+		}
+		x.mu.Lock()
+		vivo := !x.fin
+		x.mu.Unlock()
+		if vivo {
+			activo = true
+			return false
+		}
+		return true
+	})
+	return activo
+}
+
+// aprendeEncargo: después de responder, sin hacer esperar a nadie ni quitarle el modelo a otro encargo.
 func aprendeEncargo(e *Espacio, v revisor, at atoron) {
 	if e.NoAprende || sinHistorial || e.encargo == nil || !v.aprobado || !v.comprobado || e.primerPunto == "" {
 		return
@@ -137,15 +157,18 @@ func aprendeEncargo(e *Espacio, v revisor, at atoron) {
 	if at.total == 0 || len(v.fallos) == 0 { // salió a la primera: no hay nada que contar
 		return
 	}
-	raiz, punto, pedido, fallos := e.Raiz, e.primerPunto, v.pedido, strings.Join(v.fallos, "\n")
+	raiz, punto, pedido, fallos, este := e.Raiz, e.primerPunto, v.pedido, strings.Join(v.fallos, "\n"), e.encargo
 	diff := e.cambiosDesde(punto)
 	go func() {
-		ctx, fin := context.WithTimeout(context.Background(), 30*time.Minute)
+		if hayEncargoActivo(este) {
+			return
+		}
+		ctx, fin := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer fin()
-		txt, _, err := pideAgente(ctx, []*mensaje{
+		txt, err := pideAgenteSuelto(ctx, []*mensaje{
 			{Role: "system", Content: "Lees un trabajo que falló varias veces y al final salió bien. Escribe UNA lección que sirva en otra tarea de esta misma carpeta: en qué situación aplica y qué hacer. " +
 				"Solo lo que los fallos y los cambios demuestran; nada general como «ten cuidado», ni claves, contraseñas o datos personales. Contesta solo con JSON: {\"cuando\": \"…\", \"haz\": \"…\"} o {} si no hay lección clara."},
-			{Role: "user", Content: "PEDIDO:\n" + corta(pedido, 1500) + "\n\nLO QUE FALLÓ:\n" + corta(fallos, 4000) + "\n\nCÓMO QUEDÓ:\n" + corta(diff, 5000) + "\n\nCOMPROBADO CON:\n" + prueba}}, nil)
+			{Role: "user", Content: "PEDIDO:\n" + corta(pedido, 1500) + "\n\nLO QUE FALLÓ:\n" + corta(fallos, 4000) + "\n\nCÓMO QUEDÓ:\n" + corta(diff, 5000) + "\n\nCOMPROBADO CON:\n" + prueba}}, false, 0)
 		if err != nil {
 			return
 		}

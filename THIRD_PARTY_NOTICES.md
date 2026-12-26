@@ -13,6 +13,8 @@ Files under `server/` that come from other projects. The ones marked with * are 
 - **three.js r181** with GLTFLoader, SkeletonUtils and OrbitControls (MIT): `ui/three3d.js`
 - **Playfair Display, Montserrat, Lora, Poppins, Space Grotesk, DM Serif Display, Inter, Merriweather** (Fontsource 5.3.0, OFL-1.1): `ui/fuentes.json`
 - Built-in skills in `habilidades/`, shortened and rewritten in Spanish (each file names its source and version), from **mattpocock/skills**, **obra/superpowers**, **addyosmani/agent-skills**, **backnotprop/pstack** and **DietrichGebert/ponytail** (all MIT)
+- Built-in skills `excel`, `word` and `presentacion` in `habilidades/`, shortened and rewritten in Spanish from the `xlsx`, `docx` and `pptx` skills of **anthropics/skills** (Apache-2.0): https://github.com/anthropics/skills
+- Built-in skills `acta` and `pdf` in `habilidades/`, shortened and rewritten in Spanish from `meeting-action-items` and `pdf` of **NousResearch/hermes-agent** (MIT, Copyright (c) 2025 Nous Research): https://github.com/NousResearch/hermes-agent
 - **goldmark 1.8.7** (MIT): Go module
 - Ground photos in `ui/suelos/`: CC0 scans
 - Sky photos in `ui/cielos/` and the pictures in `ui/portada/` and `ejemplos/`: generated with Velanovus

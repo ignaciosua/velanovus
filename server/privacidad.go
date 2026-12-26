@@ -99,8 +99,8 @@ func privacidadHTTP(w http.ResponseWriter, r *http.Request) {
 			if *q.Entrenar && !esEscolar(cli) { // en modo escolar no se entrena con sus conversaciones
 				os.Remove(f)
 			} else if !*q.Entrenar {
-				os.MkdirAll(filepath.Dir(f), 0o755)
-				os.WriteFile(f, nil, 0o644)
+				os.MkdirAll(filepath.Dir(f), 0o700)
+				os.WriteFile(f, nil, 0o600)
 			}
 		}
 		if q.Escolar != nil {
@@ -255,7 +255,7 @@ func filtraLineas(f string, queda func(string) bool) {
 		}
 	}
 	in.Close()
-	if quito && s.Err() == nil && os.WriteFile(f+".tmp", []byte(b.String()), 0o644) == nil {
+	if quito && s.Err() == nil && os.WriteFile(f+".tmp", []byte(b.String()), 0o600) == nil {
 		os.Rename(f+".tmp", f)
 	}
 }
@@ -346,6 +346,11 @@ func seguridad(h http.Handler) http.Handler {
 			c.Set("X-Frame-Options", "SAMEORIGIN")
 		} else {
 			c.Set("Content-Security-Policy", cspPagina)
+		}
+		if strings.HasPrefix(r.URL.Path, "/v1/") && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && !mismaPagina(r) {
+			guardianRegistraHTTP(r, 403, "csrf_otro_origen")
+			jsonResp(w, 403, map[string]string{"error": "petición no permitida desde otro origen"})
+			return
 		}
 		h.ServeHTTP(w, r)
 	})

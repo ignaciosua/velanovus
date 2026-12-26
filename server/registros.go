@@ -44,8 +44,8 @@ func registra(archivo string, o map[string]any) {
 	b, _ = json.Marshal(v)
 	regMu.Lock()
 	defer regMu.Unlock()
-	os.MkdirAll(*dirReg, 0o755)
-	f, err := os.OpenFile(filepath.Join(*dirReg, archivo), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	os.MkdirAll(*dirReg, 0o700)
+	f, err := os.OpenFile(filepath.Join(*dirReg, archivo), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		log.Print("registro: ", err)
 		return

@@ -45,9 +45,9 @@ func video3dHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := filepath.Join(dirCliente(cli), "videos")
-	os.MkdirAll(d, 0o755)
+	os.MkdirAll(d, 0o700)
 	base := filepath.Join(d, "escena3d_"+nuevoMid())
-	if err := os.WriteFile(base+".html", []byte(paginaSim(code, lang)), 0o644); err != nil {
+	if err := os.WriteFile(base+".html", []byte(paginaSim(code, lang)), 0o600); err != nil {
 		jsonResp(w, 500, map[string]string{"error": "no se pudo preparar"})
 		return
 	}

@@ -100,14 +100,25 @@ func chat(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"error":{"code":500,"message":"decode() failed: vk::Device::allocateMemory: ErrorOutOfDeviceMemory","type":"server_error"}}`)
 		return
 	}
-	if t, _ := json.Marshal(req.Tools); strings.Contains(string(t), `"escribir"`) && !req.Stream { // the agent in folders
-		msg := map[string]any{"role": "assistant", "content": "Listo: creé hola.txt."}
+	if t, _ := json.Marshal(req.Tools); strings.Contains(string(t), `"escribir"`) { // the agent in folders
+		if !req.Stream {
+			msg := map[string]any{"role": "assistant", "content": "Listo: creé hola.txt."}
+			if req.Messages[len(req.Messages)-1].Role != "tool" {
+				msg = map[string]any{"role": "assistant", "content": "", "tool_calls": []any{map[string]any{"id": "a1", "type": "function",
+					"function": map[string]string{"name": "escribir", "arguments": `{"ruta":"hola.txt","contenido":"hola desde el agente\n"}`}}}}
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": msg}}})
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		delta := map[string]any{"content": "Listo: creé hola.txt."}
 		if req.Messages[len(req.Messages)-1].Role != "tool" {
-			msg = map[string]any{"role": "assistant", "content": "", "tool_calls": []any{map[string]any{"id": "a1", "type": "function",
+			delta = map[string]any{"tool_calls": []any{map[string]any{"index": 0, "id": "a1", "type": "function",
 				"function": map[string]string{"name": "escribir", "arguments": `{"ruta":"hola.txt","contenido":"hola desde el agente\n"}`}}}}
 		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": msg}}})
+		b, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": delta}}})
+		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", b)
 		return
 	}
 	var last string

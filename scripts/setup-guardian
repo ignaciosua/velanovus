@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Usage: scripts/setup-guardian
+#
+# Checks local known-malware engines for Velanovus Guardian (ClamAV and YARA),
+# initializes the private Guardian folders ($DATA_HOME/data/guardian/rules and
+# ioc_sha256.txt, mode 0700/0600), and shows optional install commands if ClamAV
+# or YARA are not installed yet. Does not require root and never downloads files.
+#
+# Exit codes: 0 ok, 2 invalid usage.
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+while (($#)); do
+  case $1 in
+    -h|--help) help_from_header; exit 0 ;;
+    *) die "unknown option: $1 (see --help)" 2 ;;
+  esac
+done
+
+gdir="${VELANOVUS_DATA:-$DATA_HOME/data}/guardian"
+mkdir -p "$gdir/rules" "$gdir/cuarentena" "$gdir/hunts"
+chmod 0700 "$gdir" "$gdir/rules" "$gdir/cuarentena" "$gdir/hunts"
+
+ioc="$gdir/ioc_sha256.txt"
+if [[ ! -f $ioc ]]; then
+  install -m 0600 /dev/null "$ioc"
+  cat >"$ioc" <<'EOF'
+# Optional local SHA-256 Indicators of Compromise (one per line: <sha256> <label>)
+# Velanovus Guardian always includes the standard EICAR antivirus test signature built-in.
+EOF
+fi
+
+echo "Velanovus Guardian local engines:"
+echo "  - Built-in broad-spectrum scanner: ready (Go native, 0 dependencies)"
+echo "  - Local SHA-256 IOC list:          $ioc"
+echo "  - Local YARA rules folder:         $gdir/rules"
+
+missing=()
+if command -v clamdscan >/dev/null && clamdscan --ping 1 >/dev/null 2>&1; then
+  echo "  - ClamAV:                          clamdscan ($(command -v clamdscan), daemon ready)"
+elif command -v clamscan >/dev/null; then
+  echo "  - ClamAV:                          clamscan ($(command -v clamscan), standalone)"
+else
+  echo "  - ClamAV:                          not installed (optional)"
+  missing+=(clamav)
+fi
+
+if command -v yara >/dev/null; then
+  nrules=$(find "$gdir/rules" -maxdepth 1 \( -name '*.yar' -o -name '*.yara' \) 2>/dev/null | wc -l)
+  echo "  - YARA:                            $(command -v yara) ($nrules local rules)"
+else
+  echo "  - YARA:                            not installed (optional)"
+  missing+=(yara)
+fi
+
+if ((${#missing[@]})); then
+  echo
+  echo "Optional: to add known-malware signature scanning locally (no cloud uploads):"
+  if command -v apt-get >/dev/null; then
+    echo "  sudo apt install ${missing[*]}"
+  elif command -v dnf >/dev/null; then
+    echo "  sudo dnf install ${missing[*]}"
+  elif command -v pacman >/dev/null; then
+    echo "  sudo pacman -S ${missing[*]}"
+  else
+    echo "  Install with your system package manager: ${missing[*]}"
+  fi
+  echo "Then drop any .yar/.yara files into $gdir/rules (optional)."
+fi

@@ -1,14 +1,16 @@
 package main
 
-// El contexto del agente no se desborda: con 12k tokens por conversación, unas cuantas lecturas de archivos lo llenaban.
-// Antes de cada llamada al modelo: 1) las salidas viejas de herramientas se recortan; 2) si aun así pasa del 70 % de lo
-// que cabe, lo anterior al pedido actual se resume con el mismo modelo en un solo mensaje.
+// El contexto del agente no se desborda. Antes de cada llamada al modelo, si pasa del 85 % de lo que cabe: 1) las salidas
+// viejas de herramientas se recortan; 2) si no basta, lo anterior al pedido actual se resume con el mismo modelo en un
+// solo mensaje. Resumir es olvidar: lo que se pensó vuelve a hacerse y los archivos se vuelven a leer. Por eso el agente
+// usa todo el espacio del servidor (espacioModelo), y lo que aparta para razonar depende de cuánto lleva la conversación.
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync/atomic"
 )
 
 const (
@@ -17,10 +19,30 @@ const (
 	marcaResumen     = "[Resumen de la conversación anterior, hecho para no llenar la memoria]\n"
 )
 
-func tokAprox(ms []*mensaje) int { // ponytail: bytes/3, sin llamar al tokenizador en cada paso; exacto basta con el margen del 70 %
+// tokReal corrige la cuenta de tokAprox con lo que dijo el servidor en la última respuesta (en milésimas).
+var tokReal atomic.Int64
+
+func mideTok(ms []*mensaje, conHerramientas bool, usados int) {
+	n := tokCrudo(ms)
+	if conHerramientas {
+		n += tokHerramientas
+	}
+	if usados > 500 { // con poco texto manda el formato, no el contenido
+		tokReal.Store(int64(min(max(usados*1000/n, 600), 1600)))
+	}
+}
+
+func tokAprox(ms []*mensaje) int {
+	if k := tokReal.Load(); k > 0 {
+		return tokCrudo(ms) * int(k) / 1000
+	}
+	return tokCrudo(ms)
+}
+
+func tokCrudo(ms []*mensaje) int { // bytes/3, sin llamar al tokenizador en cada paso
 	n := 0
 	for _, m := range ms {
-		n += len(m.Content)/3 + 8
+		n += len(m.Content)/3 + len(m.Razona)/3 + 8
 		for _, t := range m.ToolCalls {
 			n += len(fmt.Sprint(t)) / 3
 		}
@@ -28,7 +50,31 @@ func tokAprox(ms []*mensaje) int { // ponytail: bytes/3, sin llamar al tokenizad
 	return n
 }
 
-func presupuestoAgente() int { return max(ContextoMax-4096-1500, 2048) } // menos la respuesta (max_tokens) y las herramientas
+const (
+	tokHerramientas = 1500
+	piensaMin       = 4096  // lo que siempre queda para razonar
+	guardaRazona    = 24000 // cubre pensarPaso entero sin recortar el inicio, para no romper el KV cache (LCP)
+	largoAgente     = 65536 // escala con la VRAM disponible (espacioModelo) sin recortar artificialmente a 32k
+)
+
+// espacioRespuesta: tokens para contestar o para lo que lleva una herramienta. Un archivo de 12 KB no cabía en 4,096.
+func espacioRespuesta() int {
+	if espacioModelo() >= 49152 {
+		return 8192
+	}
+	return 4096
+}
+
+// presupuestoAgente: lo que puede ocupar la conversación, sin la respuesta, las herramientas ni el razonamiento.
+func presupuestoAgente() int {
+	return max(min(espacioModelo()-espacioRespuesta()-tokHerramientas-piensaMin, largoAgente), 2048)
+}
+
+// piensaAgente: para razonar, lo que deja libre la conversación. Si otra conversación ocupa el espacio común, el servidor
+// detiene la más nueva y la termina después.
+func piensaAgente(ms []*mensaje) int {
+	return min(piensaMax, max(espacioModelo()-espacioRespuesta()-tokHerramientas-tokAprox(ms)*11/10, 1024))
+}
 
 // recortaSalidas: deja enteras las últimas salidasCompletas salidas de herramientas; de las demás, el principio y un aviso.
 func recortaSalidas(ms []*mensaje) bool {
@@ -48,14 +94,63 @@ func recortaSalidas(ms []*mensaje) bool {
 	return cambio
 }
 
+// loPensado: lo que el modelo razonó sigue a la vista en los pasos que siguen, como espera su plantilla. Sin eso, un
+// encargo de 25 minutos pensó tres veces la misma solución, 6 minutos cada vez, antes de escribir la primera línea.
+func loPensado(t string) string {
+	if t = strings.TrimSpace(t); len(t) > guardaRazona {
+		return cortado + strings.ToValidUTF8(t[len(t)-guardaRazona:], "")
+	}
+	return t
+}
+
+const cortado = "…" // con esto empieza un razonamiento del que solo se guardó el final
+
+// olvidaRazones quita los razonamientos, menos los últimos n.
+func olvidaRazones(ms []*mensaje, n int) {
+	for i := len(ms) - 1; i >= 0; i-- {
+		if ms[i].Razona == "" {
+			continue
+		}
+		if n--; n < 0 {
+			m := *ms[i]
+			m.Razona = ""
+			ms[i] = &m
+		}
+	}
+}
+
+// seCorto: la llamada a la herramienta quedó a medias, casi siempre por escribir demasiado de una vez.
+func seCorto(err error) bool {
+	return strings.Contains(err.Error(), "tool call arguments") || strings.Contains(err.Error(), "parse tool call")
+}
+
+func noCupo(err error) bool {
+	return strings.Contains(err.Error(), "exceeds the available context size") || strings.Contains(err.Error(), "exceed_context_size")
+}
+
+// aprietaSalidas deja como mucho n caracteres de cada salida de herramienta: el principio y el final.
+func aprietaSalidas(ms []*mensaje, n int) (cambio bool) {
+	for i, m := range ms {
+		r := []rune(m.Content)
+		if m.Role != "tool" || len(r) <= n+200 {
+			continue
+		}
+		ms[i] = &mensaje{Role: "tool", ToolCallID: m.ToolCallID, Content: string(r[:n*2/3]) +
+			fmt.Sprintf("\n… (no cabía: %d caracteres menos; pide solo la parte que necesites)\n", len(r)-n) + string(r[len(r)-n/3:])}
+		cambio = true
+	}
+	return cambio
+}
+
 // compactaAgente recibe la conversación con el mensaje de sistema en [0]; devuelve la que cabe y si resumió.
 func compactaAgente(ctx context.Context, ms []*mensaje, resume func(string) (string, error)) ([]*mensaje, bool) {
 	tope := presupuestoAgente()
-	if tokAprox(ms) <= tope*7/10 {
+	if tokAprox(ms) <= tope*85/100 {
 		return ms, false
 	}
+	olvidaRazones(ms, 1)
 	recortaSalidas(ms)
-	if tokAprox(ms) <= tope*7/10 {
+	if tokAprox(ms) <= tope*7/10 { // que quede aire: recortar obliga a releer desde ahí
 		return ms, false
 	}
 	// lo anterior al último pedido de la persona se resume (no se parte una llamada de su resultado)
@@ -87,6 +182,9 @@ func compactaAgente(ctx context.Context, ms []*mensaje, resume func(string) (str
 	}
 	var b strings.Builder
 	for _, m := range ms[1:j] {
+		if propio(m) && strings.HasPrefix(m.Content, marcaVelanovus+inicioGuia) {
+			continue // la guía se vuelve a entregar tal cual
+		}
 		c, tope := m.Content, 1500
 		switch {
 		case strings.Contains(c, marcaResumen): // el resumen anterior va entero: lo que dijo la persona al principio vive ahí
@@ -107,6 +205,9 @@ func compactaAgente(ctx context.Context, ms []*mensaje, resume func(string) (str
 	if max := tope * 3 * 6 / 10; len(t) > max { // lo más reciente es lo que más sirve
 		t = "…" + t[len(t)-max:]
 	}
+	if pedido != "" {
+		t = "(El último pedido ya se conserva completo aparte: no lo repitas ni enlistes lo que pide.)\n" + t
+	}
 	res, err := resume(t)
 	if err != nil || strings.TrimSpace(res) == "" {
 		res = "(no se pudo resumir; se quitaron los mensajes viejos)"
@@ -117,13 +218,29 @@ func compactaAgente(ctx context.Context, ms []*mensaje, resume func(string) (str
 	return append([]*mensaje{ms[0], {Role: "user", Content: marcaResumen + strings.TrimSpace(res)}, {Role: "assistant", Content: "Entendido."}}, ms[j:]...), true
 }
 
+// comoVa: el archivo en el que trabaja, como está ahora. El resumen no lo trae, y sin verlo cambiaba renglones de memoria.
+func (e *Espacio) comoVa(p string) string {
+	if p == "" {
+		return ""
+	}
+	t, err := e.leer(p)
+	if err != nil || len(t) > 9000 {
+		return ""
+	}
+	return "Así está ahora " + p + ":\n" + t
+}
+
 func resumenAgente(ctx context.Context) func(string) (string, error) {
 	return func(t string) (string, error) {
-		txt, _, err := pideAgente(ctx, []*mensaje{
-			{Role: "system", Content: "Resume esta conversación de trabajo en una carpeta para poder seguirla: qué pidió el usuario, qué archivos se " +
-				"vieron o cambiaron y cómo quedaron, qué falta y cualquier decisión, y TODO dato que el usuario dio de sí mismo o de lo que quiere " +
-				"(nombres, números, preferencias), tal cual. Si hay un resumen anterior, conserva sus datos. En viñetas cortas, en el idioma del usuario. Solo el resumen."},
-			{Role: "user", Content: t}}, nil)
+		txt, err := pideAgenteSuelto(ctx, []*mensaje{
+			{Role: "system", Content: "Compacta esta conversación de trabajo en un estado estructurado y denso para continuar sin perder datos ni repetir intentos fallidos. " +
+				"Usa estas secciones cortas en el idioma del usuario:\n" +
+				"- Objetivo y datos exactos del usuario (nombres, números, reglas, preferencias tal cual)\n" +
+				"- Archivos vistos o cambiados (ruta y estado actual)\n" +
+				"- Decisiones, hallazgos y caminos ya descartados (para no repetirlos)\n" +
+				"- Comprobaciones hechas y qué falta\n" +
+				"Si hay un resumen anterior, conserva todos sus datos vigentes. Solo el estado compacto, sin relleno."},
+			{Role: "user", Content: t}}, false, 0)
 		return txt, err
 	}
 }

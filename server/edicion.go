@@ -184,7 +184,7 @@ func (c *conversacion) guardaVersion(a *archivoConv, contenido string) (*archivo
 	ext := filepath.Ext(a.Nombre)
 	base := reNumFinal.ReplaceAllString(strings.TrimSuffix(strings.TrimSuffix(a.Nombre, ext), "_editado"), "")
 	ruta := filepath.Join(filepath.Dir(a.ruta), fmt.Sprintf("%s_editado_%d%s", base, time.Now().UnixNano()%1e6, ext))
-	if err := os.WriteFile(ruta, []byte(contenido), 0o644); err != nil {
+	if err := os.WriteFile(ruta, []byte(contenido), 0o600); err != nil {
 		return nil, err
 	}
 	return c.agrega(ruta, base+"_editado"+ext, "edicion"), nil

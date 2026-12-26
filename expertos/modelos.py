@@ -86,11 +86,19 @@ def construye(n):   # catálogos: catalogos/<nombre>.py arma los archivos finale
     importlib.import_module("catalogos." + m.get("catalogo", n)).construye(d)
     for a in [*m["archivos"], "git", "datos.zim"]: shutil.rmtree(ruta(n, a), ignore_errors=True) if os.path.isdir(ruta(n, a)) else os.path.exists(ruta(n, a)) and os.remove(ruta(n, a))
 
+def _extrae_zip(archivo, destino):
+    import zipfile
+    os.makedirs(destino, exist_ok=True)
+    with zipfile.ZipFile(archivo) as z:
+        for i in z.infolist():
+            if (i.external_attr >> 16) & 0o170000 == 0o120000: raise ValueError(f"zip symlink not allowed: {i.filename}")
+            if i.filename.startswith(("/", "\\")) or ".." in re.split(r"[/\\]", i.filename): raise ValueError(f"unsafe zip path: {i.filename}")
+            if not dentro(os.path.join(destino, i.filename), destino): raise ValueError(f"zip path outside target: {i.filename}")
+        z.extractall(destino)
+
 def extrae(n):   # motores: el archivo oficial queda en una carpeta con el nombre de su versión; las versiones anteriores se borran
     m = LISTA[n]; d = ruta(n); t = f"{d}/{m['extrae']}.new"; a = next(iter(m["archivos"])); shutil.rmtree(t, ignore_errors=True)
-    if a.endswith(".zip"):
-        import zipfile
-        with zipfile.ZipFile(ruta(n, a)) as z: z.extractall(t)
+    if a.endswith(".zip"): _extrae_zip(ruta(n, a), t)
     else:
         import tarfile
         with tarfile.open(ruta(n, a)) as z: z.extractall(t, filter="data")
@@ -130,10 +138,19 @@ def main(args):
     if not os.environ.get("VELANOVUS_INSTALL"): print("restart Velanovus to use the changes: ./scripts/stop && ./scripts/start"); return 0
 
 def prueba_dentro():
-    import tempfile
+    import tempfile, zipfile
     with tempfile.TemporaryDirectory() as t:
         os.makedirs(f"{t}/a/b"); assert dentro(f"{t}/a/b/x", f"{t}/a") and dentro(f"{t}/a", f"{t}/a") and not dentro(f"{t}/ab", f"{t}/a") and not dentro(f"{t}/a/../z", f"{t}/a")
         if os.name == "nt": assert dentro(f"{t}\\A\\B".upper(), f"{t}/a") and not dentro("C:\\Windows", f"{t}/a")
+        ok_z = f"{t}/ok.zip"
+        with zipfile.ZipFile(ok_z, "w") as z: z.writestr("sub/ok.txt", "hi")
+        _extrae_zip(ok_z, f"{t}/out_ok"); assert open(f"{t}/out_ok/sub/ok.txt").read() == "hi"
+        for nombre, modo in (("../escape.txt", 0o100644), ("/abs.txt", 0o100644), ("link", 0o120777)):
+            mal_z = f"{t}/mal.zip"
+            with zipfile.ZipFile(mal_z, "w") as z:
+                zi = zipfile.ZipInfo(nombre); zi.external_attr = modo << 16; z.writestr(zi, "x")
+            try: _extrae_zip(mal_z, f"{t}/out_mal"); raise AssertionError(f"accepted unsafe zip: {nombre}")
+            except ValueError: pass
 def prueba():   # con un servidor local: descarga, continúa una parte y rechaza un archivo alterado
     import http.server, tempfile, threading
     global DIR

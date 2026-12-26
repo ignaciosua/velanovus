@@ -25,7 +25,7 @@ ipcMain.handle("elige-carpeta", async e => {
 
 const avisados = new Set();   // una notificación por aviso mientras la app está abierta
 ipcMain.on("avisa", (e, titulo, texto) => {
-  if (!propio(e.senderFrame.url) || avisados.has(titulo) || !Notification.isSupported()) return;
+  if (!propio(e.senderFrame.url) || typeof titulo !== "string" || typeof texto !== "string" || avisados.size >= 200 || avisados.has(titulo) || !Notification.isSupported()) return;
   avisados.add(titulo);
   const n = new Notification({ title: titulo.slice(0, 80), body: texto.slice(0, 200), icon: path.join(__dirname, "..", "icono.png") });
   n.on("click", () => { if (ventana) { ventana.show(); ventana.focus(); } });

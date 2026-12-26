@@ -25,6 +25,11 @@ Velanovus is a **local application for the people who use one computer**:
   Wikipedia) are the exception: [docs/models.md](docs/models.md) says how each is checked.
 - The compatible API (`/api/v1`) accepts requests from any web page that has your key. Treat the key
   like a password; you can revoke it in *Your data*.
+- **Guardian mode is off by default** (`guardian: "off"`, see [docs/guardian.md](docs/guardian.md)). When enabled,
+  deterministic Go sensors watch Velanovus integrity (and optionally user-level persistence, downloads, processes
+  and local ports), plus a read-only **ALL IN** deep hunt that requires explicit user confirmation, stays strictly
+  on this computer, and never modifies or deletes anything automatically. The local AI only explains findings and
+  cannot silence alerts or execute actions.
 
 Not covered: other programs running as your own user, which can read your files anyway, and exposing
 Velanovus to a network in any other way than `--lan`, which is unsupported.

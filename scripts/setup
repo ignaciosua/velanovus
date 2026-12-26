@@ -19,6 +19,9 @@
 #   --listen ADDR             web address (default 127.0.0.1:8090)
 #   --lan [ADDR]              also listen on your home network, over HTTPS, for paired phones only
 #                             (default 0.0.0.0:8091; docs/privacy.md); --no-lan turns it off (default)
+#   --guardian [MODE]         local watchdog & custom scanner: off (default), velanovus (self-protection)
+#                             or system (user-level watchdog); --guardian-system enables system mode;
+#                             --no-guardian turns it off
 #   --data-dir PATH           where conversations are stored
 #   --history | --no-history  keep conversations on disk (default) or only in memory
 #   --context N               tokens each conversation can use (default: 0, automatic)
@@ -81,6 +84,9 @@ while [[ $# -gt 0 ]]; do
     --listen) need_arg "$@"; opt[listen]=$2; shift ;;
     --lan) if [[ ${2:-} == *:* ]]; then opt[lan_listen]=$2; shift; else opt[lan_listen]=0.0.0.0:8091; fi ;;
     --no-lan) opt[lan_listen]="" ;;
+    --guardian) if [[ ${2:-} == off || ${2:-} == velanovus || ${2:-} == system ]]; then opt[guardian]=$2; shift; else opt[guardian]=velanovus; fi ;;
+    --guardian-system) opt[guardian]=system ;;
+    --no-guardian) opt[guardian]=off ;;
     --data-dir) need_arg "$@"; opt[data_dir]=$2; shift ;;
     --history) opt[history]=true ;;
     --no-history) opt[history]=false ;;
@@ -106,6 +112,7 @@ done
 [[ -n $binary && $build == 1 ]] && die "use either --binary or --build, not both" 2
 [[ -n $manage ]] && opt[manage_model_server]=$manage
 case ${opt[language]:-auto} in auto|es|en) ;; *) die "--lang must be auto, es or en" 2 ;; esac
+case ${opt[guardian]:-off} in off|velanovus|system) ;; *) die "--guardian must be off, velanovus or system" 2 ;; esac
 for p in "$DATA_HOME" "$CONFIG_PATH"; do
   [[ $p == *[\"\\]* ]] && die "paths must not contain quotes or backslashes: $p" 2
 done

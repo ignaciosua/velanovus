@@ -9,7 +9,7 @@ import (
 
 func TestAgenteCompacta(t *testing.T) {
 	antes := ContextoMax
-	ContextoMax = 12288
+	ContextoMax = 8192
 	defer func() { ContextoMax = antes }()
 	grande := strings.Repeat("línea de un archivo largo\n", 120) // ~3 KB
 	sesion := func(pedidos, lecturas int) []*mensaje {
@@ -76,5 +76,49 @@ func TestAgenteCompactaConservaResumen(t *testing.T) {
 	_, ok := compactaAgente(context.Background(), ms, func(t string) (string, error) { visto = t; return "r", nil })
 	if !ok || !strings.Contains(visto, "me llamo Ernesto") || strings.Contains(visto, strings.Repeat("x", 301)) {
 		t.Fatalf("resumió=%v; el resumen anterior debe ir entero y las salidas cortas: %d bytes", ok, len(visto))
+	}
+}
+
+// El espacio que no usa la conversación es para razonar, y la cuenta se corrige con lo que dice el servidor.
+func TestEspacioDelAgente(t *testing.T) {
+	antes, p := ContextoMax, paralelo
+	defer func() { ContextoMax, paralelo = antes, p; tokReal.Store(0) }()
+	ContextoMax, paralelo = 16384, 1
+	poco, mucho := []*mensaje{{Content: "hola"}}, []*mensaje{{Content: strings.Repeat("abc", 20000)}}
+	if n := presupuestoAgente(); n != 32768-4096-1500-4096 {
+		t.Errorf("presupuesto %d", n)
+	}
+	if piensaAgente(poco) != piensaMax || piensaAgente(mucho) >= 6000 || piensaAgente(mucho) < 4096 {
+		t.Errorf("razonar: %d y %d", piensaAgente(poco), piensaAgente(mucho))
+	}
+	mideTok(mucho, true, 15000) // eran menos de lo que se calculaba
+	if n := tokAprox(mucho); n < 12000 || n > 15000 {
+		t.Errorf("corregido: %d", n)
+	}
+	mideTok(poco, false, 30)
+	if tokAprox(mucho) > 15000 {
+		t.Error("un texto corto no corrige nada")
+	}
+	ContextoMax = 40960
+	if presupuestoAgente() != largoAgente {
+		t.Error("no pasa de largoAgente")
+	}
+}
+
+// Una llamada cortada no mata el encargo: se le dice que la haga en partes.
+func TestLlamadaCortada(t *testing.T) {
+	carpeta := preparaAgente(t, ModoEditar)
+	datosPrueba(t)
+	corte := `{"error":{"code":500,"message":"Failed to parse tool call arguments as JSON: [json.exception.parse_error.101] parse error at line 1, column 21400"}}`
+	vistos, fin := modeloFalso(t, corte, dice("Listo."))
+	evs := eventos(t, agenteHTTP, turnoPrueba(carpeta, "aaaaaaaaaaaa"), nil)
+	fin()
+	if hay(evs, "error", "", nil) || !hay(evs, "texto", "texto", "Listo.") || !strings.Contains((*vistos)[1], "hazla en partes") {
+		t.Fatalf("se murió: %v", evs)
+	}
+	_, fin = modeloFalso(t, corte, corte, corte, corte)
+	defer fin()
+	if evs = eventos(t, agenteHTTP, turnoPrueba(carpeta, "aaaaaaaaaaab"), nil); !hay(evs, "error", "", nil) {
+		t.Error("no sigue para siempre")
 	}
 }

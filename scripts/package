@@ -51,7 +51,7 @@ for f in README.md README.es.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PART
 mkdir -p "$work/$bin/scripts"
 cp "$work/$src/server/ui/icono-512.png" "$work/$bin/icono.png"   # for the applications menu (get.sh)
 cp -R "$work/$src/escritorio" "$work/$bin/"   # the desktop app's code; Electron itself is downloaded by scripts/app
-for s in get.sh velanovus agente app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi setup-docker start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
+for s in get.sh velanovus agente guardian setup-guardian app install doctor models setup setup-3d setup-ablitera ablitera setup-pentagi setup-docker start status smoke stop uninstall lib.sh; do cp "$work/$src/scripts/$s" "$work/$bin/scripts/"; done
 cp "$(go env GOROOT)/LICENSE" "$work/$bin/licenses/GO-LICENSE"
 echo "$VERSION" >"$work/$bin/VERSION"
 # --- Windows: the same folder with its own binary; expertos/windows.py does there what the scripts do here ---

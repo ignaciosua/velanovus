@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -70,6 +71,8 @@ type ConfAgente struct {
 	Carpetas  []Carpeta `json:"carpetas"`
 	Incluidas string    `json:"habilidades,omitempty"`          // las que trae Velanovus: "", "momento" o "no" (agente_incluidas.go)
 	Apagadas  []string  `json:"habilidades_apagadas,omitempty"` // de esas, las que no
+	Hoja      string    `json:"hoja_de_ruta,omitempty"`         // "si" la enciende (agente_hoja.go)
+	Plano     string    `json:"plano,omitempty"`                // "si" lo enciende (agente_plano.go)
 }
 
 func rutaConfAgente(configPath string) string {
@@ -134,11 +137,18 @@ type Espacio struct {
 	preguntaYa     bool
 	primerPunto    string // cómo estaba todo antes del primer cambio: «Deshacer todo»
 	plan, cliente  string
+	temporal       string // el /tmp de sus comandos mientras dura el trabajo (agente_comandos.go)
+	salidasGuard   int    // contador de salidas largas guardadas en temporal (/tmp/salida-N.log)
 	Incluidas      string
 	Apagadas       []string
-	habs           []habilidad // las de este turno (agente_habilidades.go)
-	habTotal       int         // si hay más de maxHabilidades: cuántas; habs son las que vienen al caso
-	habPedido      string      // y con qué pedido se buscaron
+	Hoja           string
+	hoja           *hojaRuta // la de este turno (agente_hoja.go)
+	Plano          string
+	plano          *plano          // el de este turno (agente_plano.go)
+	habs           []habilidad     // las de este turno (agente_habilidades.go)
+	habsDadas      map[string]bool // habilidades ya entregadas completas al inicio del turno
+	habTotal       int             // si hay más de maxHabilidades: cuántas; habs son las que vienen al caso
+	habPedido      string          // y con qué pedido se buscaron
 }
 
 func abreEspacio(c Carpeta, estado string) (*Espacio, error) {
@@ -208,19 +218,36 @@ func (e *Espacio) paraCambiar(p string) (string, error) {
 }
 
 const (
-	maxLee     = 256 << 10 // lo más que se le da al modelo de un archivo
-	maxBusca   = 200       // coincidencias
-	maxLista   = 500       // entradas
-	maxPunto   = 50 << 20  // archivos más grandes no entran a los puntos de restauración
-	lineaCorta = 200
+	maxLee        = 256 << 10 // tope interno (fuentes/oficina/AGENTS)
+	maxLeeRango   = 4 << 20   // tope para leer por rangos de líneas archivos grandes
+	maxLeePaso    = 24000     // tope por llamada de la herramienta leer (evita inflar el contexto de golpe)
+	maxLineasPaso = 400       // líneas por defecto de la herramienta leer
+	maxBusca      = 200       // coincidencias
+	maxLista      = 500       // entradas
+	maxPunto      = 50 << 20  // archivos más grandes no entran a los puntos de restauración
+	lineaCorta    = 200
 )
 
 // Herramientas: nombre -> acción para decide. Las que no son "leer" guardan antes un punto de restauración
 // (también los comandos: lo que cambien dentro de la carpeta se puede deshacer).
-var herramientas = map[string]string{"listar": "leer", "leer": "leer", "buscar": "leer", "escribir": "cambiar", "editar": "cambiar", "mover": "cambiar", "borrar": "cambiar", "ejecutar": "comando",
-	"habilidad": "leer", "buscar_habilidad": "leer", "recordar": "memoria", "plan": "leer", "experto": "cambiar"}
+var herramientas = map[string]string{"listar": "leer", "leer": "leer", "buscar": "leer", "explorar": "leer", "escribir": "cambiar", "editar": "cambiar", "mover": "cambiar", "borrar": "cambiar", "ejecutar": "comando",
+	"habilidad": "leer", "buscar_habilidad": "leer", "recordar": "memoria", "plan": "leer", "avanza": "leer", "objeta": "leer", "pagina": "leer", "experto": "cambiar"}
 
 func texto(a map[string]any, k string) string { s, _ := a[k].(string); return s }
+
+func entero(a map[string]any, k string) int {
+	switch v := a[k].(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	case string:
+		var n int
+		fmt.Sscan(strings.TrimSpace(v), &n)
+		return n
+	}
+	return 0
+}
 
 // usa ejecuta una herramienta ya permitida y devuelve el texto para el modelo y, si cambió algo,
 // el punto de restauración de antes del cambio (para "deshacer").
@@ -242,7 +269,7 @@ func (e *Espacio) usa(h string, a map[string]any) (res, punto string, err error)
 	case "listar":
 		res, err = e.listar(texto(a, "ruta"))
 	case "leer":
-		res, err = e.leer(texto(a, "ruta"))
+		res, err = e.leerRango(texto(a, "ruta"), entero(a, "desde"), entero(a, "hasta"))
 	case "habilidad":
 		res, err = e.cargaHabilidad(texto(a, "nombre"))
 	case "buscar_habilidad":
@@ -257,11 +284,18 @@ func (e *Espacio) usa(h string, a map[string]any) (res, punto string, err error)
 		res, err = e.mover(texto(a, "de"), texto(a, "a"))
 	case "borrar":
 		res, err = e.borrar(texto(a, "ruta"))
+	case "pagina":
+		res, err = e.pagina(texto(a, "ruta"), texto(a, "prueba"), texto(a, "al_recargar"))
 	case "experto":
 		res, err = e.experto(e.cliente, texto(a, "pedido"), strings.Split(texto(a, "archivos"), ","), a["red"] == true)
 	case "ejecutar":
 		red, _ := a["red"].(bool)
 		res, err = e.ejecutar(texto(a, "comando"), red)
+	}
+	if err == nil && (h == "escribir" || h == "editar") {
+		if mal := e.sintaxis(texto(a, "ruta")); mal != "" {
+			res += "\nOJO: el archivo quedó con un error de sintaxis. Corrígelo antes de seguir:\n" + mal
+		}
 	}
 	return res, punto, err
 }
@@ -313,16 +347,112 @@ func (e *Espacio) leer(p string) (string, error) {
 	if st.IsDir() {
 		return "", fmt.Errorf("%s es una carpeta: usa listar", p)
 	}
+	if esOficina(p) && st.Size() <= maxOficina {
+		if todo, err := io.ReadAll(f); err == nil {
+			if t := textoOficina(p, todo); t != "" {
+				return "(texto de " + filepath.Base(p) + "; para cambiarlo usa un programa, no editar ni escribir)\n" + corta(t, maxLee), nil
+			}
+		}
+		f.Seek(0, io.SeekStart)
+	}
 	b := make([]byte, min(st.Size(), maxLee))
 	n, _ := f.Read(b)
 	b = b[:n]
 	if binario(b) {
 		return fmt.Sprintf("(archivo binario de %d bytes)", st.Size()), nil
 	}
+	guardianRevisaTexto("agente", r, string(b))
 	if st.Size() > maxLee {
 		return string(b) + fmt.Sprintf("\n… (cortado: el archivo tiene %d bytes)", st.Size()), nil
 	}
 	return string(b), nil
+}
+
+// leerRango lee un archivo acotado por líneas y bytes al ingresar (evita meter 80k tokens en un paso y romper el KV cache después).
+// Archivos cortos sin rango se devuelven tal cual, para facilitar copiar texto exacto en editar.
+func (e *Espacio) leerRango(p string, desde, hasta int) (string, error) {
+	if desde <= 0 && hasta <= 0 {
+		t, err := e.leer(p)
+		if err != nil {
+			return "", err
+		}
+		ls := strings.Split(t, "\n")
+		if len(t) <= maxLeePaso && len(ls) <= maxLineasPaso {
+			return t, nil
+		}
+		return recortaLineas(p, ls, 1, min(maxLineasPaso, len(ls)), len(t), false), nil
+	}
+	r, err := e.ruta(p)
+	if err != nil {
+		return "", err
+	}
+	f, err := os.Open(r)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	st, _ := f.Stat()
+	if st.IsDir() {
+		return "", fmt.Errorf("%s es una carpeta: usa listar", p)
+	}
+	var t string
+	if esOficina(p) && st.Size() <= maxOficina {
+		t, err = e.leer(p)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		b := make([]byte, min(st.Size(), maxLeeRango))
+		n, _ := f.Read(b)
+		b = b[:n]
+		if binario(b) {
+			return fmt.Sprintf("(archivo binario de %d bytes)", st.Size()), nil
+		}
+		t = string(b)
+	}
+	ls := strings.Split(t, "\n")
+	if desde <= 0 {
+		desde = 1
+	}
+	if desde > len(ls) {
+		return fmt.Sprintf("(el archivo %s tiene %d líneas; desde=%d queda fuera de rango)", p, len(ls), desde), nil
+	}
+	if hasta <= 0 {
+		hasta = min(desde+maxLineasPaso-1, len(ls))
+	} else {
+		hasta = min(max(hasta, desde), len(ls))
+	}
+	return recortaLineas(p, ls, desde, hasta, int(st.Size()), true), nil
+}
+
+func recortaLineas(p string, ls []string, desde, hasta, totalBytes int, conCabecera bool) string {
+	var b strings.Builder
+	fin := desde - 1
+	for i := desde - 1; i < hasta; i++ {
+		linea := ls[i]
+		if b.Len() > 0 && b.Len()+1+len(linea) > maxLeePaso {
+			break
+		}
+		if b.Len() > 0 {
+			b.WriteByte('\n')
+		}
+		if len(linea) > maxLeePaso {
+			b.WriteString(strings.ToValidUTF8(linea[:maxLeePaso], ""))
+			fin = i + 1
+			break
+		}
+		b.WriteString(linea)
+		fin = i + 1
+	}
+	cuerpo := b.String()
+	if conCabecera {
+		cuerpo = fmt.Sprintf("(líneas %d–%d de %d de %s)\n%s", desde, fin, len(ls), p, cuerpo)
+	}
+	if fin < len(ls) {
+		sig := min(fin+maxLineasPaso, len(ls))
+		cuerpo += fmt.Sprintf("\n… (mostradas líneas %d–%d de %d, %d bytes; usa leer con desde=%d y hasta=%d, o buscar)", desde, fin, len(ls), totalBytes, fin+1, sig)
+	}
+	return cuerpo
 }
 
 func (e *Espacio) buscar(patron, p string) (string, error) {
@@ -437,6 +567,8 @@ func (e *Espacio) editar(p, busca, reemplaza string) (string, error) {
 	switch n := strings.Count(string(b), busca); {
 	case busca == "":
 		return "", errors.New("busca está vacío: copia exacto el texto que quieres cambiar")
+	case busca == reemplaza:
+		return "", errors.New("busca y reemplaza son iguales, así que no cambié nada: pon en reemplaza el texto ya corregido")
 	case n == 0:
 		return "", fmt.Errorf("no encontré ese texto en %s: léelo otra vez y copia el texto exacto", p)
 	case n > 1:

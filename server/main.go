@@ -152,6 +152,7 @@ func jsonResp(w http.ResponseWriter, c int, o any) {
 type mensaje struct {
 	Role       string `json:"role"`
 	Content    string `json:"content"`
+	Razona     string `json:"reasoning_content,omitempty"` // solo mientras dura un encargo del agente
 	ToolCalls  []any  `json:"tool_calls,omitempty"`
 	ToolCallID string `json:"tool_call_id,omitempty"` // respuesta de la herramienta: el resultado resumido
 	oculto     bool   // el "Listo." que cierra un turno de herramienta (no se muestra en la UI)
@@ -312,7 +313,11 @@ func completaAux(mensajes []*mensaje, maxTok int) (string, error) {
 		}
 		log.Print("enjambre aux: cae a Bonsai: ", err)
 	}
-	return completa(mensajes, maxTok)
+	return completaDirecto(mensajes, maxTok)
+}
+
+func completaDirecto(mensajes []*mensaje, maxTok int) (string, error) {
+	return completaModo(mensajes, maxTok, 0, false)
 }
 
 func completaPiensa(mensajes []*mensaje, maxTok int) (string, error) {
@@ -321,7 +326,15 @@ func completaPiensa(mensajes []*mensaje, maxTok int) (string, error) {
 
 // completaT: razona con los ajustes oficiales (muestreo.go); temp es para los modelos que no son Bonsai.
 func completaT(mensajes []*mensaje, maxTok int, temp float64) (string, error) {
-	for _, piensa := range []bool{chatPiensa, false} { // si se le acabó el espacio pensando, otra vez directo
+	return completaModo(mensajes, maxTok, temp, chatPiensa)
+}
+
+func completaModo(mensajes []*mensaje, maxTok int, temp float64, razona bool) (string, error) {
+	modos := []bool{false}
+	if razona {
+		modos = []bool{true, false}
+	}
+	for _, piensa := range modos { // si se le acabó el espacio pensando, otra vez directo
 		var r struct {
 			Choices []struct{ Message struct{ Content string } }
 		}
@@ -734,11 +747,11 @@ func rutasPara(lan bool) http.Handler {
 	m.HandleFunc("POST /v1/memoria", memoriaHTTP)
 	m.HandleFunc("DELETE /v1/memoria", memoriaHTTP)
 	m.HandleFunc("DELETE /v1/memoria/{n}", memoriaHTTP)
-	m.HandleFunc("GET /v1/programadas", soloLocal(programadasHTTP)) // "cada mañana…" (programadas.go); el sitio público no corre tareas de nadie
-	m.HandleFunc("POST /v1/programadas", soloLocal(programadasHTTP))
-	m.HandleFunc("DELETE /v1/programadas/{id}", soloLocal(programadasHTTP))
-	m.HandleFunc("GET /v1/lan", soloLocal(lanHTTP)) // desde el celular en casa (lan.go)
-	m.HandleFunc("DELETE /v1/lan/{id}", soloLocal(lanHTTP))
+	m.HandleFunc("GET /v1/programadas", rutaDelAgente(programadasHTTP)) // "cada mañana…" (programadas.go); el sitio público no corre tareas de nadie
+	m.HandleFunc("POST /v1/programadas", rutaDelAgente(programadasHTTP))
+	m.HandleFunc("DELETE /v1/programadas/{id}", rutaDelAgente(programadasHTTP))
+	m.HandleFunc("GET /v1/lan", rutaDelAgente(lanHTTP)) // desde el celular en casa (lan.go)
+	m.HandleFunc("DELETE /v1/lan/{id}", rutaDelAgente(lanHTTP))
 	m.HandleFunc("GET /emparejar", emparejarHTTP)
 	m.HandleFunc("POST /v1/habla", hablaHTTP)
 	m.HandleFunc("GET /v1/tareas/{id}", verTarea)
@@ -746,7 +759,7 @@ func rutasPara(lan bool) http.Handler {
 	m.HandleFunc("GET /v1/archivos/{cliente}/{ruta...}", archivos)
 	m.HandleFunc("GET /p/{cliente}/{ruta...}", paginaHTTP) // documentos como pagina, con enlace firmado (documento.go)
 	m.HandleFunc("GET /v1/expertos", expertosPublicos(proxyGet("/expertos")))
-	m.HandleFunc("GET /v1/estado", soloLocal(estado))
+	m.HandleFunc("GET /v1/estado", rutaDelAgente(estado))
 	m.HandleFunc("GET /v1/actualizacion", rutaDelAgente(actualizacionHTTP)) // aviso de versión nueva (actualizacion.go)
 	m.HandleFunc("POST /v1/actualizacion", rutaDelAgente(actualizacionHTTP))
 	m.HandleFunc("GET /v1/agente", rutaDelAgente(agenteHTTP)) // agente en carpetas (agente_http.go)
@@ -760,6 +773,15 @@ func rutasPara(lan bool) http.Handler {
 	m.HandleFunc("GET /v1/agente/explora", rutaDelAgente(exploraAgenteHTTP))
 	m.HandleFunc("POST /v1/agente/carpeta", rutaDelAgente(carpetaAgenteHTTP))
 	m.HandleFunc("GET /v1/agente/sesiones", rutaDelAgente(sesionesAgenteHTTP))
+	m.HandleFunc("GET /v1/guardian", rutaDelAgente(guardianEstadoHTTP)) // Guardián local (guardian_http.go)
+	m.HandleFunc("POST /v1/guardian/modo", rutaDelAgente(guardianModoHTTP))
+	m.HandleFunc("POST /v1/guardian/escaneo", rutaDelAgente(guardianEscaneoHTTP))
+	m.HandleFunc("POST /v1/guardian/hunt", rutaDelAgente(guardianHuntHTTP))
+	m.HandleFunc("POST /v1/guardian/hunt/detener", rutaDelAgente(guardianHuntDetenerHTTP))
+	m.HandleFunc("POST /v1/guardian/accion", rutaDelAgente(guardianAccionHTTP))
+	m.HandleFunc("POST /v1/guardian/cuarentena/restaurar", rutaDelAgente(guardianRestauraHTTP))
+	m.HandleFunc("DELETE /v1/guardian/allowlist", rutaDelAgente(guardianAllowlistHTTP))
+	m.HandleFunc("POST /v1/guardian/analiza", rutaDelAgente(guardianAnalizaHTTP))
 	m.HandleFunc("GET /v1/llave", llaveHTTP) // llave de la API publica (api_publica.go)
 	m.HandleFunc("POST /v1/llave", llaveHTTP)
 	m.HandleFunc("DELETE /v1/llave", llaveHTTP)
@@ -781,7 +803,9 @@ func rutasPara(lan bool) http.Handler {
 	m.HandleFunc("GET /c/{id}", compartidoHTTP)
 	m.HandleFunc("GET /c/{id}/f/{nombre}", compartidoHTTP)
 	m.HandleFunc("GET /c/{id}/sim", simCompartidaHTTP) // la simulacion del resultado, aislada (compartir.go)
-	m.HandleFunc("GET /idioma.js", idiomaJS(ui))
+	for _, f := range []string{"idioma.js", "agente.js", "aviso-version.js", "modo-web.js", "guardian.js"} {
+		m.HandleFunc("GET /"+f, jsConIdioma(ui, f))
+	}
 	m.Handle("GET /", http.FileServer(http.FS(ui)))
 	if lan { // el puerto de la red local: solo aparatos emparejados (lan.go); su Host es la IP de la casa
 		return seguridad(porIP(lanGate(conSesion(m))))

@@ -10,7 +10,8 @@ const EN = {
   "pendiente": "will ask at the end", "Deshacer todo": "Undo everything", "Permitir siempre las descargas de repositorios conocidos": "Always allow downloads from known package repositories",
   "Comprobado": "Checked", "Terminado, sin poder comprobarlo del todo": "Finished, but not fully checked", "Falta:": "Missing:", "Lo revisé y le falta algo; sigo:": "I checked it and something is missing; continuing:",
   "Cambio de estrategia.": "Changing strategy.",
-  "La tarjeta de video se quedó sin memoria. Cierra otros programas que la usen y vuelve a intentarlo; si sigue igual, baja «context» en la configuración.": "The graphics card ran out of memory. Close other programs that use it and try again; if it still happens, lower `context` in the configuration.", "Sigo una guía:": "Following a guide:", "algo falló": "something failed", "volvió a fallar igual después de un cambio": "it failed the same way after a change", "ya cambiaste varios archivos": "several files changed", "Me detuve antes de terminar.": "I stopped before finishing.", "Sigue trabajando aunque cierres esta página.": "It keeps working even if you close this page.",
+  "Hoja de ruta": "Roadmap", "Cambió porque:": "Changed because:", "Da por cierto:": "Assumes:", "con la habilidad": "with the skill", "terminado": "done", "ahora": "now",
+  "La tarjeta de video se quedó sin memoria. Cierra otros programas que la usen y vuelve a intentarlo; si sigue igual, baja «context» en la configuración.": "The graphics card ran out of memory. Close other programs that use it and try again; if it still happens, lower `context` in the configuration.", "Sigo una guía:": "Following a guide:", "algo falló": "something failed", "volvió a fallar igual después de un cambio": "it failed the same way after a change", "ya cambiaste varios archivos": "several files changed", "sirve para este pedido": "it fits this request", "Me detuve antes de terminar.": "I stopped before finishing.", "Sigue trabajando aunque cierres esta página.": "It keeps working even if you close this page.",
   "¿Cuánto decide solo en esta carpeta?": "How much does it decide on its own in this folder?", "Autónomo (recomendado)": "Autonomous (recommended)", "Me consulta los cambios": "Asks me about changes", "Solo propone": "Only proposes",
   "Trabaja hasta terminar y lo comprueba. Pregunta solo lo que no se pueda deshacer o salga a internet.": "Works until it is done and checks the result. Asks only about what cannot be undone or goes to the internet.",
   "Trabaja hasta terminar: cambia archivos y revisa el resultado. En Windows no corre comandos.": "Works until it is done: changes files and reviews the result. It does not run commands on Windows.",
@@ -55,7 +56,7 @@ document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = T(e.dataset.
 
 const AYUDA = { planear: "Planear: lee y propone, no cambia nada", preguntar: "Preguntar: pide permiso antes de cada cambio y comando",
   editar: "Editar: cambia archivos solo; pregunta los comandos", auto: "Autónomo: trabaja solo hasta terminar y comprueba; pregunta lo que no se pueda deshacer o salga a internet" };
-const ICONO = { listar: "📂", leer: "📄", buscar: "🔎", escribir: "✏️", editar: "✏️", mover: "↪️", borrar: "🗑️", ejecutar: "▶️", recordar: "🧠", habilidad: "📘", plan: "🗒️", experto: "🧩" };
+const ICONO = { listar: "📂", leer: "📄", buscar: "🔎", explorar: "🔭", escribir: "✏️", editar: "✏️", mover: "↪️", borrar: "🗑️", ejecutar: "▶️", recordar: "🧠", habilidad: "📘", plan: "🗒️", experto: "🧩", avanza: "🗺️", pagina: "🌐" };
 let info = null, hist = [], corriendo = null, carpeta = "", sesion = new URLSearchParams(location.search).get("sesion") || "";
 const corto = r => r.replace(/^(\/home\/[^/]+|[A-Z]:\\Users\\[^\\]+)/, "~");
 const marcaSesion = () => { const u = new URL(location); sesion ? u.searchParams.set("sesion", sesion) : u.searchParams.delete("sesion"); history.replaceState(null, "", u); };
@@ -88,6 +89,8 @@ function que(p) {
   if (p.herramienta === "ejecutar") return "$ " + (a.comando || "") + (a.red ? "  (internet)" : "");
   if (p.herramienta === "mover") return `${a.de || ""} → ${a.a || ""}`;
   if (p.herramienta === "buscar") return `/${a.patron || ""}/ ${a.ruta || ""}`;
+  if (p.herramienta === "explorar") return (a.ruta ? a.ruta + ": " : "") + (a.pregunta || "");
+  if (p.herramienta === "leer" && (a.desde || a.hasta)) return `${a.ruta || ""}:${a.desde || 1}-${a.hasta || ""}`;
   return a.ruta || a.nota || a.nombre || a.pedido || (p.herramienta === "plan" ? "" : ".");
 }
 
@@ -135,8 +138,28 @@ function botonDeshacer(punto, texto = "Deshacer") {
   return caja;
 }
 
-let espera = null;
+let espera = null, hojaCaja = null;
+function hoja(d) {   // una sola caja por trabajo, que se actualiza
+  if (!hojaCaja || !hojaCaja.isConnected) { hojaCaja = pinta(el("details", "paso hoja")); hojaCaja.open = true; }
+  const s = el("summary"), n = d.pasos.filter(p => p.hecho).length, ol = el("ol"), hechos = new Set(d.pasos.filter(p => p.hecho).map(p => p.id));
+  s.append(el("span", "", "🗺️"), el("span", "que", T("Hoja de ruta")), el("span", "estado", `${n}/${d.pasos.length}`));
+  const ahora = d.pasos.find(p => !p.hecho && (p.necesita || []).every(x => hechos.has(x)));
+  for (const p of d.pasos) {
+    const li = el("li", p.hecho ? "hecho" : p === ahora ? "ahora" : "", p.haz);
+    if (p.hecho || p === ahora) li.append(el("span", "mu", " · " + (p.hecho ? "✓ " + T("terminado") : T("ahora"))));
+    if (p.con) li.append(el("div", "mu", "📘 " + T("con la habilidad") + " " + p.con));
+    if (p.nota) li.append(el("div", "mu", p.nota));
+    ol.append(li);
+  }
+  const cuerpo = el("div", "cuerpo");
+  if (d.cambio) cuerpo.append(el("div", "mu", "↻ " + T("Cambió porque:") + " " + d.cambio));
+  cuerpo.append(ol);
+  if ((d.supuestos || []).length) cuerpo.append(el("div", "mu", T("Da por cierto:") + " " + d.supuestos.join("; ")));
+  hojaCaja.replaceChildren(s, cuerpo); abajo();
+}
+
 const eventos = {
+  hoja,
   paso, texto: d => pinta(conCodigo(d.texto)), error: d => pinta(el("div", "bot err", T(d.error))),
   compactado: d => pinta(el("div", "mu", "🗜️ " + T(d.texto))),
   contexto: () => pinta(el("div", "mu", "📄 " + T("Uso las instrucciones de AGENTS.md de esta carpeta."))),
@@ -144,7 +167,7 @@ const eventos = {
   atoron: () => pinta(el("div", "mu", "🔀 " + T("Cambio de estrategia."))),
   alto: () => pinta(el("div", "mu", "⏸️ " + T("Me detuve antes de terminar."))),
   revision: d => pinta(el("div", "mu", d.ok ? "✅ " + T("Comprobado") + (d.prueba ? " · " + d.prueba : "") : d.sigue ? "🔍 " + T("Lo revisé y le falta algo; sigo:") + " " + d.falta : "⚠️ " + T("Terminado, sin poder comprobarlo del todo") + (d.falta ? ". " + T("Falta:") + " " + d.falta : ""))),
-  fin: d => { if (Array.isArray(d.mensajes)) hist = d.mensajes; sesion = d.sesion || sesion; marcaSesion(); if (d.punto && Object.values(pasos).filter(c => c.classList.contains("hecho")).length > 1) pinta(botonDeshacer(d.punto, "Deshacer todo")); },
+  fin: d => { hojaCaja = null; if (Array.isArray(d.mensajes)) hist = d.mensajes; sesion = d.sesion || sesion; marcaSesion(); if (d.punto && Object.values(pasos).filter(c => c.classList.contains("hecho")).length > 1) pinta(botonDeshacer(d.punto, "Deshacer todo")); },
 };
 
 function trabajando(si) {

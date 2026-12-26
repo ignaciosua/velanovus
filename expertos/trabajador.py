@@ -148,8 +148,9 @@ class ColaPrioridad:   # misma interfaz que queue.Queue (put/get/qsize), pero or
 _libc = None
 def rss_gb():   # RSS actual del proceso en GiB (Linux /proc/self/status)
     try:
-        for ln in open("/proc/self/status"):
-            if ln.startswith("VmRSS:"): return int(ln.split()[1]) / (1024 * 1024)
+        with open("/proc/self/status") as f:
+            for ln in f:
+                if ln.startswith("VmRSS:"): return int(ln.split()[1]) / (1024 * 1024)
     except Exception: pass
     return 0.0
 
@@ -285,10 +286,14 @@ def nota_archivo(ruta):
     try:
         e = os.path.splitext(ruta)[1].lower()
         if e in IMG:
-            from PIL import Image; im = Image.open(ruta); im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB"); im.thumbnail((512, 512))
-            return nota_imagen(np.array(im)).replace(f"{im.size[0]}x{im.size[1]} px", "{}x{} px".format(*Image.open(ruta).size))
+            from PIL import Image
+            with Image.open(ruta) as im:
+                orig = im.size
+                im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB"); im.thumbnail((512, 512))
+                return nota_imagen(np.array(im)).replace(f"{im.size[0]}x{im.size[1]} px", f"{orig[0]}x{orig[1]} px")
         if e in AUD: import soundfile as sf; return f"{sf.info(ruta).duration:.1f} s de audio"
-        if e == ".mp4" and os.path.exists(ruta[:-4] + ".json"): return json.load(open(ruta[:-4] + ".json")).get("_credito")
+        if e == ".mp4" and os.path.exists(ruta[:-4] + ".json"):
+            with open(ruta[:-4] + ".json", encoding="utf-8") as f: return json.load(f).get("_credito")
         if e == ".glb":
             import struct
             with open(ruta, "rb") as f: j = json.loads(f.read(struct.unpack("<12xI4x", f.read(20))[0]))
@@ -303,7 +308,8 @@ def con_nota(r, ruta):
         if ace: r["nota"] = (r.get("nota") or "video") + "; Música: ACE Music (acemusic.ai)"
     return r
 
-def salida(x, d, url, n=[0]):
+def salida(x, d, url, n=None):
+    if n is None: n = [0]
     if isinstance(x, PermissionError): return {"error": str(x)}
     if isinstance(x, BaseException): registra_error(x, os.path.basename(d)); return {"error": f"{type(x).__name__}: {x}"}
     if torch.is_tensor(x): x = x.detach().cpu().numpy()
@@ -316,10 +322,10 @@ def salida(x, d, url, n=[0]):
         if x.ndim == 1 and x.dtype.kind == "f" and len(x) > 1600:
             import soundfile as sf; n[0] += 1; largo = len(x) > 300 * 16000   # mas de 5 min: FLAC (la mitad que WAV de 16 bits, sin perdida)
             f = f"audio_{n[0]}.{'flac' if largo else 'wav'}"; sf.write(f"{d}/{f}", x, 16000, subtype="PCM_16" if largo else None); return {"archivo": f"{url}/{f}", "tipo": "audio", "nota": f"{len(x) / 16000:.1f} s de audio"}
-        if x.ndim == 3 and x.dtype.kind in "uf" and x.shape[0] <= 64: return [salida(y, d, url) for y in x]   # lote de imagenes
+        if x.ndim == 3 and x.dtype.kind in "uf" and x.shape[0] <= 64: return [salida(y, d, url, n) for y in x]   # lote de imagenes
         return x.tolist()
-    if isinstance(x, dict): return {str(k): salida(v, d, url) for k, v in x.items()}
-    if isinstance(x, (list, tuple)): return [salida(v, d, url) for v in x]
+    if isinstance(x, dict): return {str(k): salida(v, d, url, n) for k, v in x.items()}
+    if isinstance(x, (list, tuple)): return [salida(v, d, url, n) for v in x]
     if isinstance(x, str) and len(x) < 4096 and "\n" not in x and os.path.exists(x):
         j = d.split("/tareas/")[0]; r = os.path.realpath(x)
         if dentro(r, j):   # ya esta en la carpeta del cliente: enlace en su lugar (ruta relativa, sin copiar)
@@ -464,12 +470,14 @@ def lotes():   # hilo unico que usa la GPU
             if x["experto"] in TROZOS and en_trozos(x, x["experto"], {k: v for k, v in (x.get("params") or {}).items() if v != "#0"}): continue
             if x.get("res") is not None: continue
             try:
-                if x["experto"] in SOLO_API: x["res"] = solo_api(x["experto"], x.get("params") or {}, x["jaula"]); continue
-                a = x["adj"]; a = [a] if a is not None and orquesta.tipo_adjunto(a) in ("audio", "texto") else a   # como en resuelve: el adjunto es un lote de 1
-                p = {k: (a if v == "#0" else v) for k, v in (x.get("params") or {}).items()}; orquesta.en_jaula(p, x["jaula"])
-                if getattr(orquesta.modulo(x["experto"], orquesta.registro()[x["experto"]]), "JAULA", False): p["jaula"] = x["jaula"]
-                if x["experto"] == "ejecuta_codigo" and not orquesta.CODIGO: raise PermissionError("ejecutar codigo solo esta disponible en local (VELANOVUS_CODIGO=1)")
-                x["res"] = orquesta.llama(x["experto"], **p)
+                if x["experto"] in SOLO_API:
+                    x["res"] = solo_api(x["experto"], x.get("params") or {}, x["jaula"])
+                else:
+                    a = x["adj"]; a = [a] if a is not None and orquesta.tipo_adjunto(a) in ("audio", "texto") else a   # como en resuelve: el adjunto es un lote de 1
+                    p = {k: (a if v == "#0" else v) for k, v in (x.get("params") or {}).items()}; orquesta.en_jaula(p, x["jaula"])
+                    if getattr(orquesta.modulo(x["experto"], orquesta.registro()[x["experto"]]), "JAULA", False): p["jaula"] = x["jaula"]
+                    if x["experto"] == "ejecuta_codigo" and not orquesta.CODIGO: raise PermissionError("ejecutar codigo solo esta disponible en local (VELANOVUS_CODIGO=1)")
+                    x["res"] = orquesta.llama(x["experto"], **p)
             except Exception as e: x["res"] = e
             if prioridad_de(x) < 2:   # P0/P1 responden ya sin esperar a un P2 (3D) en el mismo lote
                 x["lote"] = len(it); x["proceso_s"] = round(time.time() - t0, 3); x["listo"].set()
@@ -499,7 +507,7 @@ def lotes():   # hilo unico que usa la GPU
             pet = [x for x in pet if not x.get("aparte")]
         if pet:
             try:
-                res, planes, tiempos = orquesta.resuelve([x["texto"] for x in pet], [x["adj"] for x in pet], jaulas=[x["jaula"] for x in pet], planes=[x["plan"] for x in pet])
+                res, planes, tiempos = orquesta.resuelve([x["texto"] for x in pet], [x["adj"] for x in pet], jaulas=[x["jaula"] for x in pet], planes=[x["plan"] for x in pet], sin_red=[bool(x.get("sin_red")) for x in pet])
                 tiempos = {f"enrutador (nivel 2: {list(niv).count(2)})": max([t_enr] + [x.get("ms_enr", 0) for x in pet]) / 1e3, **tiempos}
                 for x, r, p in zip(pet, res, planes): x["res"], x["plan"] = r, p
                 olvida_rescates()
@@ -527,12 +535,12 @@ def habilidades_listas():   # el modelo de vectores se elige una vez (qwen3_emb,
     with _hb_mu:
         if not _hb:
             HB.modelo = HB.carga_modelo(); _hb.append(1)
-            HB.traduce = lambda t: llm.pide("Translate the user's request into English, in one or two sentences. Keep names, tools and file types. Do not answer it: output only the translation.", t, max_tokens=160, aux=True)[0]
+            HB.traduce = lambda t: llm.pide("Translate the user's request into English, in one or two sentences. Keep names, tools and file types. Do not answer it: output only the translation.", t, max_tokens=160, aux=True, piensa=False)[0]
     return HB
 def afinador():   # cada 10 min: si el trabajador está libre y hay de dónde aprender, afina las carpetas grandes (habilidades.toca_afinar)
     def escribe(ts):
         if cola.qsize() or ocupado[0]: raise RuntimeError("ocupado")   # lo hecho queda guardado: sigue la próxima vez
-        return llm.pide(HB.PIDE_SINT, ts, max_tokens=220, temp=0.7, aux=True)
+        return llm.pide(HB.PIDE_SINT, ts, max_tokens=220, temp=0.7, aux=True, piensa=False)
     while True:
         time.sleep(600)
         import habilidades as HB
@@ -545,10 +553,18 @@ def afinador():   # cada 10 min: si el trabajador está libre y hay de dónde ap
             except Exception as e: registra_error(e, "afina habilidades")
 
 CLAVE = os.environ.pop("VELANOVUS_CLAVE", "")
+RE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+MAX_CUERPO = 16 << 20
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _json(self, o, c=200):
         b = json.dumps(o, ensure_ascii=False).encode(); self.send_response(c); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def _lee_json(self, max_bytes=MAX_CUERPO):
+        n = int(self.headers.get("Content-Length") or -1)
+        if not 0 <= n <= max_bytes: raise ValueError("tamano de peticion invalido")
+        q = json.loads(self.rfile.read(n))
+        if not isinstance(q, dict): raise ValueError("se esperaba un objeto JSON")
+        return q
     def _permiso(self):   # el puerto es local, pero solo Velanovus tiene la clave: ni otras cuentas del equipo ni una pagina web pueden usar los expertos
         if hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {CLAVE}".encode()) or not CLAVE: return True
         self._json({"error": "sin permiso"}, 401); return False
@@ -563,12 +579,12 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._permiso(): return
         if self.path == "/wiki":
-            try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); import wikipedia
+            try: q = self._lee_json(64 << 10); import wikipedia
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
             try: return self._json(dict(texto=wikipedia.referencia(str(q.get("texto", ""))[:500], "en" if q.get("idioma") == "en" else "es", k=max(1, min(int(q.get("k") or 3), 6)), largo=max(200, min(int(q.get("largo") or 700), 1500)), vec=vec_cola) + hechos_tema(q)))
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
         if self.path == "/vectores":
-            try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); assert isinstance(q.get("textos"), list) and len(q["textos"]) <= 4096
+            try: q = self._lee_json(); assert isinstance(q.get("textos"), list) and len(q["textos"]) <= 4096
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
             ts, tipo = [str(t)[:2000] for t in q["textos"]], q.get("tipo", "pasaje")
             if "vectores" not in orquesta.registro(): return self._json({"error": "la busqueda por significado no esta instalada"}, 503)
@@ -580,7 +596,7 @@ class H(BaseHTTPRequestHandler):
             if isinstance(x["res"], BaseException): return self._json({"error": str(x["res"])}, 500)
             return self._json({"vectores": [[round(float(v), 4) for v in r] for r in x["res"]]})
         if self.path in ("/habilidades", "/habilidades/evento", "/habilidades/estado", "/habilidades/olvida"):   # Skill Caster (habilidades.py): las carpetas las da Velanovus
-            try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); rs = [str(r) for r in q.get("raices") or []][:8]; assert all(os.path.isabs(r) for r in rs)
+            try: q = self._lee_json(256 << 10); rs = [str(r) for r in q.get("raices") or []][:8]; assert all(os.path.isabs(r) for r in rs)
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
             try:
                 if self.path == "/habilidades/olvida": import habilidades; habilidades.olvida(); return self._json({"ok": True})
@@ -590,11 +606,11 @@ class H(BaseHTTPRequestHandler):
                 return self._json(HB.busca(rs, str(q.get("consulta", ""))[:4000], max(1, min(int(q.get("k") or 8), 30))))
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
         if self.path == "/es_lugar":
-            try: q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); import lugares; return self._json(lugares.es_lugar(str(q.get("texto", ""))[:120], bool(q.get("suelto"))))
+            try: q = self._lee_json(64 << 10); import lugares; return self._json(lugares.es_lugar(str(q.get("texto", ""))[:120], bool(q.get("suelto"))))
             except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
         if self.path == "/kit_redes":
             try:
-                q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                q = self._lee_json(256 << 10)
                 j = jaula(q.get("cliente")); j_real = os.path.realpath(j)
                 vid = os.path.realpath(str(q.get("video", "")))
                 if not dentro(vid, j_real) or not os.path.isfile(vid):
@@ -617,7 +633,11 @@ class H(BaseHTTPRequestHandler):
             finally: KIT_SEM.release()
         if self.path not in ("/tarea", "/plan"): return self._json({"error": "no existe"}, 404)   # /plan: lo mismo hasta tener el plan, sin ejecutar (la UI muestra los pasos mientras /tarea trabaja)
         try:
-            q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); j = jaula(q.get("cliente")); d = f"{j}/tareas/{q['id']}"; os.makedirs(d, exist_ok=True)
+            q = self._lee_json(); tid = str(q.get("id", ""))
+            if not RE_ID.fullmatch(tid): return self._json({"error": "id de tarea invalido"}, 400)
+            j = jaula(q.get("cliente")); d = os.path.realpath(os.path.join(j, "tareas", tid))
+            if not dentro(d, os.path.realpath(j)): return self._json({"error": "id de tarea invalido"}, 400)
+            os.makedirs(d, mode=0o700, exist_ok=True)
             adjs = []
             for ruta in q.get("adjuntos") or ([q["adjunto"]] if q.get("adjunto") else []):   # varios: los de la conversacion que se reutilizan
                 r = os.path.realpath(ruta)
@@ -626,7 +646,7 @@ class H(BaseHTTPRequestHandler):
             adj = junta(adjs)
         except Exception as e: return self._json({"error": f"{type(e).__name__}: {e}"}, 400)
         rutas_adj = [os.path.realpath(r) for r in q.get("adjuntos") or ([q["adjunto"]] if q.get("adjunto") else [])]
-        x = dict(id=q["id"], texto=q.get("texto", ""), experto=q.get("experto"), params=q.get("params"), chat=bool(q.get("chat")), adj=adj, mensaje=q.get("mensaje"), jaula=j, prioridad=q.get("prioridad"), batch=bool(q.get("batch")), llega=time.time(), listo=threading.Event())
+        x = dict(id=tid, texto=q.get("texto", ""), experto=q.get("experto"), params=q.get("params"), chat=bool(q.get("chat")), adj=adj, mensaje=q.get("mensaje"), jaula=j, prioridad=q.get("prioridad"), batch=bool(q.get("batch")), sin_red=bool(q.get("sin_red")), llega=time.time(), listo=threading.Event())
         r = None; n2 = bool(q.get("nivel2"))
         vc = None if x["experto"] else video_de_cancion(x["texto"], "-", rutas_adj, x.get("mensaje"))   # antes de enrutar: el plan sin archivos (video_monitos(historia=#P)) soltaba la cancion
         if not x["experto"] and adjs and not vc:   # con archivos: tambien sin ellos (en paralelo); si el plan se hace sin archivos, se ignoran
@@ -652,17 +672,26 @@ class H(BaseHTTPRequestHandler):
                 return self._json(dict(id=x["id"], charla=True, plan=x["plan"], espera_s=0.0, proceso_s=round(time.time() - x["llega"], 3)))
         if q.get("sin_red"):   # el agente en carpetas: internet solo con permiso
             if x["experto"] in orquesta.CON_RED or orquesta.usa_red(x.get("plan")): return self._json({"error": "esto necesita internet: vuelve a pedirlo con red=true (se le pregunta al usuario)"}, 409)
-            orquesta.SIN_RED.add(x["texto"])
-        else: orquesta.SIN_RED.discard(x["texto"])
         if self.path == "/plan": return self._json(dict(id=x["id"], plan=x.get("plan"), charla=False))
         cola.put(x); x["listo"].wait()
         if x.get("charla"): return self._json(dict(id=x["id"], charla=True, plan=x.get("plan"), espera_s=x["espera_s"], proceso_s=x["proceso_s"]))
-        url = f"/v1/archivos/{os.path.basename(j)}/tareas/{q['id']}"
+        url = f"/v1/archivos/{os.path.basename(j)}/tareas/{tid}"
         if not isinstance(x["res"], BaseException): x["res"] = vista_tiempos(x.get("plan"), vista_objetos(x.get("plan"), x["res"], x["adj"]))
         self._json(dict(id=x["id"], respuesta=salida(x["res"], d, url), plan=x.get("plan"), tiempos_ms=x.get("tiempos_ms"), lote=x["lote"], espera_s=x["espera_s"], proceso_s=x["proceso_s"]),
                    200 if not isinstance(x["res"], BaseException) else 422)
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--prueba"]:
+        import io
+        for ok_id in ("t1", "doc_0123abcd", "desc_deadbeef-1"): assert RE_ID.fullmatch(ok_id), ok_id
+        for bad_id in ("", "..", "../escape", "a/b", "a\\b", "x" * 65, "id con espacios"): assert not RE_ID.fullmatch(bad_id), bad_id
+        class _Fake(H):
+            def __init__(self, body, cl=None): self.headers = {"Content-Length": str(len(body) if cl is None else cl)}; self.rfile = io.BytesIO(body)
+        assert _Fake(b'{"id":"ok"}')._lee_json() == {"id": "ok"}
+        for bad_cl, bad_body in ((-1, b"{}"), (MAX_CUERPO + 1, b"{}"), (2, b"[]"), (None, b"not-json")):
+            try: _Fake(bad_body, bad_cl)._lee_json(); raise AssertionError((bad_cl, bad_body))
+            except ValueError: pass
+        print("ok trabajador"); sys.exit(0)
     orquesta.CODIGO = os.environ.get("VELANOVUS_CODIGO") == "1"   # ejecutar Python: solo si quien instala lo activa
     puerto = int(sys.argv[sys.argv.index("--puerto") + 1]) if "--puerto" in sys.argv else 8099
     os.umask(0o077); threading.Thread(target=lotes, daemon=True).start()

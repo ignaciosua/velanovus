@@ -250,3 +250,24 @@ input[type=checkbox], input[type=radio] { width:24px; height:24px; vertical-alig
 .kit-check { margin:0; padding-left:18px; font-size:calc(13px * var(--fz)); opacity:.85; }
 .kit-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .kit-zip { background:var(--acf) !important; color:var(--acx) !important; border-color:var(--acf) !important; font-weight:700; }
+#vistas [data-hoja="h-guardian"] { position:relative; }
+#vistas [data-hoja="h-guardian"].on { border-color:var(--ok); }
+#n-guardian { display:inline-block; margin-left:4px; min-width:16px; padding:0 5px; border-radius:999px; background:var(--err); color:#fff; font:700 11px/16px system-ui, sans-serif; filter:none; }
+.g-ctrl, .g-tabs, .g-acc { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+.g-tabs button.on { background:var(--acs); border-color:var(--ac); font-weight:600; }
+.g-card { border:1px solid var(--bd); border-radius:10px; padding:10px 12px; margin:8px 0; background:var(--bg); display:flex; flex-direction:column; gap:6px; }
+.g-card.sev-critica { border-left:4px solid var(--err); }
+.g-card.sev-alta { border-left:4px solid var(--warn); }
+.g-card.sev-media { border-left:4px solid var(--ac); }
+.g-hd { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.g-sev { font:700 11px/1.3 ui-monospace, monospace; padding:2px 6px; border-radius:6px; border:1px solid var(--bdc); }
+.sev-critica .g-sev { color:var(--err); border-color:var(--err); }
+.sev-alta .g-sev { color:var(--warn); border-color:var(--warn); }
+.g-muestra { margin:2px 0; padding:6px 8px; border-radius:6px; background:var(--panel); border:1px solid var(--bd); font:12px/1.4 ui-monospace, monospace; white-space:pre-wrap; word-break:break-all; max-height:120px; overflow:auto; }
+.g-ia { padding:8px 10px; border-radius:8px; background:var(--acs); font-size:calc(13.5px * var(--fz)); white-space:pre-wrap; }
+.g-hunt-out { border:1px solid var(--bdc); border-radius:10px; padding:10px 12px; margin:8px 0; background:var(--bg); max-height:260px; overflow:auto; font-size:calc(13px * var(--fz)); }
+.g-hunt-log { display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+.g-find.sev-critica { color:var(--err); font-weight:600; }
+.g-find.sev-alta { color:var(--warn); font-weight:600; }
+.g-row { flex-direction:row; justify-content:space-between; align-items:center; }
+.accion.peligro { border-color:var(--err); color:var(--err); }

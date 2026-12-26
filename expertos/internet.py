@@ -3,12 +3,16 @@
 import ipaddress, json, os, re, socket, time, urllib.error, urllib.parse, urllib.request
 AGENTE = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 def activo(): return os.environ.get("VELANOVUS_INTERNET") == "1"
+def _ip_publica(ip):
+    m = getattr(ip, "ipv4_mapped", None)
+    if m is not None: ip = m
+    return ip.is_global and not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified)
 def publica(url):   # http(s) y su nombre resuelve solo a direcciones públicas
     u = urllib.parse.urlsplit(url)
     if u.scheme not in ("http", "https") or not u.hostname: return False
     try: ips = {ipaddress.ip_address(x[4][0]) for x in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80))}
     except (OSError, ValueError): return False
-    return bool(ips) and all(i.is_global and not i.is_multicast for i in ips)
+    return bool(ips) and all(_ip_publica(i) for i in ips)
 class _Redirige(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, hdrs, nueva):
         if not publica(nueva): raise urllib.error.URLError("redirección a una dirección no pública")
@@ -38,7 +42,7 @@ def guardado(clave, dura, baja):   # (dato, hora en que se bajó): de la copia s
     os.replace(f"{f}.{os.getpid()}.tmp", f); return x, time.time()
 if __name__ == "__main__":
     import tempfile
-    for u in ("http://127.0.0.1:8090/", "http://localhost/", "http://10.1.2.3/", "http://172.16.5.4/", "http://[::1]/", "http://169.254.169.254/", "file:///etc/passwd", "ftp://1.1.1.1/"): assert not publica(u), u
+    for u in ("http://127.0.0.1:8090/", "http://localhost/", "http://10.1.2.3/", "http://172.16.5.4/", "http://100.64.0.1/", "http://0.0.0.0/", "http://[::1]/", "http://[fe80::1]/", "http://[::ffff:127.0.0.1]/", "http://[::ffff:10.0.0.1]/", "http://169.254.169.254/", "file:///etc/passwd", "ftp://1.1.1.1/"): assert not publica(u), u
     assert publica("https://1.1.1.1/")
     os.environ.pop("VELANOVUS_INTERNET", None)
     try: pide("https://1.1.1.1/"); raise SystemExit("salió a internet apagado")

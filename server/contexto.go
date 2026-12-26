@@ -15,9 +15,28 @@ import (
 const (
 	contextoMin = 12288
 	contextoTop = 65536 // ponytail: Bonsai llega a 262,144; más allá de esto se fija a mano con context
+	// 27B: hasta 65,536 por conversación (131,072 compartidos con -np 2 --kv-unified) cuando sobra VRAM;
+	// con expertos activos se mantiene espacio para ellos y contextoBien27 asegura al menos 32k para programar.
+	contextoTop27  = 65536
+	contextoBien27 = 32768
 )
 
 var reLibre = regexp.MustCompile(`\(\d+ MiB, (\d+) MiB free\)`)
+
+// ramDisponibleMiB lee MemAvailable en MiB en Linux (0 si no se puede leer).
+var ramDisponibleMiB = func() int {
+	b, err := os.ReadFile("/proc/meminfo")
+	if err != nil {
+		return 0
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		if f := strings.Fields(l); len(f) > 1 && f[0] == "MemAvailable:" {
+			kb, _ := strconv.Atoi(f[1])
+			return kb / 1024
+		}
+	}
+	return 0
+}
 
 // memoriaLibre: MiB libres en la primera tarjeta que ve llama-server; sin tarjeta, la mitad de la RAM disponible.
 var memoriaLibre = func(llama string) (mib int, tarjeta bool) {
@@ -32,12 +51,8 @@ var memoriaLibre = func(llama string) (mib int, tarjeta bool) {
 		}
 		return n, true
 	}
-	b, _ = os.ReadFile("/proc/meminfo")
-	for _, l := range strings.Split(string(b), "\n") {
-		if f := strings.Fields(l); len(f) > 1 && f[0] == "MemAvailable:" {
-			kb, _ := strconv.Atoi(f[1])
-			return kb / 1024 / 2, false
-		}
+	if m := ramDisponibleMiB(); m > 0 {
+		return m / 2, false
 	}
 	return 0, false
 }
@@ -66,19 +81,30 @@ func contextoAuto(cfg Config) int {
 		return 0
 	}
 	modelo := pesa(cfg.ModelPath)
-	libre -= modelo + pesa(cfg.Mmproj) + modelo*45/100 // lo fijo aparte del modelo: 2.8 a 3.2 GB el 27B y 0.7 el 4B (medido, b13520)
+	fijo := modelo * 45 / 100 // 0.7 GB el 4B (medido, b13520)
+	if es27B(cfg.ModelPath) {
+		fijo = 1100 // 0.2 GB al cargar y 0.85 después de leer 54,000 tokens
+	}
+	libre -= modelo + pesa(cfg.Mmproj) + fijo
 	conUso := libre
 	libre -= 512
+	sinExp := libre
 	if tarjeta && cfg.WorkerPython != "" {
 		libre -= 2048 // para los expertos
 	}
 	kib := 160 // KiB por token en un modelo normal; Bonsai solo guarda una de cada cuatro capas
 	if n := strings.ToLower(filepath.Base(cfg.ModelPath)); strings.Contains(n, "bonsai") {
-		if kib = 32; modelo > 4096 { // el 27B
-			kib = 64
+		if kib = 32; es27B(cfg.ModelPath) { // 64 sin comprimir; así, 34 medidos (model.go)
+			kib = 36
 		}
 	}
 	tarjetaLlena = tarjeta && conUso*1024/kib < contextoMin*max(cfg.Parallel, 2)
-	cada := max(libre, 0) * 1024 / kib / max(cfg.Parallel, 2)
-	return min(max(cada/4096*4096, contextoMin), contextoTop)
+	caben := func(mib int) int { return max(mib, 0) * 1024 / kib / max(cfg.Parallel, 2) }
+	cada, tope := caben(libre), contextoTop
+	if es27B(cfg.ModelPath) {
+		// con otros programas en la tarjeta, primero lo que el agente necesita para programar; los expertos se turnan
+		// con lo que quede y, si no caben, bajan a la RAM (orquesta.py)
+		cada, tope = max(cada, min(caben(sinExp), contextoBien27)), contextoTop27
+	}
+	return min(max(cada/4096*4096, contextoMin), tope)
 }
